@@ -1,3 +1,5 @@
+import { ChevronDown, Filter } from "lucide-react";
+
 type Product = {
   name: string;
   price: string;
@@ -19,62 +21,69 @@ const lowProducts: Product[] = [
   { name: "Minimalistic Bed Frame", price: "$200", revenue: "$20,000", earnings: "$6,000" },
 ];
 
-function Table({ title, subtitle, data }: { title: string; subtitle: string; data: Product[] }) {
+function ProductTable({
+  title,
+  subtitle,
+  data,
+}: {
+  title: string;
+  subtitle: string;
+  data: Product[];
+}) {
   return (
-    <div className="bg-white rounded-xl border p-5 w-full">
+    <div className="flex flex-col gap-4 border border-[#D3DCE3] rounded-lg px-4 py-6 w-full bg-white">
       
       {/* header */}
-      <div className="mb-4">
-        <h3 className="text-[18px] font-semibold text-[#111]">{title}</h3>
-        <p className="text-[13px] text-gray-500">{subtitle}</p>
+      <div>
+        <h3 className="text-[18px] text-[#161A21]">{title}</h3>
+        <p className="text-[14px] text-[#697586]">{subtitle}</p>
       </div>
 
-      {/* actions */}
-      <div className="flex gap-2 mb-4">
-        <button className="px-4 h-9 border rounded-full text-[14px]">
-          Sort By
+      {/* buttons */}
+      <div className="flex gap-4">
+        <button className="flex items-center justify-center gap-1 w-[172px] h-[40px] border border-[#3C87E9] text-[#3C87E9] rounded-full text-[16px]">
+          Sort By <ChevronDown size={16} />
         </button>
-        <button className="px-4 h-9 border rounded-full text-[14px]">
-          Filter
+
+        <button className="flex items-center justify-center gap-1 w-[172px] h-[40px] border border-[#161A21] text-[#161A21] rounded-full text-[16px]">
+          Filter <Filter size={16} />
         </button>
       </div>
 
       {/* table */}
-      <table className="w-full text-left">
-        <thead>
-          <tr className="text-[13px] text-gray-500">
-            <th className="pb-2">Name</th>
-            <th>Price</th>
-            <th>Revenue</th>
-            <th>Earnings</th>
-          </tr>
-        </thead>
+      <div className="grid grid-cols-4 text-center">
+        
+        {/* header row */}
+        <div className="font-semibold py-3">Name</div>
+        <div className="font-semibold py-3">Price</div>
+        <div className="font-semibold py-3">Revenue</div>
+        <div className="font-semibold py-3">Earnings</div>
 
-        <tbody>
-          {data.map((item, i) => (
-            <tr key={i} className="border-t text-[14px]">
-              <td className="py-3">{item.name}</td>
-              <td>{item.price}</td>
-              <td>{item.revenue}</td>
-              <td>{item.earnings}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+        {data.map((item, i) => (
+          <>
+
+            <div key={`n-${i}`} className="py-3 text-[16px]">{item.name}</div>
+            <div key={`p-${i}`} className="py-3 text-[16px]">{item.price}</div>
+            <div key={`r-${i}`} className="py-3 text-[16px]">{item.revenue}</div>
+            <div key={`e-${i}`} className="py-3 text-[16px]">{item.earnings}</div>
+
+          </>
+        ))}
+      </div>
     </div>
   );
 }
 
 export default function OverviewProducts() {
   return (
-    <div className="grid grid-cols-2 gap-6 mt-6">
-      <Table
+    <div className="flex gap-4 w-full mt-6">
+      <ProductTable
         title="Top Products"
         subtitle="Best selling products this period"
         data={topProducts}
       />
 
-      <Table
+      <ProductTable
         title="Low Performing Products"
         subtitle="Worst selling products this period"
         data={lowProducts}

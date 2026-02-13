@@ -19,52 +19,53 @@ type CardType = {
 
 const cards: CardType[] = [
   {
-    title: "Total Products",
+    title: "Total Revenue",
     value: 1200,
     percent: "+12.4%",
     icon: <Package size={22} />,
     isPositive: true,
   },
   {
-    title: "Total Orders",
-    value: 1200,
+    title: "Revenue (Today)",
+    value: 45,
     percent: "+12.4%",
     icon: <ShoppingCart size={22} />,
     isPositive: true,
   },
   {
-    title: "Total Customers",
-    value: 1200,
+    title: "Revenue 7 Days",
+    value: 127,
     percent: "+12.4%",
     icon: <Users size={22} />,
     isPositive: true,
   },
   {
-    title: "Total Sales",
+    title: "Revenue 30Days",
     value: 1200,
     percent: "+12.4%",
     icon: <Briefcase size={22} />,
     isPositive: true,
   },
   {
-    title: "Total Revenue",
-    value: 1200,
-    percent: "+12.4%",
-    icon: <TrendingUp size={22} />,
-    isPositive: true,
-  },
-  {
-    title: "Total Expense",
+    title: "Total Orders",
     value: 1200,
     percent: "-1.4%",
     icon: <TrendingDown size={22} />,
     isPositive: false,
   },
+  {
+    title: "Orders waiting Fullfillment",
+    value: 1200,
+    percent: "+12.4%",
+    icon: <TrendingUp size={22} />,
+    isPositive: true,
+  },
+  
 ];
 
 const AllCount = () => {
   return (
-    <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+    <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-[18px]">
       {cards.map((card, index) => (
         <div
           key={index}
