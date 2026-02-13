@@ -6,7 +6,7 @@ import Image from "next/image"
 
 export default function Header() {
   return (
-    <header className="bg-white border-b px-6 py-4 flex items-center justify-between">
+    <header className=" px-6 py-4 flex items-center justify-between">
       <div>
         <h1 className="text-2xl font-bold">Dashboard</h1>
         <p className="text-sm text-gray-500">Business performance overview</p>
@@ -19,7 +19,7 @@ export default function Header() {
           <input 
             type="text" 
             placeholder="Search" 
-            className="pl-10 pr-4 py-2 border rounded-lg w-64 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="pl-10 pr-4 py-2 border border-gray-400 rounded-lg w-82 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
 

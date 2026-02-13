@@ -20,14 +20,13 @@ export default function RootLayout({
       <body className={inter.className}>
         <div className="flex h-screen bg-gray-50">
           {/* Sidebar */}
-          <Sidebar />
+         <div className="p-6">
+           <Sidebar />
+         </div>
           
-          {/* Main Content */}
-          {/* <div className="flex-1 flex flex-col overflow-hidden">
-            <Header />
-             */}
+          
             {/* Page Content */}
-            <main className="flex-1 overflow-y-auto p-6">
+            <main className="flex-1 overflow-y-auto px-3 py-6">
               {children}
             </main>
 
