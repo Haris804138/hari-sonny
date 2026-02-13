@@ -2,6 +2,7 @@ import AllCount from '@/components/Dashboard/AllCount';
 import Chart from '@/components/Dashboard/Chart';
 import Header from '@/components/Dashboard/Header';
 import OverView from '@/components/Dashboard/OverView';
+import StoreHeader from '@/components/Dashboard/StoreHeader';
 import { FileText } from 'lucide-react';
 import React from 'react';
 
@@ -10,15 +11,17 @@ const page = () => {
         <div>
            <Header/>
 
-           <div className='my-[24px] flex justify-end items-end j'> 
-            <button className="flex items-center justify-center gap-2 h-12 px-5 bg-[#3C87E9] rounded-lg hover:bg-[#3578d1] transition">
-             <FileText size={20} className="text-[#FEFBF6]" />
-              <span className="text-[#FEFBF6] text-[20px] font-bold leading-[140%]">
-               Generate Report
-              </span>
-            </button>
-           </div>
-
+            <StoreHeader
+        storeName="Store Name"
+        totalProducts={456}
+        activeProducts={230}
+        merchantId="RT543GHZX"
+        reviews={236}
+        since="7/24/2024"
+        location="Queens, NYC"
+        status="Active"
+        plan="Standard"
+      />
             
             <AllCount/>
             <Chart/>
