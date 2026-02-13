@@ -25,6 +25,7 @@ import logo from "../public/image 1.png";
 export default function Sidebar() {
   const [openMenu, setOpenMenu] = useState<string>("");
   const [collapsed, setCollapsed] = useState(false);
+  const [activeMenu, setActiveMenu] = useState<string>("dashboard");
 
   const toggleMenu = (menu: string) => {
     setOpenMenu(openMenu === menu ? "" : menu);
@@ -32,7 +33,7 @@ export default function Sidebar() {
 
   return (
     <div
-      className={`bg-[#f0eded] h-screen flex flex-col transition-all px-4 duration-300
+      className={`bg-[#f0eded] flex flex-col transition-all px-4 duration-300
       ${collapsed ? "w-[72px]" : "w-64"}`}
     >
       {/* LOGO */}
@@ -59,7 +60,12 @@ export default function Sidebar() {
         {/* Dashboard */}
         <Link
           href="/dashboard"
-          className="flex items-center gap-3 px-3 py-2 rounded-lg bg-blue-50 text-blue-600 mb-2"
+          onClick={() => setActiveMenu("dashboard")}
+          className={`flex items-center gap-3 px-3 py-2 rounded-lg mb-2 ${
+            activeMenu === "dashboard"
+              ? "bg-blue-50 text-blue-600"
+              : "hover:bg-gray-50 text-gray-700"
+          }`}
         >
           <LayoutDashboard className="w-5 h-5" />
           {!collapsed && <span className="font-medium">Dashboard</span>}
@@ -74,8 +80,15 @@ export default function Sidebar() {
           )}
 
           <button
-            onClick={() => toggleMenu("products")}
-            className="w-full flex items-center justify-between px-3  py-2 rounded-lg hover:bg-gray-50 text-gray-700"
+            onClick={() => {
+              toggleMenu("products");
+              setActiveMenu("products");
+            }}
+            className={`w-full flex items-center justify-between px-3 py-2 rounded-lg ${
+              activeMenu === "products"
+                ? "bg-blue-50 text-blue-600"
+                : "hover:bg-gray-50 text-gray-700"
+            }`}
           >
             <div className="flex items-center gap-3 font-semibold">
               <Package className="w-5 h-5" />
@@ -113,8 +126,15 @@ export default function Sidebar() {
           )}
 
           <button
-            onClick={() => toggleMenu("orders")}
-            className="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-50 text-gray-700"
+            onClick={() => {
+              toggleMenu("orders");
+              setActiveMenu("orders");
+            }}
+            className={`w-full flex items-center justify-between px-3 py-2 rounded-lg ${
+              activeMenu === "orders"
+                ? "bg-blue-50 text-blue-600"
+                : "hover:bg-gray-50 text-gray-700"
+            }`}
           >
             <div className="flex items-center gap-3 font-semibold">
               <ShoppingCart className="w-5 h-5" />
@@ -148,7 +168,12 @@ export default function Sidebar() {
         {/* Customers */}
         <Link
           href="/customers"
-          className="flex items-center gap-3 px-3 py-2 font-semibold rounded-lg hover:bg-gray-50 text-gray-700 "
+          onClick={() => setActiveMenu("customers")}
+          className={`flex items-center gap-3 px-3 py-2 font-semibold rounded-lg ${
+            activeMenu === "customers"
+              ? "bg-blue-50 text-blue-600"
+              : "hover:bg-gray-50 text-gray-700"
+          }`}
         >
           <Users className="w-5 h-5" />
           {!collapsed && <span>Customers</span>}
@@ -157,7 +182,12 @@ export default function Sidebar() {
         {/* Review */}
         <Link
           href="/review"
-          className="flex items-center gap-3 font-semibold px-3 py-2 rounded-lg hover:bg-gray-50 text-gray-700 "
+          onClick={() => setActiveMenu("review")}
+          className={`flex items-center gap-3 font-semibold px-3 py-2 rounded-lg ${
+            activeMenu === "review"
+              ? "bg-blue-50 text-blue-600"
+              : "hover:bg-gray-50 text-gray-700"
+          }`}
         >
           <Star className="w-5 h-5" />
           {!collapsed && <span>Review</span>}
@@ -166,7 +196,12 @@ export default function Sidebar() {
         {/* Payment */}
         <Link
           href="/payment"
-          className="flex items-center gap-3 px-3 py-2 font-semibold rounded-lg hover:bg-gray-50 text-gray-700 "
+          onClick={() => setActiveMenu("payment")}
+          className={`flex items-center gap-3 px-3 py-2 font-semibold rounded-lg ${
+            activeMenu === "payment"
+              ? "bg-blue-50 text-blue-600"
+              : "hover:bg-gray-50 text-gray-700"
+          }`}
         >
           <CreditCard className="w-5 h-5" />
           {!collapsed && <span>Payment</span>}
@@ -175,7 +210,12 @@ export default function Sidebar() {
         {/* Reports */}
         <Link
           href="/reports"
-          className="flex items-center gap-3 px-3 py-2 font-semibold rounded-lg hover:bg-gray-50 text-gray-700 "
+          onClick={() => setActiveMenu("reports")}
+          className={`flex items-center gap-3 px-3 py-2 font-semibold rounded-lg ${
+            activeMenu === "reports"
+              ? "bg-blue-50 text-blue-600"
+              : "hover:bg-gray-50 text-gray-700"
+          }`}
         >
           <FileText className="w-5 h-5" />
           {!collapsed && <span>Reports</span>}
@@ -192,7 +232,12 @@ export default function Sidebar() {
 
         <Link
           href="/settings"
-          className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-50 text-gray-700 "
+          onClick={() => setActiveMenu("settings")}
+          className={`flex items-center gap-3 px-3 py-2 rounded-lg ${
+            activeMenu === "settings"
+              ? "bg-blue-50 text-blue-600"
+              : "hover:bg-gray-50 text-gray-700"
+          }`}
         >
           <Settings className="w-5 h-5" />
           {!collapsed && <span>Settings</span>}
@@ -200,7 +245,12 @@ export default function Sidebar() {
 
         <Link
           href="/help"
-          className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-50 text-gray-700 "
+          onClick={() => setActiveMenu("help")}
+          className={`flex items-center gap-3 px-3 py-2 rounded-lg ${
+            activeMenu === "help"
+              ? "bg-blue-50 text-blue-600"
+              : "hover:bg-gray-50 text-gray-700"
+          }`}
         >
           <HelpCircle className="w-5 h-5" />
           {!collapsed && <span>Help</span>}
@@ -208,7 +258,12 @@ export default function Sidebar() {
 
         <Link
           href="/manageUser"
-          className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-50 text-gray-700 "
+          onClick={() => setActiveMenu("manageUser")}
+          className={`flex items-center gap-3 px-3 py-2 rounded-lg ${
+            activeMenu === "manageUser"
+              ? "bg-blue-50 text-blue-600"
+              : "hover:bg-gray-50 text-gray-700"
+          }`}
         >
           <Image src={managerICon} alt="" width={18} height={18} />
           {!collapsed && <span>Manage User</span>}
