@@ -99,10 +99,15 @@ export default function ManageUser() {
           </div>
         </div>
       </div>
-    </header>
-      <div className="flex justify-between items-center mb-6">
-        <div className="flex items-center gap-3">
+       </header>
+
+
+     
+        <div className="flex justify-between items-center gap-3 m-6">
           {/* search */}
+          <button>
+            Select
+          </button>
           <div className="relative">
             <Search size={18} className="absolute left-3 top-2.5 text-gray-400" />
             <input
@@ -113,7 +118,8 @@ export default function ManageUser() {
             />
           </div>
 
-          <button className="border h-10 px-4 rounded-lg flex items-center gap-2">
+          <div className="flex gap-3">
+            <button className="border h-10 px-4 rounded-lg flex items-center gap-2">
             <Filter size={16} /> Filters
           </button>
 
@@ -141,8 +147,9 @@ export default function ManageUser() {
           <button className="bg-[#3C87E9] text-white px-4 h-10 rounded-lg flex items-center gap-2">
             <Plus size={16} /> Add Admin
           </button>
+          </div>
         </div>
-      </div>
+     
 
 
       {/* ================= GRID VIEW ================= */}
@@ -151,12 +158,12 @@ export default function ManageUser() {
           {filtered.map((user) => (
             <div
               key={user.id}
-              className="bg-white border border-[#b8c4d4] rounded-2xl p-6 flex flex-col gap-6"
+              className="bg-white border border-[#b1bbc9] rounded-2xl p-6 flex flex-col gap-6"
             >
               {/* top */}
               <div className="flex gap-2">
                 <div
-                  className={`w-10 h-10 rounded-full ${avatarColor(
+                  className={`w-8 h-8 rounded-full ${avatarColor(
                     user.name
                   )} flex items-center justify-center text-white font-semibold`}
                 >
