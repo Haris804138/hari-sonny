@@ -47,6 +47,10 @@ const usersData: User[] = [
 
 ];
 
+
+// const usersData: User[] = [];
+
+
 export default function ManageUser() {
   const [view, setView] = useState<"grid" | "list">("list");
   const [search, setSearch] = useState("");
@@ -149,13 +153,40 @@ export default function ManageUser() {
 
 
 
-  { loading ? ( <Skeleton></Skeleton>) : ( 
+  { loading ? ( <Skeleton></Skeleton>) :
+  filtered.length === 0 ? (
+
+  /* ===== NO ADMIN FOUND UI ===== */
+  <div className="bg-white rounded-xl py-32 flex flex-col items-center justify-center text-center">
+    
+    <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mb-4">
+      <svg width="24" height="24" fill="none" stroke="#3C87E9" strokeWidth="2">
+        <circle cx="12" cy="8" r="4"/>
+        <path d="M4 20c2-4 14-4 16 0"/>
+      </svg>
+    </div>
+
+    <h2 className="text-lg font-semibold mb-2">No admins found</h2>
+
+    <p className="text-gray-500 text-sm max-w-md mb-5">
+      There are currently no admins listed in the system. Add a new admin to get
+      started with team management.
+    </p>
+
+    <button className="bg-[#3C87E9] text-white px-4 py-2 rounded-lg flex items-center gap-2">
+      <Plus size={16} /> Add Admin
+    </button>
+  </div>
+
+) :
+
+  ( 
     <>
   {/* GRID */}
       {view === "grid" && (
         <div className="grid grid-cols-4 gap-6">
           {filtered.map((user) => (
-            <div key={user.id} className="bg-white border rounded-2xl p-6 flex flex-col gap-6">
+            <div key={user.id} className="bg-white border border-gray-300 rounded-2xl p-6 flex flex-col gap-6">
 
               <div className="flex gap-3 items-center">
                 <Image
@@ -171,7 +202,7 @@ export default function ManageUser() {
                 </div>
               </div>
 
-              <div className="border-b pb-6 flex justify-between items-center">
+              <div className="border-b border-b-gray-300 pb-6 flex justify-between items-center">
                 <span className="font-semibold">{user.role}</span>
 
                 <span className={`px-3 py-1 rounded-full text-sm font-semibold ${getStatusColor(user.status)}`}>
@@ -251,36 +282,33 @@ export default function ManageUser() {
 
 
 
-    
+{/* PAGINATION */}
+{filtered.length > 0 && (
+  <div className="flex justify-center gap-2 mt-8">
+    <button className="w-9 h-9 border rounded-lg flex items-center justify-center">
+      <ChevronLeft size={16} />
+    </button>
+
+    {[1, 2, 3, 4, 5].map((n) => (
+      <button
+        key={n}
+        onClick={() => setPage(n)}
+        className={`w-9 h-9 rounded-lg ${
+          page === n ? "bg-[#3C87E9] text-white" : "border"
+        }`}
+      >
+        {n}
+      </button>
+    ))}
+
+    <button className="w-9 h-9 border rounded-lg flex items-center justify-center">
+      <ChevronRight size={16} />
+    </button>
+  </div>
+)}
 
 
 
-
-
-
-
-      {/* PAGINATION */}
-      <div className="flex justify-center gap-2 mt-8">
-        <button className="w-9 h-9 border rounded-lg flex items-center justify-center">
-          <ChevronLeft size={16} />
-        </button>
-
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button
-            key={n}
-            onClick={() => setPage(n)}
-            className={`w-9 h-9 rounded-lg ${
-              page === n ? "bg-[#3C87E9] text-white" : "border"
-            }`}
-          >
-            {n}
-          </button>
-        ))}
-
-        <button className="w-9 h-9 border rounded-lg flex items-center justify-center">
-          <ChevronRight size={16} />
-        </button>
-      </div>
     </div>
   );
 }
