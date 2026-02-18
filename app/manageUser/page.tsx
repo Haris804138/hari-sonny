@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Skeleton from "@/components/Skeleton/Skeleton";
+import Modal from "@/components/AddAdminModal/Modal";
+
 
 type Status = "Active" | "Suspended" | "Deactivated";
 
@@ -56,6 +58,7 @@ export default function ManageUser() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [openModal, setOpenModal] = useState(false);
 
 
   useEffect(() => {
@@ -100,7 +103,8 @@ export default function ManageUser() {
             />
             <div>
               <div className="text-sm font-semibold">John Doe</div>
-              <div className="text-xs text-gray-500">Admin</div>
+              <div className="text-sm font-semibold">Admin</div>
+              
             </div>
           </div>
         </div>
@@ -145,9 +149,13 @@ export default function ManageUser() {
             </button>
           </div>
 
-          <button className="bg-[#3C87E9] text-white px-4 h-10 rounded-lg flex items-center gap-2">
-            <Plus size={16} /> Add Admin
-          </button>
+          <button
+  onClick={() => setOpenModal(true)}
+  className="bg-[#3C87E9] text-white px-4 h-10 rounded-lg flex items-center gap-2"
+>
+  <Plus size={16} /> Add Admin
+</button>
+
         </div>
       </div>
 
@@ -308,6 +316,8 @@ export default function ManageUser() {
 )}
 
 
+{/* modal */}
+<Modal open={openModal} onClose={() => setOpenModal(false)} />
 
     </div>
   );
