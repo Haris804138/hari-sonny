@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Search,
   Filter,
@@ -14,6 +14,7 @@ import {
   Bell,
 } from "lucide-react";
 import Image from "next/image";
+import Skeleton from "@/components/Skeleton/Skeleton";
 
 type Status = "Active" | "Suspended" | "Deactivated";
 
@@ -50,6 +51,15 @@ export default function ManageUser() {
   const [view, setView] = useState<"grid" | "list">("list");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+
+
+  useEffect(() => {
+  setTimeout(() => {
+    setLoading(false);
+  }, 1500);
+}, []);
+
 
   const filtered = usersData.filter(
     (u) =>
@@ -137,7 +147,11 @@ export default function ManageUser() {
         </div>
       </div>
 
-      {/* GRID */}
+
+
+  { loading ? ( <Skeleton></Skeleton>) : ( 
+    <>
+  {/* GRID */}
       {view === "grid" && (
         <div className="grid grid-cols-4 gap-6">
           {filtered.map((user) => (
@@ -228,6 +242,22 @@ export default function ManageUser() {
           </table>
         </div>
       )}
+
+
+    </>
+
+)}
+
+
+
+
+    
+
+
+
+
+
+
 
       {/* PAGINATION */}
       <div className="flex justify-center gap-2 mt-8">
