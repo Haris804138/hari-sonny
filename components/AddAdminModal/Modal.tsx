@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
-import ToggleItem from "./ToggleItem";
 
 interface Props {
   open: boolean;
@@ -12,62 +11,80 @@ interface Props {
 export default function Modal({ open, onClose }: Props) {
   const [inviteMethod, setInviteMethod] = useState("invite");
 
+  const [permissions, setPermissions] = useState({
+    active: true,
+    reports: false,
+    edit: false,
+    orders: false,
+  });
+
+  const toggle = (key: keyof typeof permissions) => {
+    setPermissions((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  useEffect(() => {
+    document.body.style.overflow = open ? "hidden" : "auto";
+  }, [open]);
+
   if (!open) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
 
-      <div className="bg-white w-[460px] rounded-xl p-6 shadow-lg">
+      {/* modal box */}
+      <div className="bg-white w-[440px] rounded-xl p-6 shadow-xl">
 
         {/* header */}
-        <h2 className="text-[22px] font-semibold mb-1">Add Admin</h2>
-        <p className="text-[14px] text-gray-500 mb-5">
+        <h2 className="text-[20px] font-semibold mb-1">Add Admin</h2>
+        <p className="text-[13px] text-gray-500 mb-4">
           Create a new admin account and assign roles.
         </p>
 
         {/* name */}
-        <label className="text-[14px] font-semibold">Full Name</label>
+        <label className="text-sm font-semibold">Full Name</label>
         <input
           placeholder="e.g. John Doe"
-          className="w-full border border-blue-200 rounded-lg px-3 py-2 mt-1 mb-4 text-sm"
+          className="w-full border border-blue-200 rounded-lg px-3 py-2 mt-1 mb-3 text-sm"
         />
 
         {/* email */}
-        <label className="text-[14px] font-semibold">Email Address</label>
+        <label className="text-sm font-semibold">Email Address</label>
         <input
           placeholder="e.g. example@gmail.com"
-          className="w-full border border-blue-200 rounded-lg px-3 py-2 mt-1 mb-4 text-sm"
+          className="w-full border border-blue-200 rounded-lg px-3 py-2 mt-1 mb-3 text-sm"
         />
 
         {/* role */}
-        <label className="text-[14px] font-semibold">Role</label>
-        <select className="w-full border border-blue-200 rounded-lg px-3 py-2 mt-1 mb-4 text-sm">
+        <label className="text-sm font-semibold">Role</label>
+        <select className="w-full border border-blue-200 rounded-lg px-3 py-2 mt-1 mb-3 text-sm">
           <option>Manager</option>
           <option>Editor</option>
           <option>Viewer</option>
         </select>
 
-        {/* permissions */}
-        <div className="border border-blue-200 rounded-lg p-4 mb-5">
-          <div className="flex flex-wrap gap-3">
+        {/* PERMISSIONS CHECKBOX */}
+        <div className="border border-blue-200 rounded-lg p-2 mb-2">
+          <div className="flex flex-wrap gap-2">
 
-            <ToggleItem label="Active" />
-            <ToggleItem label="View Reports" />
-            <ToggleItem label="Edit Products" />
-            <ToggleItem label="Process orders" />
+           <div  className="flex gap-1">
+             <Check label="Active" checked={permissions.active} onClick={() => toggle("active")} />
+            <Check label="View Reports" checked={permissions.reports} onClick={() => toggle("reports")} />
+            <Check label="Edit Products" checked={permissions.edit} onClick={() => toggle("edit")} />
+           </div>
+
+            <Check label="Process orders" checked={permissions.orders} onClick={() => toggle("orders")} />
 
           </div>
         </div>
 
         {/* access method */}
-        <label className="text-[14px] font-semibold">Access Method</label>
+        <label className="text-sm font-semibold">Access Method</label>
 
         <div className="grid grid-cols-2 gap-3 mt-2">
 
-          {/* invite */}
           <div
             onClick={() => setInviteMethod("invite")}
-            className={`rounded-lg p-4 border cursor-pointer ${
+            className={`rounded-lg p-3 border cursor-pointer ${
               inviteMethod === "invite"
                 ? "border-[#3C87E9] bg-blue-50"
                 : "border-gray-300"
@@ -77,16 +94,14 @@ export default function Modal({ open, onClose }: Props) {
               <input type="radio" checked={inviteMethod === "invite"} readOnly />
               <span className="text-sm font-semibold">Send Invite Link</span>
             </div>
-
             <p className="text-xs text-gray-500">
               Users set their own password.
             </p>
           </div>
 
-          {/* password */}
           <div
             onClick={() => setInviteMethod("password")}
-            className={`rounded-lg p-4 border cursor-pointer ${
+            className={`rounded-lg p-3 border cursor-pointer ${
               inviteMethod === "password"
                 ? "border-[#3C87E9] bg-blue-50"
                 : "border-gray-300"
@@ -96,7 +111,6 @@ export default function Modal({ open, onClose }: Props) {
               <input type="radio" checked={inviteMethod === "password"} readOnly />
               <span className="text-sm font-semibold">Set Password</span>
             </div>
-
             <p className="text-xs text-gray-500">
               Manually create a temporary password.
             </p>
@@ -104,7 +118,7 @@ export default function Modal({ open, onClose }: Props) {
         </div>
 
         {/* buttons */}
-        <div className="flex justify-end gap-3 mt-6">
+        <div className="flex justify-end gap-3 mt-5">
           <button
             onClick={onClose}
             className="px-4 py-2 border rounded-lg text-sm"
@@ -116,6 +130,32 @@ export default function Modal({ open, onClose }: Props) {
             <Plus size={16} /> Add Admin
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/* checkbox item */
+function Check({
+  label,
+  checked,
+  onClick,
+}: {
+  label: string;
+  checked: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <div
+      onClick={onClick}
+      className="flex items-center gap-2 bg-[#d8e6f7] px-3 py-1 rounded-lg cursor-pointer"
+    >
+      <span className="text-[13px] font-medium">{label}</span>
+
+      <div className="w-5 h-5 border border-blue-400 rounded flex items-center justify-center bg-white">
+        {checked && (
+          <div className="w-3 h-3 bg-[#3C87E9] rounded-sm"></div>
+        )}
       </div>
     </div>
   );
