@@ -17,6 +17,8 @@ import Image from "next/image";
 import Skeleton from "@/components/Skeleton/Skeleton";
 import Modal from "@/components/ManageUsers/AddAdminModal/AddModal";
 import EditModal, { AdminUser } from "@/components/ManageUsers/AddAdminModal/EditModal";
+import DeleteModal, { DeleteUser } from "@/components/ManageUsers/AddAdminModal/DeleteModal";
+
 
 
 
@@ -61,9 +63,15 @@ export default function ManageUser() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [openModal, setOpenModal] = useState(false);
+  const [users, setUsers] = useState<User[]>(usersData);
+
 //   edit modal
 const [openEdit, setOpenEdit] = useState(false);
 const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
+// delete modal
+const [openDelete, setOpenDelete] = useState(false);
+const [deleteUser, setDeleteUser] = useState<DeleteUser | null>(null);
+
 
 
   useEffect(() => {
@@ -73,7 +81,7 @@ const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
 }, []);
 
 
-  const filtered = usersData.filter(
+  const filtered = users.filter(
     (u) =>
       u.name.toLowerCase().includes(search.toLowerCase()) ||
       u.email.toLowerCase().includes(search.toLowerCase())
@@ -225,11 +233,43 @@ const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
 
               <div className="flex justify-end gap-3">
                 <button className="bg-[#fafbfd] p-2 rounded-lg">
-                  <Pencil size={18} />
+                  <Pencil
+  size={16}
+  className="cursor-pointer"
+  onClick={() => {
+    setSelectedUser({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      avatar: user.avatar,
+      role: user.role,
+      permissions: {
+        active: true,
+        reports: false,
+        edit: false,
+        orders: false,
+      },
+    });
+    setOpenEdit(true);
+  }}
+/>
                 </button>
 
                 <button className="bg-[#fafbfd] p-2 rounded-lg">
-                  <Trash2 size={18} className="text-red-500"/>
+                  <Trash2
+  size={18}
+  className="text-red-500 cursor-pointer"
+  onClick={() => {
+    setDeleteUser({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      avatar: user.avatar,
+    });
+    setOpenDelete(true);
+  }}
+/>
+
                 </button>
               </div>
             </div>
@@ -276,6 +316,7 @@ const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
 
                   <td className="text-center">
                     <div className="flex justify-center gap-3">
+                        {/* edit icon */}
                       <Pencil
   size={16}
   className="cursor-pointer"
@@ -297,7 +338,22 @@ const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
   }}
 />
 
-                      <Trash2 size={16} className="text-red-500" />
+{/* delete icon */}
+
+                      <Trash2
+  size={16}
+  className="text-red-500 cursor-pointer"
+  onClick={() => {
+    setDeleteUser({
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      avatar: u.avatar,
+    });
+    setOpenDelete(true);
+  }}
+/>
+
                     </div>
                   </td>
                 </tr>
@@ -341,7 +397,7 @@ const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
 )}
 
 
-{/* modal */}
+{/* modals*/}
 <Modal open={openModal} onClose={() => setOpenModal(false)} />
 
     {/* edit modal */}
@@ -354,6 +410,19 @@ const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
     console.log(updated);
   }}
 />
+
+{/* delete modal */}
+<DeleteModal
+  open={openDelete}
+  user={deleteUser}
+  onClose={() => setOpenDelete(false)}
+  onDelete={(id) => {
+    setUsers((prev) => prev.filter((u) => u.id !== id));
+    setOpenDelete(false);
+  }}
+/>
+
+
 
 
     </div>
