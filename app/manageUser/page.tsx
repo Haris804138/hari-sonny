@@ -15,9 +15,12 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Skeleton from "@/components/Skeleton/Skeleton";
-import Modal from "@/components/ManageUsers/AddAdminModal/AddModal";
-import EditModal, { AdminUser } from "@/components/ManageUsers/AddAdminModal/EditModal";
-import DeleteModal, { DeleteUser } from "@/components/ManageUsers/AddAdminModal/DeleteModal";
+import Modal from "@/components/AddAdminModal/AddModal";
+import EditModal, { AdminUser } from "@/components/AddAdminModal/EditModal";
+import DeleteModal, { DeleteUser } from "@/components/AddAdminModal/DeleteModal";
+import FilterPanel from "@/components/ManageUsers/Filters/FilterPanel";
+
+
 
 
 
@@ -71,6 +74,9 @@ const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
 // delete modal
 const [openDelete, setOpenDelete] = useState(false);
 const [deleteUser, setDeleteUser] = useState<DeleteUser | null>(null);
+// filter
+const [openFilter, setOpenFilter] = useState(false);
+
 
 
 
@@ -138,9 +144,13 @@ const [deleteUser, setDeleteUser] = useState<DeleteUser | null>(null);
         </div>
 
         <div className="flex gap-3">
-          <button className="border h-10 px-4 rounded-lg flex items-center gap-2">
-            <Filter size={16} /> Filters
-          </button>
+          <button
+  onClick={() => setOpenFilter(true)}
+  className="border h-10 px-4 rounded-lg flex items-center gap-2"
+>
+  <Filter size={16} /> Filters
+</button>
+
 
           <div className="flex border rounded-lg p-1">
             <button
@@ -397,6 +407,8 @@ const [deleteUser, setDeleteUser] = useState<DeleteUser | null>(null);
 )}
 
 
+
+
 {/* modals*/}
 <Modal open={openModal} onClose={() => setOpenModal(false)} />
 
@@ -423,7 +435,10 @@ const [deleteUser, setDeleteUser] = useState<DeleteUser | null>(null);
 />
 
 
-
+<FilterPanel 
+ open={openFilter}
+  onClose={() => setOpenFilter(false)}
+  />
 
     </div>
   );
