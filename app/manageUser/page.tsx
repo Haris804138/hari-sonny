@@ -253,6 +253,7 @@ const [openFilter, setOpenFilter] = useState(false);
       email: user.email,
       avatar: user.avatar,
       role: user.role,
+      status: user.status,  // এই লাইনটা যোগ করুন
       permissions: {
         active: true,
         reports: false,
@@ -337,6 +338,7 @@ const [openFilter, setOpenFilter] = useState(false);
       email: u.email,
       avatar: u.avatar,
       role: u.role,
+      status: u.status,  // এই লাইনটা আছে কি? যদি না থাকে তাহলে যোগ করুন
       permissions: {
         active: true,
         reports: false,
@@ -349,8 +351,7 @@ const [openFilter, setOpenFilter] = useState(false);
 />
 
 {/* delete icon */}
-
-                      <Trash2
+<Trash2
   size={16}
   className="text-red-500 cursor-pointer"
   onClick={() => {
@@ -364,7 +365,7 @@ const [openFilter, setOpenFilter] = useState(false);
   }}
 />
 
-                    </div>
+      </div>
                   </td>
                 </tr>
               ))}
@@ -413,15 +414,27 @@ const [openFilter, setOpenFilter] = useState(false);
 <Modal open={openModal} onClose={() => setOpenModal(false)} />
 
     {/* edit modal */}
-    <EditModal
+{/* edit modal - এই অংশটুকু খুঁজে বের করে নিচের কোড দিয়ে রিপ্লেস করুন */}
+<EditModal
   open={openEdit}
   user={selectedUser}
   onClose={() => setOpenEdit(false)}
   onSave={(updated) => {
-    // এখানে state update করবে
-    console.log(updated);
+    setUsers((prev) =>
+      prev.map((u) =>
+        u.id === updated.id
+          ? { 
+              ...u, 
+              role: updated.role,
+              // স্টেটাস আপডেট না করলে আগের স্টেটাসই থাকবে
+              status: u.status
+            }
+          : u
+      )
+    );
   }}
 />
+
 
 {/* delete modal */}
 <DeleteModal
