@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import ReactivateModal from "./ReactiveModal";
 
 type Status = "Active" | "Suspended" | "Deactivated";
 
@@ -37,6 +38,7 @@ export default function EditModal({ open, onClose, user, onSave }: Props) {
     edit: false,
     orders: false,
   });
+  const [showReactivateModal, setShowReactivateModal] = useState(false);
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "auto";
@@ -54,19 +56,32 @@ export default function EditModal({ open, onClose, user, onSave }: Props) {
   const isSuspended = user.status === "Suspended";
 
   const toggle = (key: keyof Permissions) => {
-    if (isSuspended) return; // Suspended ইউজারের জন্য টগল কাজ করবে না
+    if (isSuspended) return;
     setPermissions((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
   const handleSave = () => {
-    if (isSuspended) {
-      // Suspended ইউজারের জন্য Reactivate করবে
-      onSave({ ...user, status: "Active", role, permissions });
-    } else {
-      // সাধারণ সেভ
-      onSave({ ...user, role, permissions });
-    }
+    onSave({ ...user, role, permissions });
     onClose();
+  };
+
+  const handleReactivateClick = () => {
+    setShowReactivateModal(true);
+  };
+
+  const handleReactivate = (id: number) => {
+    onSave({ 
+      ...user, 
+      status: "Active", 
+      role, 
+      permissions 
+    });
+    setShowReactivateModal(false);
+    onClose();
+  };
+
+  const handleReactivateModalClose = () => {
+    setShowReactivateModal(false);
   };
 
   const getStatusBadge = () => {
@@ -81,104 +96,127 @@ export default function EditModal({ open, onClose, user, onSave }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="bg-white w-[440px] rounded-xl p-6 shadow-xl">
-        <h2 className="text-lg font-semibold mb-1">Edit Admin</h2>
-        <p className="text-sm text-gray-500 mb-4">
-          Update admin details and permissions.
-        </p>
+    <>
+      {/* Edit Modal - z-40 (নিচের লেয়ার) */}
+      <div 
+        className={`fixed inset-0 z-40 flex items-center justify-center ${
+          showReactivateModal ? 'bg-black/20' : 'bg-black/40'
+        }`}
+      >
+        <div 
+          className={`bg-white w-[440px] rounded-xl p-6 shadow-xl transition-all duration-200 ${
+            showReactivateModal ? 'opacity-30 scale-95' : ''
+          }`}
+        >
+          <h2 className="text-lg font-semibold mb-1">Edit Admin</h2>
+          <p className="text-sm text-gray-500 mb-4">
+            Update admin details and permissions.
+          </p>
 
-        {/* user card */}
-        <div className="border rounded-lg p-3 flex items-center gap-3 mb-4">
-          <Image
-            src={user.avatar}
-            alt={user.name}
-            width={40}
-            height={40}
-            className="rounded-full"
-          />
-          <div>
-            <p className="font-semibold text-sm flex items-center">
-              {user.name}
-              {getStatusBadge()}
-            </p>
-            <p className="text-xs text-gray-500">{user.email}</p>
+          {/* user card */}
+          <div className="border rounded-lg p-3 flex items-center gap-3 mb-4">
+            <Image
+              src={user.avatar}
+              alt={user.name}
+              width={40}
+              height={40}
+              className="rounded-full"
+            />
+            <div>
+              <p className="font-semibold text-sm flex items-center">
+                {user.name}
+                {getStatusBadge()}
+              </p>
+              <p className="text-xs text-gray-500">{user.email}</p>
+            </div>
           </div>
-        </div>
 
-        {/* role section with status badge */}
-        <div className="mb-4">
-          <label className="text-sm font-semibold">Role</label>
-          <div className="flex items-center gap-2 mt-1">
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              disabled={isSuspended}
-              className={`w-full border rounded-lg px-3 py-2 ${
-                isSuspended ? "bg-gray-100 cursor-not-allowed opacity-50" : ""
+          {/* role section */}
+          <div className="mb-4">
+            <label className="text-sm font-semibold">Role</label>
+            <div className="flex items-center gap-2 mt-1">
+              <select
+                value={role}
+                onChange={(e) => setRole(e.target.value)}
+                disabled={isSuspended}
+                className={`w-full border rounded-lg px-3 py-2 ${
+                  isSuspended ? "bg-gray-100 cursor-not-allowed opacity-50" : ""
+                }`}
+              >
+                <option>Editor</option>
+                <option>Super Admin</option>
+                <option>Viewer</option>
+                <option>Admin</option>
+              </select>
+            </div>
+          </div>
+
+          {/* permissions */}
+          <div className="border rounded-lg p-4 mb-4">
+            <div className="flex flex-wrap gap-2">
+              <Check
+                label="Active"
+                checked={permissions.active}
+                onClick={() => toggle("active")}
+                disabled={isSuspended}
+              />
+              <Check
+                label="View Reports"
+                checked={permissions.reports}
+                onClick={() => toggle("reports")}
+                disabled={isSuspended}
+              />
+              <Check
+                label="Edit Products"
+                checked={permissions.edit}
+                onClick={() => toggle("edit")}
+                disabled={isSuspended}
+              />
+              <Check
+                label="Process orders"
+                checked={permissions.orders}
+                onClick={() => toggle("orders")}
+                disabled={isSuspended}
+              />
+            </div>
+
+            {isSuspended && (
+              <p className="text-xs text-gray-500 mt-3">
+                This admin is currently suspended. Reactivate to modify permissions.
+              </p>
+            )}
+          </div>
+
+          <div className="flex justify-end gap-3 mt-4">
+            <button
+              onClick={onClose}
+              className="px-4 py-2 border rounded-lg text-sm"
+            >
+              Cancel
+            </button>
+
+            <button
+              onClick={isSuspended ? handleReactivateClick : handleSave}
+              className={`px-5 py-2 rounded-lg text-sm ${
+                isSuspended
+                  ? "bg-[#3C87E9] text-white hover:bg-[#1b68ce]"
+                  : "bg-[#3C87E9] text-white"
               }`}
             >
-              <option>Editor</option>
-              <option>Super Admin</option>
-              <option>Viewer</option>
-              <option>Admin</option>
-            </select>
+              {isSuspended ? "Reactivate Admin" : "Save Changes"}
+            </button>
           </div>
-        </div>
-
-        {/* permissions */}
-        <div className="border rounded-lg p-4 mb-4">
-          <div className="flex flex-wrap gap-2">
-            <Check
-              label="Active"
-              checked={permissions.active}
-              onClick={() => toggle("active")}
-              disabled={isSuspended}
-            />
-            <Check
-              label="View Reports"
-              checked={permissions.reports}
-              onClick={() => toggle("reports")}
-              disabled={isSuspended}
-            />
-            <Check
-              label="Edit Products"
-              checked={permissions.edit}
-              onClick={() => toggle("edit")}
-              disabled={isSuspended}
-            />
-            <Check
-              label="Process orders"
-              checked={permissions.orders}
-              onClick={() => toggle("orders")}
-              disabled={isSuspended}
-            />
-          </div>
-
-      
-        </div>
-
-        <div className="flex justify-end gap-3 mt-4">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 border rounded-lg text-sm"
-          >
-            Cancel
-          </button>
-
-          <button
-            onClick={handleSave}
-            className={`px-5 py-2 rounded-lg text-sm ${
-              isSuspended
-                ? "bg-[#3C87E9] text-white hover:bg-[#1b68ce]"
-                : "bg-[#3C87E9] text-white"
-            }`}
-          >
-            {isSuspended ? "Reactivate Admin" : "Save Changes"}
-          </button>
         </div>
       </div>
-    </div>
+
+      {/* Reactivate Confirmation Modal - z-50 (উপরের লেয়ার) */}
+      <ReactivateModal
+        open={showReactivateModal}
+        onClose={handleReactivateModalClose}
+        user={user}
+        onReactivate={handleReactivate}
+      />
+    </>
   );
 }
 

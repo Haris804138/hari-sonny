@@ -426,8 +426,7 @@ const [openFilter, setOpenFilter] = useState(false);
           ? { 
               ...u, 
               role: updated.role,
-              // স্টেটাস আপডেট না করলে আগের স্টেটাসই থাকবে
-              status: u.status
+              status: updated.status || u.status
             }
           : u
       )
