@@ -15,7 +15,9 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Skeleton from "@/components/Skeleton/Skeleton";
-import Modal from "@/components/AddAdminModal/Modal";
+import Modal from "@/components/ManageUsers/AddAdminModal/AddModal";
+import EditModal, { AdminUser } from "@/components/ManageUsers/AddAdminModal/EditModal";
+
 
 
 type Status = "Active" | "Suspended" | "Deactivated";
@@ -59,6 +61,9 @@ export default function ManageUser() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [openModal, setOpenModal] = useState(false);
+//   edit modal
+const [openEdit, setOpenEdit] = useState(false);
+const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
 
 
   useEffect(() => {
@@ -224,7 +229,7 @@ export default function ManageUser() {
                 </button>
 
                 <button className="bg-[#fafbfd] p-2 rounded-lg">
-                  <Trash2 size={18} />
+                  <Trash2 size={18} className="text-red-500"/>
                 </button>
               </div>
             </div>
@@ -271,7 +276,27 @@ export default function ManageUser() {
 
                   <td className="text-center">
                     <div className="flex justify-center gap-3">
-                      <Pencil size={16} />
+                      <Pencil
+  size={16}
+  className="cursor-pointer"
+  onClick={() => {
+    setSelectedUser({
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      avatar: u.avatar,
+      role: u.role,
+      permissions: {
+        active: true,
+        reports: false,
+        edit: false,
+        orders: false,
+      },
+    });
+    setOpenEdit(true);
+  }}
+/>
+
                       <Trash2 size={16} className="text-red-500" />
                     </div>
                   </td>
@@ -318,6 +343,18 @@ export default function ManageUser() {
 
 {/* modal */}
 <Modal open={openModal} onClose={() => setOpenModal(false)} />
+
+    {/* edit modal */}
+    <EditModal
+  open={openEdit}
+  user={selectedUser}
+  onClose={() => setOpenEdit(false)}
+  onSave={(updated) => {
+    // এখানে state update করবে
+    console.log(updated);
+  }}
+/>
+
 
     </div>
   );
