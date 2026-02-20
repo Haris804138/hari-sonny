@@ -87,7 +87,7 @@ export default function Modal({ open, onClose }: Props) {
             className={`rounded-lg p-3 border cursor-pointer ${
               inviteMethod === "invite"
                 ? "border-[#3C87E9] bg-blue-50"
-                : "border-gray-300"
+                : "border-[#A3CBFF]"
             }`}
           >
             <div className="flex items-center gap-2 mb-1">
@@ -101,10 +101,10 @@ export default function Modal({ open, onClose }: Props) {
 
           <div
             onClick={() => setInviteMethod("password")}
-            className={`rounded-lg p-3 border cursor-pointer ${
+            className={`rounded-lg p-3 border border-[#A3CBFF] cursor-pointer ${
               inviteMethod === "password"
                 ? "border-[#3C87E9] bg-blue-50"
-                : "border-gray-300"
+                : "border-[#A3CBFF]"
             }`}
           >
             <div className="flex items-center gap-2 mb-1">
@@ -121,7 +121,7 @@ export default function Modal({ open, onClose }: Props) {
         <div className="flex justify-end gap-3 mt-5">
           <button
             onClick={onClose}
-            className="px-4 py-2 border rounded-lg text-sm"
+            className="px-4 py-2 border border-[#B8C4D4] rounded-lg text-sm"
           >
             Cancel
           </button>

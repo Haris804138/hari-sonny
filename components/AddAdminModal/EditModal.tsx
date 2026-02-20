@@ -90,7 +90,7 @@ export default function EditModal({ open, onClose, user, onSave }: Props) {
             </p>
 
             {/* user */}
-            <div className="border rounded-lg p-3 flex items-center gap-3 mb-4">
+            <div className="border border-[#A3CBFF] rounded-lg p-3 flex items-center gap-3 mb-4">
               <Image src={user.avatar} alt={user.name} width={40} height={40} className="rounded-full"/>
               <div>
                 <p className="font-semibold text-sm flex items-center">
@@ -111,7 +111,7 @@ export default function EditModal({ open, onClose, user, onSave }: Props) {
               value={role}
               onChange={(e) => setRole(e.target.value)}
               disabled={isSuspended}
-              className="w-full border rounded-lg px-3 py-2 mt-1 mb-3"
+              className="w-full border border-[#A3CBFF] rounded-lg px-3 py-2 mt-1 mb-3"
             >
               <option>Editor</option>
               <option>Admin</option>
@@ -120,7 +120,7 @@ export default function EditModal({ open, onClose, user, onSave }: Props) {
             </select>
 
             {/* permissions */}
-            <div className="border rounded-lg p-4 mb-4">
+            <div className="border border-[#A3CBFF] rounded-lg p-4 mb-4">
               <div className="flex flex-wrap gap-2">
                 <Check label="Active" checked={permissions.active} onClick={() => toggle("active")} disabled={isSuspended}/>
                 <Check label="View Reports" checked={permissions.reports} onClick={() => toggle("reports")} disabled={isSuspended}/>
@@ -139,7 +139,7 @@ export default function EditModal({ open, onClose, user, onSave }: Props) {
             <div className="flex justify-end gap-3 mt-4">
               <button
                 onClick={onClose}
-                className="px-4 py-2 border rounded-lg text-sm"
+                className="px-4 py-2 border border-[#B8C4D4] rounded-lg text-sm"
               >
                 Cancel
               </button>

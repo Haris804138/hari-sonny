@@ -31,7 +31,7 @@ export default function DeleteModal({ open, user, onClose, onDelete }: Props) {
         </p>
 
         {/* user card */}
-        <div className="border rounded-lg p-3 flex items-center gap-3 mb-6">
+        <div className="border border-[#A3CBFF] rounded-lg p-3 flex items-center gap-3 mb-6">
           <Image
             src={user.avatar}
             alt={user.name}
@@ -50,7 +50,7 @@ export default function DeleteModal({ open, user, onClose, onDelete }: Props) {
         <div className="flex justify-end gap-3">
           <button
             onClick={onClose}
-            className="px-4 py-2 border rounded-lg text-sm"
+            className="px-4 py-2 border border-[#B8C4D4] rounded-lg text-sm"
           >
             Cancel
           </button>

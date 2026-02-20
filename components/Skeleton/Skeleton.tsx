@@ -4,7 +4,7 @@ export default function Skeleton() {
       {Array.from({ length: 12 }).map((_, i) => (
         <div
           key={i}
-          className="bg-white border rounded-2xl p-6 animate-pulse"
+          className="bg-white border border-[#B8C4D4] rounded-2xl p-6 animate-pulse"
         >
           {/* top */}
           <div className="flex gap-3 items-center mb-6">

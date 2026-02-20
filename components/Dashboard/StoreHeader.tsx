@@ -43,10 +43,10 @@ export default function StoreHeader({
           </div>
 
           <div className="flex gap-2">
-            <div className="border rounded-lg px-2 py-2 w-[200px] text-center text-[#697586] font-semibold text-[16px]">
+            <div className="border border-[#B8C4D4] rounded-lg px-2 py-2 w-[200px] text-center text-[#697586] font-semibold text-[16px]">
               {totalProducts} Total Products
             </div>
-            <div className="border rounded-lg px-2 py-2 w-[200px] text-center text-[#697586] font-semibold text-[16px]">
+            <div className="border border-[#B8C4D4] rounded-lg px-2 py-2 w-[200px] text-center text-[#697586] font-semibold text-[16px]">
               {activeProducts} Active Products
             </div>
           </div>
@@ -55,14 +55,14 @@ export default function StoreHeader({
         {/* INFO ROW */}
         <div className="flex justify-center gap-4 w-full">
 
-          <div className="flex flex-1 flex-col items-center justify-center border rounded-lg px-3 py-2 text-[#697586] font-semibold text-[16px]">
+          <div className="flex flex-1 flex-col items-center justify-center  border border-[#B8C4D4] rounded-lg px-3 py-2 text-[#697586] font-semibold text-[16px]">
              Merchant ID: {merchantId}
            </div>
 
 
 
           {/* rating */}
-          <div className="flex flex-col items-center border rounded-lg px-3 py-2">
+          <div className="flex flex-col items-center border border-[#B8C4D4] rounded-lg px-3 py-2">
             <div className="text-[#697586] font-semibold text-[16px]">
               Rating
             </div>
@@ -78,13 +78,13 @@ export default function StoreHeader({
             </div>
           </div>
 
-          <div className="flex-1 border rounded-lg px-3 py-2 text-[#697586] font-semibold text-[16px]">
+          <div className="flex-1 border border-[#B8C4D4] rounded-lg px-3 py-2 text-[#697586] font-semibold text-[16px]">
             Since:
             <br />
             {since}
           </div>
 
-          <div className="flex-1 border rounded-lg px-3 py-2 my-3 text-[#697586] font-semibold h-[42px] text-[16px]">
+          <div className="flex-1 border border-[#B8C4D4] rounded-lg px-3 py-2 my-3 text-[#697586] font-semibold h-[42px] text-[14px]">
             {location}
           </div>
 
