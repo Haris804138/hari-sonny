@@ -33,3 +33,5 @@ const page = () => {
 };
 
 export default page;
+
+// new copu korsilm oita

@@ -120,50 +120,63 @@ export default function Sidebar() {
         </div>
 
         {/* ORDERS */}
-        <div className="">
-          {!collapsed && (
-            <div className="text-xs text-gray-500 font-semibold">Orders</div>
-          )}
+        {/* ORDERS */}
+<div>
+  {!collapsed && (
+    <div className="text-xs text-gray-500 font-semibold">Orders</div>
+  )}
 
-          <button
-            onClick={() => {
-              toggleMenu("orders");
-              setActiveMenu("orders");
-            }}
-            className={`w-full flex items-center justify-between px-3 py-2 rounded-lg ${
-              activeMenu === "orders"
-                ? "bg-blue-50 text-blue-600"
-                : "hover:bg-gray-50 text-gray-700"
-            }`}
-          >
-            <div className="flex items-center gap-3 font-semibold">
-              <ShoppingCart className="w-5 h-5" />
-              {!collapsed && <span >Orders</span>}
-            </div>
+  <Link
+    href="/orders"
+    onClick={() => {
+      toggleMenu("orders");
+      setActiveMenu("orders");
+    }}
+    className={`w-full flex items-center justify-between px-3 py-2 rounded-lg ${
+      activeMenu === "orders"
+        ? "bg-blue-50 text-blue-600"
+        : "hover:bg-gray-50 text-gray-700"
+    }`}
+  >
+    <div className="flex items-center gap-3 font-semibold">
+      <ShoppingCart className="w-5 h-5" />
+      {!collapsed && <span>Orders</span>}
+    </div>
 
-            {!collapsed && (
-              <ChevronDown
-                className={`w-4 h-4 transition-transform ${
-                  openMenu === "orders" ? "rotate-180" : ""
-                }`}
-              />
-            )}
-          </button>
+    {!collapsed && (
+      <ChevronDown
+        className={`w-4 h-4 transition-transform ${
+          openMenu === "orders" ? "rotate-180" : ""
+        }`}
+      />
+    )}
+  </Link>
 
-          {!collapsed && openMenu === "orders" && (
-            <div className="ml-11 mt-1 space-y-1">
-              <div className="text-sm text-gray-600 py-1.5 hover:text-blue-600 cursor-pointer">
-                All Orders
-              </div>
-              <div className="text-sm text-gray-600 py-1.5 hover:text-blue-600 cursor-pointer">
-                Returns
-              </div>
-              <div className="text-sm text-gray-600 py-1.5 hover:text-blue-600 cursor-pointer">
-                Order Tracking
-              </div>
-            </div>
-          )}
-        </div>
+  {!collapsed && openMenu === "orders" && (
+    <div className="ml-11 mt-1 space-y-1">
+      <Link
+        href="/orders"
+        className="block text-sm text-gray-600 py-1.5 hover:text-blue-600"
+      >
+        All Orders
+      </Link>
+
+      <Link
+        href="/orders/returns"
+        className="block text-sm text-gray-600 py-1.5 hover:text-blue-600"
+      >
+        Returns
+      </Link>
+
+      <Link
+        href="/orders/tracking"
+        className="block text-sm text-gray-600 py-1.5 hover:text-blue-600"
+      >
+        Order Tracking
+      </Link>
+    </div>
+  )}
+</div>
 
         {/* Customers */}
         <Link
