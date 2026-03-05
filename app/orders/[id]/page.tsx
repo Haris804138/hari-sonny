@@ -5,6 +5,26 @@ import Image from "next/image";
 
 export default function OrderDetails() {
 
+
+
+const status = "processing"; // example dynamic status
+
+const statusStyle: Record<string, string> = {
+  processing: "bg-[#FDDCAC]",
+  shipped: "bg-[#D8E6F4]",
+  delivered: "bg-[#DCFCE7]"
+};
+
+const statusText: Record<string, string> = {
+  processing: "Processing",
+  shipped: "Shipped",
+  delivered: "Delivered"
+};
+
+
+
+
+
   const params = useParams();
 
   const id = params.id;
@@ -23,41 +43,94 @@ export default function OrderDetails() {
 
           <div className="bg-white p-6 rounded-xl border border-[#D3DCE3]">
 
+
+
             <div className="flex justify-between items-center">
 
-              <div>
-                <h2 className="font-semibold text-lg">
-                  Order #{id}
-                </h2>
+  <div>
 
-                <p className="text-sm text-gray-500">
-                  Placed on November 30, 2025 at 15:32
-                </p>
-              </div>
+    <div className="flex items-center gap-3">
 
-              <select className="border px-3 py-1 rounded">
-                <option>Processing</option>
-                <option>Shipped</option>
-                <option>Delivered</option>
-              </select>
+      <h2 className="font-semibold text-lg">
+        Order #{id}
+      </h2>
 
-            </div>
+      {/* STATUS BADGE */}
+      <span
+        className={`px-3 py-1 text-xs rounded-full text-[#161A21] ${statusStyle[status]}`}
+      >
+        {statusText[status]}
+      </span>
+
+      {/* PAID BADGE */}
+      <span className="px-3 py-1 text-xs rounded-full bg-[#DCFCE7] text-[#161A21]">
+        Paid
+      </span>
+
+    </div>
+
+    <p className="text-sm text-gray-500 mt-1">
+      Placed on November 30, 2025 at 15:32
+    </p>
+
+  </div>
+
+  {/* STATUS SELECT */}
+  <select
+    defaultValue={status}
+    className="border border-[#536680] px-4 py-2 rounded-lg text-sm"
+  >
+    <option value="processing">Processing</option>
+    <option value="shipped">Shipped</option>
+    <option value="delivered">Delivered</option>
+  </select>
+
+</div>
+
+
+
+
 
             {/* ORDER STEPS */}
 
-            <div className="flex gap-10 mt-6 text-sm text-gray-500">
+            <div className="relative w-full flex mt-4 flex-col">
 
-              <span>Order Placed</span>
-              <span className="text-blue-600">Processing</span>
-              <span>Shipped</span>
-              <span>Delivered</span>
+  {/* Blue Background Line */}
+  <div className="w-full h-[7px] bg-[#D8E6F4]"></div>
+
+  {/* Orange Progress */}
+  <div className="absolute top-0 left-0 h-[7px] w-[220px] bg-[#FFB85C]"></div>
+
+  {/* Steps */}
+  <div className="flex items-center justify-between w-full">
+
+    <div className="flex-1 py-[10px] pr-[10px] text-center text-[#536680] font-semibold text-[16px]">
+      Order Placed
+    </div>
+
+    <div className="flex-1 p-[10px] text-center text-[#536680] font-semibold text-[16px]">
+      Processing
+    </div>
+
+    <div className="flex-1 p-[10px] text-center text-[#536680] font-semibold text-[16px]">
+      Shipped
+    </div>
+
+    <div className="flex-1 py-[10px] pl-[10px] text-center text-[#536680] font-semibold text-[16px]">
+      Delivered
+    </div>
+
+  </div>
 
             </div>
 
           </div>
 
-          {/* ORDER ITEMS */}
 
+            {/* ========== */}
+
+
+          {/* ORDER ITEMS */}
           <div className="">
 
             <h3 className="font-semibold  py-[15px] bg-white border border-[#D3DCE3] p-4  rounded-t-lg ">Order Items</h3>
