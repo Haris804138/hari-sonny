@@ -2,6 +2,8 @@
 
 import { useParams } from "next/navigation";
 import Image from "next/image";
+import { useState } from "react";
+import { Copy, ExternalLink } from "lucide-react";
 
 export default function OrderDetails() {
 
@@ -22,6 +24,17 @@ const statusText: Record<string, string> = {
 };
 
 
+const trackingNumber = "IXDRT-3RTGYU";
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(trackingNumber);
+    setCopied(true);
+
+    setTimeout(() => {
+      setCopied(false);
+    }, 2000);
+  };
 
 
 
@@ -227,49 +240,113 @@ const statusText: Record<string, string> = {
 
 </div>
 
+
           {/* DELIVERY */}
 
-          <div className="bg-white p-6 rounded-xl border space-y-4">
+      <div className="bg-white rounded-xl border border-[#D3DCE3] overflow-hidden relative">
 
-            <h3 className="font-semibold">
-              Delivery
-            </h3>
+  {/* Header */}
+  <div className="px-6 py-4 border-b border-[#D3DCE3] font-semibold">
+    Delivery
+  </div>
 
-            <select className="w-full border p-2 rounded">
-              <option>FedEx Express</option>
-            </select>
+  <div className="p-6 space-y-4">
 
-            <input
-              className="w-full border p-2 rounded"
-              placeholder="Tracking Number"
-            />
+    {/* Carrier */}
+    <div>
+      <p className="text-sm text-[#536680] mb-2">Carrier Service</p>
 
-            <button className="w-full bg-gray-800 text-white py-2 rounded">
-              Track Order
-            </button>
+      <select className="w-full border border-[#536680] rounded-lg px-4 py-3">
+        <option>FedEx Express</option>
+        <option>DHL</option>
+        <option>UPS</option>
+      </select>
+    </div>
 
-          </div>
+    {/* Tracking */}
+    <div>
+      <p className="text-sm text-[#536680] mb-2">Tracking Number</p>
+
+      <div className="flex gap-1 items-center">
+
+        <input
+          value={trackingNumber}
+          readOnly
+          className="border border-[#536680] rounded-lg pl-2 py-3"
+        />
+
+        <button
+          onClick={handleCopy}
+          className="w-16 h-8 flex items-center justify-center bg-[#536680] rounded-lg text-white"
+        >
+          <Copy size={12} />
+        </button>
+
+      </div>
+
+    </div>
+
+    {/* Track Order Button */}
+    <button className="w-full bg-[#3B4556] text-white py-3 rounded-lg flex items-center justify-center gap-2">
+      Track Order
+      <ExternalLink size={18} />
+    </button>
+
+  </div>
+
+  {/* COPY TOAST MODAL */}
+  {copied && (
+    <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black text-white text-xs px-4 py-2 rounded-md shadow-lg">
+      Tracking number copied
+    </div>
+  )}
+
+</div>
+
+            
 
           {/* PAYMENT */}
 
-          <div className="bg-white p-6 rounded-xl border">
+         <div className="bg-white rounded-xl border border-[#D3DCE3] overflow-hidden">
 
-            <div className=" flex-1 flex justify-between border">
-                <h3 className="font-semibold mb-2 ">
-              Payment
-            </h3>
-            <h1>paid</h1>
-            </div>
+  {/* Header */}
+  <div className="flex items-center justify-between px-6 py-4 border-b border-[#D3DCE3]">
 
-            <p className="text-sm text-gray-500">
-              Transaction ID : 1445_bc
-            </p>
+    <h3 className="font-semibold">
+      Payment
+    </h3>
 
-            <button className="mt-4 w-full bg-yellow-400 py-2 rounded font-medium">
-              Issue Refund
-            </button>
+    <span className="bg-[#DCFCE7] text-[#1F9254] text-xs px-4 py-1 rounded-full">
+      Paid
+    </span>
 
-          </div>
+  </div>
+
+
+  <div className="p-6">
+
+    <p className="text-sm text-[#536680] mb-4">
+      Transaction ID : <span className="text-black">1#45_tx</span>
+    </p>
+
+
+    {/* Refund Button */}
+    <button className="w-full bg-[#F2CF66] border border-[#536680] py-3 rounded-lg flex items-center justify-center gap-2 font-medium">
+
+      Issue Refund
+
+      <Image
+        src="/refund.png"
+        alt="refund icon"
+        width={18}
+        height={18}
+      />
+
+    </button>
+
+  </div>
+
+</div>
 
         </div>
 
