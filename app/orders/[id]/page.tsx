@@ -121,9 +121,7 @@ const statusText: Record<string, string> = {
     </div>
 
   </div>
-
             </div>
-
           </div>
 
 
@@ -146,26 +144,25 @@ const statusText: Record<string, string> = {
                 <p className="text-gray-500 text-sm"> Apple </p>
               </div>
 
-              <div className="ml-auto text-sm"> x1 </div>
+              <div className="ml-auto text-sm mr-10"> x1 </div>
               <div className="text-sm">  $176.99</div>
             </div>
         </div>
 
-
-
-
             {/* TOTAL */}
             <div className="mt-6 text-sm space-y-2 text-right">
 
-              <p>Subtotal $176.99</p>
-              <p>Tax $17.70</p>
-              <p>Shipping $8.00</p>
+  <p>Subtotal $176.99</p>
+  <p>Tax $17.70</p>
+  <p>Shipping $8.00</p>
 
-              <p className="font-semibold text-lg">
-                Total $202.69
-              </p>
+  <div className="inline-block border-t border-gray-400 pt-2 mt-2">
+    <p className="font-semibold text-lg">
+      Total $202.69
+    </p>
+  </div>
 
-            </div>
+</div>
 
           </div>
 
@@ -176,32 +173,59 @@ const statusText: Record<string, string> = {
         <div className="space-y-6">
 
           {/* CUSTOMER */}
+           <div className="bg-white rounded-xl border border-[#D3DCE3] overflow-hidden">
+  <div className="px-6 py-4 border-b border-[#D3DCE3] text-left font-semibold">Customer Details </div>
+  <div className="p-6 text-center">
+    <div className="w-24 h-24 bg-gray-300 rounded-full mx-auto"></div>
+    <h3 className="mt-4 text-lg font-semibold text-[#161A21]"> Jane Doe</h3>
+  
+    <div className="border-t border-[#D3DCE3] my-6"></div>
+  
+    <div className="space-y-6 text-left">
+      <div className="flex gap-3 items-start">
+        <Image
+          src="/email.png"
+          alt="email icon"
+          width={20}
+          height={20}
+        />
+        <div>
+          <p className="text-sm text-[#536680]">Email</p>
+          <p className="text-sm text-black">jane.doe111@gmail.com</p>
+        </div>
+      </div>
+      <div className="flex gap-3 items-start">
+        <Image
+          src="/phone.png"
+          alt="phone icon"
+          width={20}
+          height={20}
+        />
+        <div>
+          <p className="text-sm text-[#536680]">Phone Number</p>
+          <p className="text-sm text-black">+1 (786)-998-1010</p>
+        </div>
+      </div>
+      <div className="flex gap-3 items-start">
+        <Image
+          src="/shipping.png"
+          alt="shipping icon"
+          width={20}
+          height={20}
+        />
+        <div>
+          <p className="text-sm text-[#536680]">Shipping Address</p>
+          <p className="text-sm text-black leading-5">
+            17890 Folsom Dr, San Francisco,
+            CA 94107 United States
+          </p>
+        </div>
+      </div>
+    </div>
 
-          <div className="bg-white p-6 rounded-xl border text-center">
+  </div>
 
-            <div className="w-20 h-20 bg-gray-300 rounded-full mx-auto"></div>
-
-            <h3 className="mt-3 font-semibold">
-              Jane Doe
-            </h3>
-
-            <div className="mt-4 text-sm text-gray-600 space-y-2">
-
-              <p>Email</p>
-              <p>jane.doe111@gmail.com</p>
-
-              <p>Phone</p>
-              <p>+1 (786) 998-1010</p>
-
-              <p>Shipping Address</p>
-              <p>
-                17890 Flsom Dr, San Francisco,
-                CA 94107 United States
-              </p>
-
-            </div>
-
-          </div>
+</div>
 
           {/* DELIVERY */}
 
@@ -230,9 +254,12 @@ const statusText: Record<string, string> = {
 
           <div className="bg-white p-6 rounded-xl border">
 
-            <h3 className="font-semibold mb-2">
+            <div className=" flex-1 flex justify-between border">
+                <h3 className="font-semibold mb-2 ">
               Payment
             </h3>
+            <h1>paid</h1>
+            </div>
 
             <p className="text-sm text-gray-500">
               Transaction ID : 1445_bc
