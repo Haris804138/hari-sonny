@@ -23,11 +23,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import logo from "../public/image 1.png";
+import { useRole } from "./context/RoleContext";
+
 
 export default function Sidebar() {
   const [openMenu, setOpenMenu] = useState<string>("");
   const [collapsed, setCollapsed] = useState(false);
   const [activeMenu, setActiveMenu] = useState<string>("dashboard");
+  
+
+const { role, setRole } = useRole()
 
   const toggleMenu = (menu: string) => {
     setOpenMenu(openMenu === menu ? "" : menu);
@@ -292,28 +297,28 @@ export default function Sidebar() {
     <div className="mt-2 space-y-2">
 
       {/* SUPER ADMIN */}
-      <Link href="/roles">
-        <div className="bg-gray-100 rounded-xl px-4 py-3 flex justify-between items-center cursor-pointer hover:bg-gray-200">
-          <div>
-            <p className="text-sm font-medium">Super Admin</p>
-            <p className="text-xs text-gray-400">SYSTEM ROLE</p>
-          </div>
-
-          <Lock className="w-4 h-4 text-gray-400" />
-        </div>
-      </Link>
+<div
+  onClick={() => setRole("super-admin")}
+  className="bg-gray-100 rounded-xl px-4 py-3 flex justify-between items-center cursor-pointer hover:bg-gray-200"
+>
+  <div>
+    <p className="text-sm font-medium">Super Admin</p>
+    <p className="text-xs text-gray-400">SYSTEM ROLE</p>
+  </div>
+  <Lock className="w-4 h-4 text-gray-400" />
+</div>
 
       {/* ADMIN */}
-      <Link href="/roles">
-        <div className="bg-blue-100 border-l-4 border-blue-500 rounded-xl px-4 py-3 flex justify-between items-center cursor-pointer">
-          <div>
-            <p className="text-sm font-medium">Admin</p>
-            <p className="text-xs text-gray-400">CUSTOM ROLE</p>
-          </div>
-
-          <ChevronRight className="w-4 h-4 text-gray-400" />
-        </div>
-      </Link>
+<div
+  onClick={() => setRole("admin")}
+  className="bg-blue-100 border-l-4 border-blue-500 rounded-xl px-4 py-3 flex justify-between items-center cursor-pointer"
+>
+  <div>
+    <p className="text-sm font-medium">Admin</p>
+    <p className="text-xs text-gray-400">CUSTOM ROLE</p>
+  </div>
+  <ChevronRight className="w-4 h-4 text-gray-400" />
+</div>
 
       {/* EDITOR */}
       <Link

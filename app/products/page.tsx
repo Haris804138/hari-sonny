@@ -3,6 +3,13 @@
 import { useState } from "react";
 import Image from "next/image";
 import { Search, Bell, Filter, Pencil, Trash2 } from "lucide-react";
+import SuperAdminAddProduct from "@/components/addProducts/SuperAdminAddProduct";
+
+import { useRole } from "@/components/context/RoleContext";
+import AdminAddProduct from "@/components/addProducts/AdminAddProducts";
+
+
+
 
 type Product = {
   id: number;
@@ -32,6 +39,9 @@ const products: Product[] = [
 export default function ProductsPage() {
 
   const [currentPage, setCurrentPage] = useState(1);
+//   const [role, setRole] = useState<"super-admin" | "admin">("super-admin");
+  const [openModal, setOpenModal] = useState(false);
+  const { role } = useRole();
 
   const itemsPerPage = 8;
 
@@ -84,9 +94,12 @@ export default function ProductsPage() {
           Filter
         </button>
 
-        <button className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm">
-          + Add Product
-        </button>
+        <button
+  onClick={() => setOpenModal(true)}
+  className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm"
+>
+  + Add Product
+</button>
 
       </div>
 
@@ -165,6 +178,12 @@ export default function ProductsPage() {
           </tbody>
 
         </table>
+
+       {openModal && (
+  role === "super-admin"
+    ? <SuperAdminAddProduct setOpenModal={setOpenModal} />
+    : <AdminAddProduct setOpenModal={setOpenModal} />
+)}
 
       </div>
 
