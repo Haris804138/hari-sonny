@@ -1,35 +1,195 @@
+"use client";
+
 type Props = {
   setOpenModal: (v: boolean) => void;
 };
 
 export default function SuperAdminAddProduct({ setOpenModal }: Props) {
   return (
-    <div className="fixed inset-0 bg-black/40 flex justify-center items-center">
+    <div className="fixed inset-0 bg-black/40 flex justify-center items-start z-50 overflow-y-auto py-10">
 
-      <div className="bg-white w-[900px] rounded-xl p-6">
+      <div className="bg-white w-[900px] rounded-xl p-8 shadow-xl">
 
-        <h2 className="text-lg font-semibold mb-4">Add Product</h2>
+        {/* Header */}
+        <div className="flex justify-between items-center mb-8">
+          <h2 className="text-2xl font-bold text-gray-900">Add Product</h2>
 
-        <div className="flex justify-end gap-3">
-          <button className="border px-4 py-2 rounded">Preview</button>
+          <div >
 
-          <button className="bg-blue-600 text-white px-4 py-2 rounded">
-            Add Attribute
+            <button className="text-gray-400 border border-[#D3DCE3] px-12 py-2 rounded-lg text-sm font-semibold">
+            Preview
           </button>
+
+          <button className="bg-blue-600 text-white px-12 py-2 rounded-lg text-sm font-semibold">
+            Add Attributes
+          </button>
+
+          </div>
+          
         </div>
-       
 
-        <div className="flex justify-end mt-6 gap-3">
-          <button
-            onClick={() => setOpenModal(false)}
-            className="border px-4 py-2 rounded"
-          >
-            Cancel
-          </button>
+        {/* FORM */}
+        <div className="space-y-6">
 
-          <button className="bg-blue-600 text-white px-4 py-2 rounded">
+          {/* Row 1 */}
+          <div className="grid grid-cols-2 gap-6">
+            <div>
+              <label className="text-sm text-gray-600 mb-1 block">Product Name</label>
+              <input
+                className="w-full border border-[#d3dce3] border border-[#d3dce3]-[#D3DCE3] rounded-lg px-3 py-2 text-sm"
+                placeholder="Enter product name"
+              />
+            </div>
+
+            <div>
+              <label className="text-sm text-gray-600 mb-1 block">Category</label>
+              <select className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm">
+                <option>Mobile</option>
+                <option>Electronics</option>
+                <option>Fashion</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Row 2 */}
+          <div className="grid grid-cols-2 gap-6">
+            <div>
+              <label className="text-sm text-gray-600 mb-1 block">Product Description</label>
+              <input
+                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+                placeholder="Enter product description"
+              />
+            </div>
+
+            <div>
+              <label className="text-sm text-gray-600 mb-1 block">Discount</label>
+              <input
+                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+                placeholder="Enter discount (%)"
+              />
+            </div>
+          </div>
+
+          {/* Row 3 */}
+          <div className="grid grid-cols-2 gap-6">
+            <div>
+              <label className="text-sm text-gray-600 mb-1 block">Price</label>
+              <input
+                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+                placeholder="Enter price of the product"
+              />
+            </div>
+
+            <div>
+              <label className="text-sm text-gray-600 mb-1 block">Quantity</label>
+              <input
+                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+                placeholder="Enter number of pieces"
+              />
+            </div>
+          </div>
+
+          {/* Row 4 */}
+          <div className="grid grid-cols-2 gap-6">
+            <div>
+              <label className="text-sm text-gray-600 mb-1 block">Stock Status</label>
+              <input
+                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+                placeholder="In Stock / Low / Out of Stock"
+              />
+            </div>
+
+            <div>
+              <label className="text-sm text-gray-600 mb-1 block">Date Created</label>
+              <input
+                type="date"
+                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          {/* Row 5 */}
+          <div className="grid grid-cols-2 gap-6">
+            <div>
+              <label className="text-sm text-gray-600 mb-1 block">Sku</label>
+              <input
+                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+                placeholder="Enter sku of the product"
+              />
+            </div>
+
+            <div>
+              <label className="text-sm text-gray-600 mb-1 block">Visibility Status</label>
+              <input
+                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+                placeholder="Draft / Pending / Published"
+              />
+            </div>
+          </div>
+
+        </div>
+
+        {/* ADD IMAGES */}
+        <div className="mt-8">
+          <h3 className="text-lg font-semibold mb-4">Add Images</h3>
+
+          <div className=" border border-[#d3dce3] rounded-lg h-40 flex items-center justify-center bg-gray-50">
+            <span className="text-gray-400 text-sm">Upload main image</span>
+          </div>
+
+          {/* Dimensions */}
+           <p className="mt-2">Dimensions (optional): </p>
+          <div className="grid grid-cols-2 gap-6 mt-4">
+           
+            <input
+              className="border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+              placeholder="Height (px)"
+            />
+            <input
+              className="border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+              placeholder="Width (px)"
+            />
+          </div>
+
+          {/* Small image boxes */}
+          <div className="grid grid-cols-3 gap-4 mt-6">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="space-y-2">
+                <div className=" border border-[#d3dce3]  rounded-lg h-28 flex items-center justify-center bg-gray-50">
+                  <span className="text-gray-300 text-xs">Image</span>
+                </div>
+
+               <div className="flex gap-2">
+                 <input
+                  className="border border-[#d3dce3] w-[100px] rounded px-2 py-1 text-xs "
+                  placeholder="Height (px)"
+                />
+
+                <input
+                  className="border border-[#d3dce3] w-[100px] rounded px-2 py-1 text-xs "
+                  placeholder="Width (px)"
+                />
+               </div>
+
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="flex justify-end gap-4 mt-10">
+
+          <button className="bg-blue-600 text-white px-6 py-2 rounded-lg text-sm font-semibold">
             Add Now
           </button>
+
+          <button
+            onClick={() => setOpenModal(false)}
+            className="border border-[#d3dce3] px-6 py-2 rounded-lg text-sm"
+          >
+            Save Now
+          </button> 
+
         </div>
 
       </div>
