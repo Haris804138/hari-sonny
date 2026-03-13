@@ -7,6 +7,8 @@ import SuperAdminAddProduct from "@/components/addProducts/SuperAdminAddProduct"
 
 import { useRole } from "@/components/context/RoleContext";
 import AdminAddProduct from "@/components/addProducts/AdminAddProducts";
+import BulkUploadProduct from "@/components/addProducts/BulkUpLoadProduct";
+import { useRouter } from "next/navigation";
 
 
 
@@ -37,11 +39,14 @@ const products: Product[] = [
 ];
 
 export default function ProductsPage() {
+  const router = useRouter()
 
   const [currentPage, setCurrentPage] = useState(1);
 //   const [role, setRole] = useState<"super-admin" | "admin">("super-admin");
   const [openModal, setOpenModal] = useState(false);
   const { role } = useRole();
+  const [openMenu, setOpenMenu] = useState(false);
+  const [openBulkModal, setOpenBulkModal] = useState(false);
 
   const itemsPerPage = 8;
 
@@ -94,14 +99,49 @@ export default function ProductsPage() {
           Filter
         </button>
 
-        <button
-  onClick={() => setOpenModal(true)}
-  className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm"
->
-  + Add Product
-</button>
+        <div className="relative">
+
+  <button
+    onClick={() => setOpenMenu(!openMenu)}
+    className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm"
+  >
+    + Add Product
+  </button>
+
+  {openMenu && (
+    <div className="absolute right-0 mt-2 w-40 bg-white border rounded-lg shadow-md z-20">
+
+      <button
+        onClick={() => {
+          setOpenModal(true);
+          setOpenMenu(false);
+        }}
+        className="block w-full text-left px-4 py-2 text-sm hover:bg-gray-100"
+      >
+        Single Product
+      </button>
+
+      <button
+        onClick={() => {
+          setOpenBulkModal(true);
+          setOpenMenu(false);
+        }}
+        className="block w-full text-left px-4 py-2 text-sm hover:bg-gray-100"
+      >
+        Bulk Upload
+      </button>
+
+    </div>
+  )}
+
+</div>
 
       </div>
+
+{/* bulkUpLoadModal  */}
+      {openBulkModal && (
+  <BulkUploadProduct setOpenBulkModal={setOpenBulkModal} />
+)}
 
       {/* Table */}
       <div className="bg-white border rounded-xl overflow-hidden">
@@ -125,7 +165,11 @@ export default function ProductsPage() {
 
             {currentProducts.map((product) => (
 
-              <tr key={product.id} className="border-t">
+              <tr
+  key={product.id}
+  onClick={() => router.push(`/products/${product.id}`)}
+  className="border-t cursor-pointer hover:bg-gray-50"
+>
 
                 {/* Image */}
                 <td className="p-3">
@@ -228,3 +272,4 @@ export default function ProductsPage() {
     </div>
   );
 }
+
