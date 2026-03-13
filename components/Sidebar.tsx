@@ -14,12 +14,14 @@ import {
   PanelLeftOpen,
   CreditCard,
   Star,
+  Shield,
+  Lock,
+  ChevronRight,
 } from "lucide-react";
 
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import managerICon from "../public/Users.png";
 import logo from "../public/image 1.png";
 
 export default function Sidebar() {
@@ -79,7 +81,8 @@ export default function Sidebar() {
             </div>
           )}
 
-          <button
+          <Link
+          href="/products"
             onClick={() => {
               toggleMenu("products");
               setActiveMenu("products");
@@ -102,7 +105,7 @@ export default function Sidebar() {
                 }`}
               />
             )}
-          </button>
+          </Link>
 
           {!collapsed && openMenu === "products" && (
             <div className="ml-11 mt-1 space-y-1">
@@ -118,6 +121,9 @@ export default function Sidebar() {
             </div>
           )}
         </div>
+
+
+
 
         {/* ORDERS */}
         {/* ORDERS */}
@@ -256,6 +262,87 @@ export default function Sidebar() {
           {!collapsed && <span>Settings</span>}
         </Link>
 
+      
+{/* ROLES */}
+<div className="mt-3">
+  {!collapsed && (
+    <div className="text-xs text-gray-500 font-semibold mb-1">Roles</div>
+  )}
+
+  <Link href="/roles"
+    onClick={() => toggleMenu("roles")}
+    className="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-100"
+  >
+    <div className="flex items-center gap-3">
+      <Settings className="w-5 h-5" />
+      {!collapsed && <span className="font-semibold">Roles</span>}
+    </div>
+
+    {!collapsed && (
+      <ChevronDown
+        className={`w-4 h-4 transition-transform ${
+          openMenu === "roles" ? "rotate-180" : ""
+        }`}
+      />
+    )}
+  </Link>
+
+  {/* DROPDOWN */}
+  {!collapsed && openMenu === "roles" && (
+    <div className="mt-2 space-y-2">
+
+      {/* SUPER ADMIN */}
+      <Link href="/roles">
+        <div className="bg-gray-100 rounded-xl px-4 py-3 flex justify-between items-center cursor-pointer hover:bg-gray-200">
+          <div>
+            <p className="text-sm font-medium">Super Admin</p>
+            <p className="text-xs text-gray-400">SYSTEM ROLE</p>
+          </div>
+
+          <Lock className="w-4 h-4 text-gray-400" />
+        </div>
+      </Link>
+
+      {/* ADMIN */}
+      <Link href="/roles">
+        <div className="bg-blue-100 border-l-4 border-blue-500 rounded-xl px-4 py-3 flex justify-between items-center cursor-pointer">
+          <div>
+            <p className="text-sm font-medium">Admin</p>
+            <p className="text-xs text-gray-400">CUSTOM ROLE</p>
+          </div>
+
+          <ChevronRight className="w-4 h-4 text-gray-400" />
+        </div>
+      </Link>
+
+      {/* EDITOR */}
+      <Link
+        href="/roles"
+        className="block px-4 py-2 text-gray-700 hover:text-blue-600"
+      >
+        Editor
+      </Link>
+
+      {/* VIEWER */}
+      <Link
+        href="/roles"
+        className="block px-4 py-2 text-gray-700 hover:text-blue-600"
+      >
+        Viewer
+      </Link>
+
+      {/* CREATE ROLE */}
+      <Link
+        href="/roles"
+        className="block text-center border rounded-lg py-2 text-sm text-gray-600 hover:bg-gray-50"
+      >
+        Create New Role
+      </Link>
+
+    </div>
+  )}
+</div>
+      
         <Link
           href="/help"
           onClick={() => setActiveMenu("help")}
@@ -278,7 +365,7 @@ export default function Sidebar() {
               : "hover:bg-gray-50 text-gray-700"
           }`}
         >
-          <Image src={managerICon} alt="" width={18} height={18} />
+          <Image src="/users.png" alt="manage user" width={18} height={18} />
           {!collapsed && <span>Manage User</span>}
         </Link>
 

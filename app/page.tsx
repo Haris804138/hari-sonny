@@ -34,4 +34,4 @@ const page = () => {
 
 export default page;
 
-// new copu korsilm oita
+// new copu korsilm oita akon aitai ok ase *

@@ -76,7 +76,7 @@ const trackingNumber = "IXDRT-3RTGYU";
                 <Image
                    src='/pic1.png'
                    alt="Picture of the author"
-                   width={50}
+                   width={50}                                           
                   height={50}
                  />
               </div>
@@ -101,17 +101,6 @@ const trackingNumber = "IXDRT-3RTGYU";
             <span className="text-[#FEFBF6] text-[20px] font-bold"> Export</span>
  </div>
         </div>
-
-
-
-
-
-
-
-
-
-
-
 
       <div className="grid grid-cols-3 gap-6">
 
@@ -406,17 +395,11 @@ const trackingNumber = "IXDRT-3RTGYU";
         width={18}
         height={18}
       />
-
     </button>
-
   </div>
-
 </div>
-
         </div>
-
       </div>
-
     </div>
 
   );
