@@ -33,7 +33,7 @@ export default function Header() {
         <div className="flex items-center gap-3 cursor-pointer">
           <div className="w-10 h-10rounded-full flex items-center justify-center font-semibold">
             <Image
-               src='/pic.png'
+               src='/pic1.png'
                alt="Picture of the author"
                width={50}
               height={50}
