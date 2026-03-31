@@ -45,12 +45,12 @@ export default function ProductDetailsPage() {
                 <input 
                   type="text" 
                   placeholder="Search" 
-                  className="pl-10 pr-4 py-2 border border-gray-400 rounded-lg w-82 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="pl-10 pr-4 py-2  border border-[#D3DCE3] rounded-lg w-82 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
       
               {/* Notification Bell */}
-              <button className="p-2 hover:bg-gray-100 rounded-lg relative">
+              <button className="p-2 hover:bg-gray-100  border border-[#D3DCE3] rounded-full p-4 rounded-lg relative">
                 <Bell className="w-5 h-5" />
                 <span className="absolute top-1 right-1 w-2 h-2 rounded-full"></span>
               </button>

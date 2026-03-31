@@ -68,7 +68,7 @@ export default function ProductsPage() {
         <div className="flex items-center gap-4">
 
           {/* Search */}
-          <div className="flex items-center border rounded-lg px-3 py-2 bg-white">
+          <div className="flex  border border-[#D3DCE3] items-center border rounded-lg px-3 py-2 bg-white">
             <Search size={16} className="text-gray-400" />
             <input
               placeholder="Search"
@@ -76,10 +76,12 @@ export default function ProductsPage() {
             />
           </div>
 
-          <Bell size={18} className="text-gray-500" />
+         <div className=" border border-[#D3DCE3] p-2">
+           <Bell size={18} className="text-gray-500" />
+         </div>
 
           {/* User */}
-          <div className="flex items-center gap-2 border rounded-lg px-3 py-2 bg-white">
+          <div className="flex items-center gap-2  border border-[#D3DCE3] rounded-lg px-3 py-2 bg-white">
             <div className="w-7 h-7 bg-gray-300 rounded-full"></div>
             <div className="text-sm">
               <p>John Doe</p>
@@ -94,7 +96,7 @@ export default function ProductsPage() {
       {/* Buttons */}
       <div className="flex justify-end gap-3 mb-4">
 
-        <button className="flex items-center gap-2 border px-4 py-2 rounded-lg bg-white text-sm">
+        <button className="flex items-center gap-2 border border-[#D3DCE3] px-4 py-2 rounded-lg bg-white text-sm">
           <Filter size={16} />
           Filter
         </button>
@@ -109,7 +111,7 @@ export default function ProductsPage() {
   </button>
 
   {openMenu && (
-    <div className="absolute right-0 mt-2 w-40 bg-white border rounded-lg shadow-md z-20">
+    <div className="absolute right-0 mt-2 w-40 bg-white  border border-[#D3DCE3] rounded-lg shadow-md z-20">
 
       <button
         onClick={() => {
@@ -144,7 +146,7 @@ export default function ProductsPage() {
 )}
 
       {/* Table */}
-      <div className="bg-white border rounded-xl overflow-hidden">
+      <div className="bg-white  border border-[#D3DCE3] rounded-xl overflow-hidden">
 
         <table className="w-full text-sm">
 
@@ -168,7 +170,7 @@ export default function ProductsPage() {
               <tr
   key={product.id}
   onClick={() => router.push(`/products/${product.id}`)}
-  className="border-t cursor-pointer hover:bg-gray-50"
+  className="border-t  border-[#D3DCE3] cursor-pointer hover:bg-gray-50"
 >
 
                 {/* Image */}

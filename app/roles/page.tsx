@@ -52,7 +52,7 @@ export default function RolesPage() {
                     </button>
             
                     {/* User Profile */}
-                    <div className="flex items-center gap-3 border p-2  cursor-pointer">
+                    <div className="flex items-center gap-3  border border-[#D3DCE3] p-2  cursor-pointer">
                       <div className="w-10 h-10rounded-full flex items-center justify-center font-semibold">
                         <Image
                            src='/pic2.png'
@@ -79,7 +79,7 @@ export default function RolesPage() {
             value={roleName}
             onChange={(e) => setRoleName(e.target.value)}
             placeholder="eg Manager"
-            className="w-full border rounded-lg px-3 py-2 mt-1"
+            className="w-full  border border-[#D3DCE3] rounded-lg px-3 py-2 mt-1"
           />
         </div>
 
@@ -90,12 +90,12 @@ export default function RolesPage() {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Enter your description here..."
-            className="w-full border rounded-lg px-3 py-2 mt-1"
+            className="w-full  border border-[#D3DCE3] rounded-lg px-3 py-2 mt-1"
           />
         </div>
 
         {/* Permission Table */}
-        <div className="border rounded-lg overflow-hidden">
+        <div className=" border border-[#D3DCE3] rounded-lg overflow-hidden">
           <table className="w-full text-sm">
 
             <thead className="bg-gray-100 text-gray-600">
@@ -112,7 +112,7 @@ export default function RolesPage() {
             <tbody>
 
               {permissions.map((perm, index) => (
-                <tr key={perm.name} className="border-t">
+                <tr key={perm.name} className="border-t border-[#D3DCE3]">
 
                   <td className="p-3">{perm.name}</td>
 
@@ -172,7 +172,7 @@ export default function RolesPage() {
           </button>
 
           <div className="flex gap-3">
-            <button className="px-4 py-2 border rounded-lg">
+            <button className="px-4 py-2  border border-[#D3DCE3] rounded-lg">
               Cancel
             </button>
 

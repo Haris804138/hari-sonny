@@ -130,7 +130,7 @@ export default function ManageUser() {
                   <div className="flex items-center gap-3 cursor-pointer border border-[#B8C4D4] p-2 rounded-lg">
                     <div className="w-10 h-10rounded-full flex items-center justify-center font-semibold">
                       <Image
-                         src='/pic.png'
+                         src='/pic1.png'
                          alt="Picture of the author"
                          width={50}
                         height={50}

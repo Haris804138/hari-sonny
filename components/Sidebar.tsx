@@ -269,10 +269,8 @@ const { role, setRole } = useRole()
 
       
 {/* ROLES */}
-<div className="mt-3">
-  {!collapsed && (
-    <div className="text-xs text-gray-500 font-semibold mb-1">Roles</div>
-  )}
+<div className="">
+ 
 
   <Link href="/roles"
     onClick={() => toggleMenu("roles")}
