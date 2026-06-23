@@ -60,14 +60,12 @@ function ProductTable({
         <div className="font-semibold py-3">Earnings</div>
 
         {data.map((item, i) => (
-          <>
-
-            <div key={`n-${i}`} className="py-3 text-[16px]">{item.name}</div>
-            <div key={`p-${i}`} className="py-3 text-[16px]">{item.price}</div>
-            <div key={`r-${i}`} className="py-3 text-[16px]">{item.revenue}</div>
-            <div key={`e-${i}`} className="py-3 text-[16px]">{item.earnings}</div>
-
-          </>
+          <div key={`item-${i}`}>
+            <div className="py-3 text-[16px]">{item.name}</div>
+            <div className="py-3 text-[16px]">{item.price}</div>
+            <div className="py-3 text-[16px]">{item.revenue}</div>
+            <div className="py-3 text-[16px]">{item.earnings}</div>
+          </div>
         ))}
       </div>
     </div>
