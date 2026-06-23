@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Plus } from "lucide-react";
 
 type Status = "Active" | "Suspended" | "Deactivated";
@@ -37,6 +37,7 @@ export default function Modal({ open, onClose, onSubmit }: Props) {
     edit: false,
     orders: false,
   });
+  const [, startTransition] = useTransition();
 
   const toggle = (key: keyof typeof permissions) => {
     setPermissions((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -44,15 +45,22 @@ export default function Modal({ open, onClose, onSubmit }: Props) {
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "auto";
-    if (open) {
-      setName("");
-      setEmail("");
-      setRole("Manager");
-      setStatus("Active");
-      setInviteMethod("invite");
-      setPermissions({ active: true, reports: false, edit: false, orders: false });
-    }
   }, [open]);
+
+  useEffect(() => {
+    if (open) {
+      startTransition(() => {
+        setName("");
+        setEmail("");
+        setRole("Manager");
+        setStatus("Active");
+        setInviteMethod("invite");
+        setPermissions({ active: true, reports: false, edit: false, orders: false });
+      });
+    }
+  }, [open, startTransition]);
+
+  if (!open) return null;
 
   if (!open) return null;
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Image from "next/image";
 import ReactivateModal from "./ReactiveModal";
 
@@ -40,6 +40,7 @@ export default function EditModal({ open, onClose, user, onSave }: Props) {
   });
 
   const [showReactivate, setShowReactivate] = useState(false);
+  const [, startTransition] = useTransition();
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "auto";
@@ -47,10 +48,12 @@ export default function EditModal({ open, onClose, user, onSave }: Props) {
 
   useEffect(() => {
     if (user) {
-      setRole(user.role);
-      setPermissions(user.permissions);
+      startTransition(() => {
+        setRole(user.role);
+        setPermissions(user.permissions);
+      });
     }
-  }, [user]);
+  }, [user, startTransition]);
 
   if (!open || !user) return null;
 
@@ -66,7 +69,7 @@ export default function EditModal({ open, onClose, user, onSave }: Props) {
     onClose();
   };
 
-  const handleReactivate = (id: number) => {
+  const handleReactivate = () => {
     onSave({
       ...user,
       status: "Active",

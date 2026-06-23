@@ -47,7 +47,7 @@ async function readStore<T>(file: string, fallback: T[]): Promise<T[]> {
   try {
     const json = await fs.readFile(file, "utf8");
     return JSON.parse(json) as T[];
-  } catch (error) {
+  } catch {
     await writeStore(file, fallback);
     return fallback;
   }
@@ -115,10 +115,6 @@ const defaultVendors: VendorRecord[] = [
     status: "Active",
   },
 ];
-
-function nextId(items: { id: number }[]) {
-  return items.length === 0 ? 1 : Math.max(...items.map((item) => item.id)) + 1;
-}
 
 export async function getAdmins() {
   return readStore<AdminRecord>(adminStore, defaultAdmins);

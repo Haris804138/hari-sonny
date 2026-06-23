@@ -4,7 +4,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Search, Bell, ChevronDown, ArrowLeft, Star } from "lucide-react";
+import { Search, Bell, ArrowLeft, Star } from "lucide-react";
 
 export default function ProductDetailsPage() {
   const router = useRouter();

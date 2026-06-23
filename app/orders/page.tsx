@@ -5,10 +5,8 @@ import { useState } from "react";
 import {
   Search,
   Bell,
-  Download,
   Filter,
   ArrowUpDown,
-  Eye,
   Trash2,
 } from "lucide-react";
 import Image from "next/image";
