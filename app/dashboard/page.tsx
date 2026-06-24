@@ -4,7 +4,6 @@ import Header from '@/components/Dashboard/Header';
 import OverView from '@/components/Dashboard/OverView';
 import StoreHeader from '@/components/Dashboard/StoreHeader';
 import Wallet from '@/components/Dashboard/Wallet';
-import { FileText } from 'lucide-react';
 import React from 'react';
 
 const page = () => {

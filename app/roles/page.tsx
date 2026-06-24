@@ -27,7 +27,7 @@ export default function RolesPage() {
 
   const togglePermission = (index: number, field: keyof Permission) => {
     const updated = [...permissions];
-    // @ts-ignore
+    // @ts-expect-error - Dynamic permission field update
     updated[index][field] = !updated[index][field];
     setPermissions(updated);
   };

@@ -1,12 +1,13 @@
 "use client";
 
 import Image from "next/image";
+import type { AdminUser } from "./EditModal";
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  user: any;
-  onReactivate: (id: number) => void;
+  user: AdminUser | null;
+  onReactivate: () => void;
 }
 
 export default function ReactivateModal({ open, onClose, user, onReactivate }: Props) {
@@ -47,7 +48,7 @@ export default function ReactivateModal({ open, onClose, user, onReactivate }: P
           </button>
 
           <button
-            onClick={() => onReactivate(user.id)}
+            onClick={() => onReactivate()}
             className="bg-[#3C87E9] text-white px-5 py-2 rounded-lg text-sm"
           >
             Reactivate Admin

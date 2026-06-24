@@ -43,11 +43,11 @@ export default function Wallet() {
           <div className="font-semibold py-2">Time Return</div>
 
           {returnProducts.map((item, i) => (
-            <>
-              <div key={`n-${i}`} className="py-2">{item.name}</div>
-              <div key={`p-${i}`} className="py-2">{item.price}</div>
-              <div key={`t-${i}`} className="py-2">{item.returnTime}</div>
-            </>
+            <div key={`return-${i}`} className="grid grid-cols-3 gap-0 text-center">
+              <div className="py-2">{item.name}</div>
+              <div className="py-2">{item.price}</div>
+              <div className="py-2">{item.returnTime}</div>
+            </div>
           ))}
         </div>
       </div>

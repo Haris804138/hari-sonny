@@ -1,22 +1,43 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Plus } from "lucide-react";
+
+type Status = "Active" | "Suspended" | "Deactivated";
+
+type Permissions = {
+  active: boolean;
+  reports: boolean;
+  edit: boolean;
+  orders: boolean;
+};
 
 interface Props {
   open: boolean;
   onClose: () => void;
+  onSubmit: (payload: {
+    name: string;
+    email: string;
+    role: string;
+    status: Status;
+    avatar: string;
+    permissions: Permissions;
+  }) => void;
 }
 
-export default function Modal({ open, onClose }: Props) {
+export default function Modal({ open, onClose, onSubmit }: Props) {
   const [inviteMethod, setInviteMethod] = useState("invite");
-
-  const [permissions, setPermissions] = useState({
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState("Manager");
+  const [status, setStatus] = useState<Status>("Active");
+  const [permissions, setPermissions] = useState<Permissions>({
     active: true,
     reports: false,
     edit: false,
     orders: false,
   });
+  const [, startTransition] = useTransition();
 
   const toggle = (key: keyof typeof permissions) => {
     setPermissions((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -26,7 +47,33 @@ export default function Modal({ open, onClose }: Props) {
     document.body.style.overflow = open ? "hidden" : "auto";
   }, [open]);
 
+  useEffect(() => {
+    if (open) {
+      startTransition(() => {
+        setName("");
+        setEmail("");
+        setRole("Manager");
+        setStatus("Active");
+        setInviteMethod("invite");
+        setPermissions({ active: true, reports: false, edit: false, orders: false });
+      });
+    }
+  }, [open, startTransition]);
+
   if (!open) return null;
+
+  if (!open) return null;
+
+  const handleSubmit = () => {
+    onSubmit({
+      name,
+      email,
+      role,
+      status,
+      avatar: "/pic4.png",
+      permissions,
+    });
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
@@ -43,6 +90,8 @@ export default function Modal({ open, onClose }: Props) {
         {/* name */}
         <label className="text-sm font-semibold">Full Name</label>
         <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
           placeholder="e.g. John Doe"
           className="w-full border border-blue-200 rounded-lg px-3 py-2 mt-1 mb-3 text-sm"
         />
@@ -50,16 +99,33 @@ export default function Modal({ open, onClose }: Props) {
         {/* email */}
         <label className="text-sm font-semibold">Email Address</label>
         <input
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           placeholder="e.g. example@gmail.com"
           className="w-full border border-blue-200 rounded-lg px-3 py-2 mt-1 mb-3 text-sm"
         />
 
         {/* role */}
         <label className="text-sm font-semibold">Role</label>
-        <select className="w-full border border-blue-200 rounded-lg px-3 py-2 mt-1 mb-3 text-sm">
+        <select
+          value={role}
+          onChange={(e) => setRole(e.target.value)}
+          className="w-full border border-blue-200 rounded-lg px-3 py-2 mt-1 mb-3 text-sm"
+        >
           <option>Manager</option>
           <option>Editor</option>
           <option>Viewer</option>
+        </select>
+
+        <label className="text-sm font-semibold">Status</label>
+        <select
+          value={status}
+          onChange={(e) => setStatus(e.target.value as Status)}
+          className="w-full border border-blue-200 rounded-lg px-3 py-2 mt-1 mb-3 text-sm"
+        >
+          <option>Active</option>
+          <option>Suspended</option>
+          <option>Deactivated</option>
         </select>
 
         {/* PERMISSIONS CHECKBOX */}
@@ -126,7 +192,10 @@ export default function Modal({ open, onClose }: Props) {
             Cancel
           </button>
 
-          <button className="bg-[#3C87E9] text-white px-5 py-2 rounded-lg flex items-center gap-2 text-sm">
+          <button
+            onClick={handleSubmit}
+            className="bg-[#3C87E9] text-white px-5 py-2 rounded-lg flex items-center gap-2 text-sm"
+          >
             <Plus size={16} /> Add Admin
           </button>
         </div>

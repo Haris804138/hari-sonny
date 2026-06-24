@@ -22,6 +22,13 @@ import FilterPanel from "@/components/ManageUsers/Filters/FilterPanel";
 
 type Status = "Active" | "Suspended" | "Deactivated";
 
+type Permissions = {
+  active: boolean;
+  reports: boolean;
+  edit: boolean;
+  orders: boolean;
+};
+
 interface User {
   id: number;
   name: string;
@@ -29,26 +36,17 @@ interface User {
   role: string;
   status: Status;
   avatar: string;
+  permissions: Permissions;
 }
 
-const usersData: User[] = [
-  { id: 1, name: "John Doe", email: "johndoe@gmail.com", role: "Super Admin", status: "Active", avatar: "/pic4.png" },
-  { id: 2, name: "Andrew Chen", email: "andrewchen@gmail.com", role: "Editor", status: "Active", avatar: "/pic1.png" },
-  { id: 3, name: "Aaliyah Johnson", email: "aliyah@gmail.com", role: "Viewer", status: "Suspended", avatar: "/pic3.png" },
-  { id: 4, name: "Kevin Harris", email: "kevin@gmail.com", role: "Admin", status: "Deactivated", avatar: "/pic4.png" },
-  { id: 5, name: "Ashley Brown", email: "ashley@gmail.com", role: "Editor", status: "Active", avatar: "/pic2.png" },
-  { id: 6, name: "John Doe", email: "johndoe@gmail.com", role: "Super Admin", status: "Active", avatar: "/pic4.png" },
-  { id: 7, name: "Andrew Chen", email: "andrewchen@gmail.com", role: "Editor", status: "Active", avatar: "/pic1.png" },
-  { id: 8, name: "Aaliyah Johnson", email: "aliyah@gmail.com", role: "Viewer", status: "Suspended", avatar: "/pic3.png" },
-  { id:9, name: "Andrew Chen", email: "andrewchen@gmail.com", role: "Editor", status: "Active", avatar: "/pic1.png" },
-  { id: 10, name: "Ashley Brown", email: "ashley@gmail.com", role: "Editor", status: "Active", avatar: "/pic2.png" },
- { id: 11, name: "Aaliyah Johnson", email: "aliyah@gmail.com", role: "Viewer", status: "Suspended", avatar: "/pic3.png" },
-  { id: 12, name: "Ashley Brown", email: "ashley@gmail.com", role: "Editor", status: "Active", avatar: "/pic2.png" },
-  { id: 13, name: "John Doe", email: "johndoe@gmail.com", role: "Super Admin", status: "Active", avatar: "/pic4.png" },
-  { id: 14, name: "Andrew Chen", email: "andrewchen@gmail.com", role: "Editor", status: "Active", avatar: "/pic1.png" },
-  { id: 15, name: "Aaliyah Johnson", email: "aliyah@gmail.com", role: "Viewer", status: "Suspended", avatar: "/pic3.png" },
-  { id: 16, name: "Kevin Harris", email: "kevin@gmail.com", role: "Admin", status: "Deactivated", avatar: "/pic4.png" },
-];
+type NewAdminPayload = {
+  name: string;
+  email: string;
+  role: string;
+  status: Status;
+  avatar: string;
+  permissions: Permissions;
+};
 
 export default function ManageUser() {
   const [view, setView] = useState<"grid" | "list">("list");
@@ -56,7 +54,7 @@ export default function ManageUser() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [openModal, setOpenModal] = useState(false);
-  const [users, setUsers] = useState<User[]>(usersData);
+  const [users, setUsers] = useState<User[]>([]);
   const [isSelectMode, setIsSelectMode] = useState(false); 
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
 
@@ -70,9 +68,21 @@ export default function ManageUser() {
   const [openFilter, setOpenFilter] = useState(false);
 
   useEffect(() => {
-    setTimeout(() => {
-      setLoading(false);
-    }, 1500);     
+    const loadAdmins = async () => {
+      setLoading(true);
+
+      try {
+        const response = await fetch("/api/admin");
+        const data = await response.json();
+        setUsers(data || []);
+      } catch (error) {
+        console.error("Failed to load admins", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadAdmins();
   }, []);
 
   const filtered = users.filter(
@@ -91,6 +101,69 @@ export default function ManageUser() {
   const enableSelectMode = () => {
     setIsSelectMode(true);
     setSelectedIds([]);
+  };
+
+  const handleCreateAdmin = async (payload: NewAdminPayload) => {
+    try {
+      const response = await fetch("/api/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        console.error(data.error || "Failed to create admin");
+        return;
+      }
+
+      setUsers((prev) => [...prev, data]);
+      setOpenModal(false);
+    } catch (error) {
+      console.error("Failed to create admin", error);
+    }
+  };
+
+  const handleUpdateAdmin = async (updated: AdminUser) => {
+    try {
+      const response = await fetch("/api/admin", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updated),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        console.error(data.error || "Failed to update admin");
+        return;
+      }
+
+      setUsers((prev) => prev.map((u) => (u.id === data.id ? data : u)));
+      setOpenEdit(false);
+    } catch (error) {
+      console.error("Failed to update admin", error);
+    }
+  };
+
+  const handleDeleteAdmin = async (id: number) => {
+    try {
+      const response = await fetch("/api/admin", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        console.error(data.error || "Failed to delete admin");
+        return;
+      }
+
+      setUsers((prev) => prev.filter((u) => u.id !== id));
+      setOpenDelete(false);
+    } catch (error) {
+      console.error("Failed to delete admin", error);
+    }
   };
 
   const cancelSelectMode = () => {
@@ -311,20 +384,7 @@ export default function ManageUser() {
                       className="bg-[#fafbfd] p-2 rounded-lg"
                       onClick={(e) => {
                         e.stopPropagation();
-                        setSelectedUser({
-                          id: user.id,
-                          name: user.name,
-                          email: user.email,
-                          avatar: user.avatar,
-                          role: user.role,
-                          status: user.status,
-                          permissions: {
-                            active: true,
-                            reports: false,
-                            edit: false,
-                            orders: false,
-                          },
-                        });
+                        setSelectedUser(user);
                         setOpenEdit(true);
                       }}
                     >
@@ -419,20 +479,7 @@ export default function ManageUser() {
                             className="cursor-pointer"
                             onClick={(e) => {
                               e.stopPropagation();
-                              setSelectedUser({
-                                id: u.id,
-                                name: u.name,
-                                email: u.email,
-                                avatar: u.avatar,
-                                role: u.role,
-                                status: u.status,
-                                permissions: {
-                                  active: true,
-                                  reports: false,
-                                  edit: false,
-                                  orders: false,
-                                },
-                              });
+                              setSelectedUser(u);
                               setOpenEdit(true);
                             }}
                           />
@@ -488,35 +535,20 @@ export default function ManageUser() {
       )}
 
       {/* modals */}
-      <Modal open={openModal} onClose={() => setOpenModal(false)} />
+      <Modal open={openModal} onClose={() => setOpenModal(false)} onSubmit={handleCreateAdmin} />
 
       <EditModal
         open={openEdit}
         user={selectedUser}
         onClose={() => setOpenEdit(false)}
-        onSave={(updated) => {
-          setUsers((prev) =>
-            prev.map((u) =>
-              u.id === updated.id
-                ? { 
-                    ...u, 
-                    role: updated.role,
-                    status: updated.status || u.status
-                  }
-                : u
-            )
-          );
-        }}
+        onSave={handleUpdateAdmin}
       />
 
       <DeleteModal
         open={openDelete}
         user={deleteUser}
         onClose={() => setOpenDelete(false)}
-        onDelete={(id) => {
-          setUsers((prev) => prev.filter((u) => u.id !== id));
-          setOpenDelete(false);
-        }}
+        onDelete={handleDeleteAdmin}
       />
 
       <FilterPanel 

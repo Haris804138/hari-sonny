@@ -14,7 +14,6 @@ import {
   PanelLeftOpen,
   CreditCard,
   Star,
-  Shield,
   Lock,
   ChevronRight,
 } from "lucide-react";
@@ -32,7 +31,7 @@ export default function Sidebar() {
   const [activeMenu, setActiveMenu] = useState<string>("dashboard");
   
 
-const { role, setRole } = useRole()
+const { setRole } = useRole()
 
   const toggleMenu = (menu: string) => {
     setOpenMenu(openMenu === menu ? "" : menu);
