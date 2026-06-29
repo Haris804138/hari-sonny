@@ -1,0 +1,58 @@
+[
+  {
+    "id": 1,
+    "name": "John Doe",
+    "email": "johndoe@gmail.com",
+    "role": "Super Admin",
+    "status": "Active",
+    "avatar": "/pic4.png",
+    "permissions": {
+      "active": true,
+      "reports": true,
+      "edit": true,
+      "orders": true
+    }
+  },
+  {
+    "id": 2,
+    "name": "Andrew Chen",
+    "email": "andrewchen@gmail.com",
+    "role": "Editor",
+    "status": "Active",
+    "avatar": "/pic1.png",
+    "permissions": {
+      "active": true,
+      "reports": false,
+      "edit": true,
+      "orders": false
+    }
+  },
+  {
+    "id": 3,
+    "name": "Aaliyah Johnson",
+    "email": "aliyah@gmail.com",
+    "role": "Viewer",
+    "status": "Suspended",
+    "avatar": "/pic3.png",
+    "permissions": {
+      "active": false,
+      "reports": false,
+      "edit": false,
+      "orders": false
+    }
+  },
+  {
+    "id": 4,
+    "name": "Kevin Harris",
+    "email": "kevin@gmail.com",
+    "role": "Admin",
+    "status": "Deactivated",
+    "avatar": "/pic4.png",
+    "permissions": {
+      "active": false,
+      "reports": true,
+      "edit": false,
+      "orders": true
+    }
+  }
+]
