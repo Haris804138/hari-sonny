@@ -1,82 +1,36 @@
+This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-Sonny/
-├── public/                  # Static assets (images, fonts, favicon)
-├── src/
-│   ├── app/                 # App Router (Routes & Pages)
-│   │   ├── (auth)/          # Route Group: Login/Register (shared layout)
-│   │   │   ├── login/
-│   │   │   └── register/
-│   │   ├── (shop)/          # Route Group: Main shopping experience
-│   │   │   ├── products/
-│   │   │   │   ├── [slug]/  # Individual Product Page
-│   │   │   │   └── page.tsx # Product Listing
-│   │   │   └── cart/
-│   │   ├── (checkout)/      # Route Group: Isolated checkout layout
-│   │   │   └── checkout/
-│   │   ├── api/             # Route Handlers (Webhooks, API proxies)
-│   │   │   └── webhooks/
-│   │   │       └── stripe/  # Stripe/Payment webhooks
-│   │   ├── layout.tsx       # Root Layout (Providers, Navbar, Footer)
-│   │   └── page.tsx         # Homepage
-│   │
-│   ├── components/          # Reusable UI components
-│   │   ├── ui/              # Primitive components (Buttons, Inputs - typically Shadcn/UI)
-│   │   ├── cart/            # Cart specific components (CartItem, CartSidebar)
-│   │   ├── product/         # Product specific (ProductCard, Gallery)
-│   │   ├── layout/          # Navbar, Footer, Sidebar
-|.  |.  └── order/ 
-│   │   └── checkout/        # Payment forms, Address inputs
-│   │
-│   ├── lib/                 # Utilities and Logic
-│   │   ├── constants.ts     # Config (Currency, API endpoints)
-│   │   ├── utils.ts         # Helper functions (cn, formatPrice)
-│   │   ├── stripe.ts        # Stripe initialization
-│   │   └── fetchers/        # Typed fetch functions (getProducts, getCart)
-│   │
-│   ├── hooks/               # Custom React Hooks
-│   │   ├── use-cart.ts      # Cart logic (Zustand/Context)
-│   │   └── use-auth.ts
-│   │
-│   ├── types/               # TypeScript Interfaces/Types
-│   │   └── index.ts         # Product, User, CartItem definitions
-│   │
-│   └── styles/              # Global styles (globals.css)
-├── .env.local               # Environment variables (Stripe keys, DB URL)
-├── next.config.js
-└── package.json
+## Getting Started
 
-### External Platform for Image / Core Task
-1. Use Cloudinary for Images to optimize the image - Rugie
-2. Project Structure Setup - Shruti
-3. React API Setup - MD Alam
+First, run the development server:
 
-### Usage for Easy Flow 
-1. Use 'Context' for hooks in-place for Redux (For State Management)
-2. Typescript for main framework
+```bash
+npm run dev
+# or
+yarn dev
+# or
+pnpm dev
+# or
+bun dev
+```
 
-### CORE Addition
+Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-1. under 'Hook' add 'use-wishlist.ts'
+You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-### Naming Conventions
+This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
-1. Use small letters I.e: 'home.tsx'
-2. with 2 words i.e: 'home-page.tsx'
+## Learn More
 
-### Options to Use for local Storeage (TBD)
-1. Zustand
-2. Index DB
+To learn more about Next.js, take a look at the following resources:
 
-### CICD Pipeline 
+- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
+- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
 
-1. Git Action (After project is pushed) - Uche
+You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-### dlksldmksd;lsd
-Dont Use:
-i meant this rafce"import { FC } from "react"; type ButtonProps = { label: string; }; const Button: FC<ButtonProps> = ({ label }) => { return <button>{label}</button>; }; export default Button; "  ❌
+## Deploy on Vercel
 
-Use this:
-export default function Button() { return <button>Click me</button>; } ✅
+The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
-
-### Meeting Continues Friday 22nd JAN 2026
+Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
