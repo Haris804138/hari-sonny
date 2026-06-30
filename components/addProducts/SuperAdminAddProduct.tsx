@@ -17,15 +17,15 @@ export default function SuperAdminAddProduct({ setOpenModal }: Props) {
           <div >
 
             <button className="text-gray-400 border border-[#D3DCE3] px-12 py-2 rounded-lg text-sm font-semibold">
-            Preview
-          </button>
+              Preview
+            </button>
 
-          <button className="bg-blue-600 text-white px-12 py-2 rounded-lg text-sm font-semibold">
-            Add Attributes
-          </button>
+            <button className="bg-blue-600 text-white px-12 py-2 rounded-lg text-sm font-semibold">
+              Add Attributes
+            </button>
 
           </div>
-          
+
         </div>
 
         {/* FORM */}
@@ -138,9 +138,9 @@ export default function SuperAdminAddProduct({ setOpenModal }: Props) {
           </div>
 
           {/* Dimensions */}
-           <p className="mt-2">Dimensions (optional): </p>
+          <p className="mt-2">Dimensions (optional): </p>
           <div className="grid grid-cols-2 gap-6 mt-4">
-           
+
             <input
               className="border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
               placeholder="Height (px)"
@@ -159,17 +159,17 @@ export default function SuperAdminAddProduct({ setOpenModal }: Props) {
                   <span className="text-gray-300 text-xs">Image</span>
                 </div>
 
-               <div className="flex gap-2">
-                 <input
-                  className="border border-[#d3dce3] w-[100px] rounded px-2 py-1 text-xs "
-                  placeholder="Height (px)"
-                />
+                <div className="flex gap-2">
+                  <input
+                    className="border border-[#d3dce3] w-[100px] rounded px-2 py-1 text-xs "
+                    placeholder="Height (px)"
+                  />
 
-                <input
-                  className="border border-[#d3dce3] w-[100px] rounded px-2 py-1 text-xs "
-                  placeholder="Width (px)"
-                />
-               </div>
+                  <input
+                    className="border border-[#d3dce3] w-[100px] rounded px-2 py-1 text-xs "
+                    placeholder="Width (px)"
+                  />
+                </div>
 
               </div>
             ))}
@@ -188,7 +188,7 @@ export default function SuperAdminAddProduct({ setOpenModal }: Props) {
             className="border border-[#d3dce3] px-6 py-2 rounded-lg text-sm"
           >
             Save Now
-          </button> 
+          </button>
 
         </div>
 
