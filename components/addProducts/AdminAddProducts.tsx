@@ -8,7 +8,7 @@ export default function AdminAddProduct({ setOpenModal }: Props) {
   return (
     <div className="fixed inset-0 bg-black/40 flex justify-center items-start z-50 overflow-y-auto py-10">
 
-      <div className="bg-white w-[900px] rounded-xl p-8 shadow-xl">
+      <div className="bg-white w-225 rounded-xl p-8 shadow-xl">
 
         {/* Header */}
         <div className="flex justify-between items-center mb-8">
@@ -27,14 +27,14 @@ export default function AdminAddProduct({ setOpenModal }: Props) {
             <div>
               <label className="text-sm text-gray-600 mb-1 block">Product Name</label>
               <input
-                className="w-full border border-[#d3dce3] border border-[#d3dce3]-[#D3DCE3] rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-[#d3dce3] border-[#d3dce3]-[#D3DCE3] rounded-lg px-3 py-2 text-sm placeholder:text-[#A6A6A6]"
                 placeholder="Enter product name"
               />
             </div>
 
             <div>
               <label className="text-sm text-gray-600 mb-1 block">Category</label>
-              <select className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm">
+              <select className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm text-[#A6A6A6]">
                 <option>Mobile</option>
                 <option>Electronics</option>
                 <option>Fashion</option>
@@ -47,7 +47,7 @@ export default function AdminAddProduct({ setOpenModal }: Props) {
             <div>
               <label className="text-sm text-gray-600 mb-1 block">Product Description</label>
               <input
-                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm placeholder:text-[#A6A6A6]"
                 placeholder="Enter product description"
               />
             </div>
@@ -55,7 +55,7 @@ export default function AdminAddProduct({ setOpenModal }: Props) {
             <div>
               <label className="text-sm text-gray-600 mb-1 block">Discount</label>
               <input
-                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm placeholder:text-[#A6A6A6]"
                 placeholder="Enter discount (%)"
               />
             </div>
@@ -66,7 +66,7 @@ export default function AdminAddProduct({ setOpenModal }: Props) {
             <div>
               <label className="text-sm text-gray-600 mb-1 block">Price</label>
               <input
-                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm placeholder:text-[#A6A6A6]"
                 placeholder="Enter price of the product"
               />
             </div>
@@ -74,7 +74,7 @@ export default function AdminAddProduct({ setOpenModal }: Props) {
             <div>
               <label className="text-sm text-gray-600 mb-1 block">Quantity</label>
               <input
-                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm placeholder:text-[#A6A6A6]"
                 placeholder="Enter number of pieces"
               />
             </div>
@@ -85,7 +85,7 @@ export default function AdminAddProduct({ setOpenModal }: Props) {
             <div>
               <label className="text-sm text-gray-600 mb-1 block">Stock Status</label>
               <input
-                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm placeholder:text-[#A6A6A6]"
                 placeholder="In Stock / Low / Out of Stock"
               />
             </div>
@@ -94,7 +94,7 @@ export default function AdminAddProduct({ setOpenModal }: Props) {
               <label className="text-sm text-gray-600 mb-1 block">Date Created</label>
               <input
                 type="date"
-                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm placeholder:text-[#A6A6A6]"
               />
             </div>
           </div>
@@ -104,7 +104,7 @@ export default function AdminAddProduct({ setOpenModal }: Props) {
             <div>
               <label className="text-sm text-gray-600 mb-1 block">Sku</label>
               <input
-                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm placeholder:text-[#A6A6A6]"
                 placeholder="Enter sku of the product"
               />
             </div>
@@ -112,7 +112,7 @@ export default function AdminAddProduct({ setOpenModal }: Props) {
             <div>
               <label className="text-sm text-gray-600 mb-1 block">Visibility Status</label>
               <input
-                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm placeholder:text-[#A6A6A6]"
                 placeholder="Draft / Pending / Published"
               />
             </div>
@@ -152,12 +152,12 @@ export default function AdminAddProduct({ setOpenModal }: Props) {
 
                <div className="flex gap-2">
                  <input
-                  className="border border-[#d3dce3] w-[100px] rounded px-2 py-1 text-xs "
+                  className="border border-[#d3dce3] w-25 rounded px-2 py-1 text-xs "
                   placeholder="Height (px)"
                 />
 
                 <input
-                  className="border border-[#d3dce3] w-[100px] rounded px-2 py-1 text-xs "
+                  className="border border-[#d3dce3] w-25 rounded px-2 py-1 text-xs "
                   placeholder="Width (px)"
                 />
                </div>
@@ -168,7 +168,7 @@ export default function AdminAddProduct({ setOpenModal }: Props) {
         </div>
 
         {/* Footer */}
-        <div className="flex justify-end gap-4 mt-10">
+        <div className="flex justify-center gap-4 mt-10">
 
           <button className="bg-blue-600 text-white px-6 py-2 rounded-lg text-sm font-semibold">
             Send for Approval
@@ -176,7 +176,7 @@ export default function AdminAddProduct({ setOpenModal }: Props) {
 
           <button
             onClick={() => setOpenModal(false)}
-            className="border border-[#d3dce3] px-6 py-2 rounded-lg text-sm"
+            className="border border-[#757575] text-[#161A21] px-6 py-2 rounded-lg text-sm"
           >
             Save Now
           </button>
