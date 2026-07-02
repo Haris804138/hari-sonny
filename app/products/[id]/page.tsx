@@ -4,7 +4,8 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Search, Bell, ArrowLeft, Star } from "lucide-react";
+import { ArrowLeft, Star } from "lucide-react";
+import HeaderActions from "@/components/Dashboard/HeaderActions";
 
 export default function ProductDetailsPage() {
   const router = useRouter();
@@ -32,46 +33,12 @@ export default function ProductDetailsPage() {
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
       <header className=" px-6 py-4 flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold">Product Details</h1>
-          
+        <div>
+          <h1 className="text-2xl font-bold text-[#161A21]">Product Details</h1>
+        </div>
 
-            </div>
-      
-            <div className="flex items-center gap-4">
-              {/* Search Box */}
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <input 
-                  type="text" 
-                  placeholder="Search" 
-                  className="pl-10 pr-4 py-2  border border-[#D3DCE3] rounded-lg w-82 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-      
-              {/* Notification Bell */}
-              <button className="p-2 hover:bg-gray-100  border border-[#D3DCE3] rounded-full p-4 rounded-lg relative">
-                <Bell className="w-5 h-5" />
-                <span className="absolute top-1 right-1 w-2 h-2 rounded-full"></span>
-              </button>
-      
-              {/* User Profile */}
-              <div className="flex items-center gap-3 cursor-pointer">
-                <div className="w-10 h-10rounded-full flex items-center justify-center font-semibold">
-                  <Image
-                     src='/pic1.png'
-                     alt="Picture of the author"
-                     width={50}
-                    height={50}
-                   />
-                </div>
-                <div>
-                  <div className="text-sm font-semibold">John Doe</div>
-                  <div className="text-xs text-gray-500">Admin</div>
-                </div>
-              </div>
-            </div>
-          </header>
+        <HeaderActions />
+      </header>
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -85,8 +52,8 @@ export default function ProductDetailsPage() {
 
         <div className="flex gap-14">
           {/* Left Column - Main Product Image */}
-          <div className="w-[458px]">
-            <div className="bg-[#F2F2F2] rounded-lg h-[692px] relative">
+          <div className="w-114.5">
+            <div className="bg-[#F2F2F2] rounded-lg h-173 relative">
               <Image
                 src='/s.png'
                 alt="Product"
@@ -94,6 +61,12 @@ export default function ProductDetailsPage() {
                 height={692}
                 className="w-full h-full object-cover rounded-lg"
               />
+            </div>
+            {/* Delivery T&C */}
+            <div className="mt-9">
+              <p className="text-base text-[#7A7A7A] font-urbanist">
+                Delivery T&amp;C
+              </p>
             </div>
           </div>
 
@@ -107,7 +80,7 @@ export default function ProductDetailsPage() {
                   <span className="text-[#8F8F8F] text-base font-urbanist">
                     John Lewis ANYDAY
                   </span>
-                  <h2 className="text-[32px] font-bold text-[#292929] font-urbanist leading-[52px]">
+                  <h2 className="text-[32px] font-bold text-[#292929] font-urbanist leading-13">
                     Long Sleeve Overshirt
                   </h2>
                 </div>
@@ -160,7 +133,7 @@ export default function ProductDetailsPage() {
               </div>
 
               {/* Color Selection */}
-              <div className="flex flex-col gap-[18px]">
+              <div className="flex flex-col gap-4.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xl font-bold font-urbanist">
                     <span className="text-[#8F8F8F]">Color:</span>{" "}
@@ -172,19 +145,18 @@ export default function ProductDetailsPage() {
                     <button
                       key={index}
                       onClick={() => setSelectedColor(color.name)}
-                      className={`w-[117px] h-10 rounded-lg border ${
-                        selectedColor === color.name
+                      className={`w-29.25 h-10 rounded-lg border ${selectedColor === color.name
                           ? "border-black"
                           : "border-transparent"
-                      } ${color.class}`}
+                        } ${color.class}`}
                     />
                   ))}
                 </div>
               </div>
 
               {/* Size Selection */}
-              <div className="flex flex-col gap-[18px]">
-                <div className="flex items-center justify-between w-[520px]">
+              <div className="flex flex-col gap-4.5">
+                <div className="flex items-center justify-between w-130">
                   <span className="text-xl font-bold font-urbanist">
                     <span className="text-[#8F8F8F]">Size:</span>{" "}
                     <span className="text-[#292929]">8</span>
@@ -193,16 +165,15 @@ export default function ProductDetailsPage() {
                     View Size Chart
                   </button>
                 </div>
-                <div className="flex gap-3 w-[520px]">
+                <div className="flex gap-3 w-130">
                   {sizes.map((size) => (
                     <button
                       key={size}
                       onClick={() => setSelectedSize(size)}
-                      className={`w-[75px] h-10 rounded-lg border text-lg font-bold ${
-                        selectedSize === size
+                      className={`w-18.75 h-10 rounded-lg border text-lg font-bold ${selectedSize === size
                           ? "bg-[#EBEBEB] border-black text-[#141414]"
                           : "border-[#E6E6E6] text-[#525252]"
-                      }`}
+                        }`}
                     >
                       {size}
                     </button>
@@ -216,13 +187,11 @@ export default function ProductDetailsPage() {
                   <button
                     key={index}
                     onClick={() => setSelectedImage(index)}
-                    className={`bg-[#F2F2F2] rounded-lg overflow-hidden ${
-                      index === 0 ? "w-[76px] h-[100px]" : "w-[76px] h-[101px]"
-                    } ${
-                      selectedImage === index
+                    className={`bg-[#F2F2F2] rounded-lg overflow-hidden ${index === 0 ? "w-19 h-25" : "w-19 h-25.25"
+                      } ${selectedImage === index
                         ? "ring-2 ring-blue-600"
                         : ""
-                    }`}
+                      }`}
                   >
                     <Image
                       src={img}
@@ -235,12 +204,7 @@ export default function ProductDetailsPage() {
                 ))}
               </div>
 
-              {/* Delivery T&C */}
-              <div className="mt-9">
-                <p className="text-base text-[#7A7A7A] font-urbanist">
-                  Delivery T&amp;C
-                </p>
-              </div>
+
             </div>
           </div>
         </div>

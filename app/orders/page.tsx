@@ -3,8 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
-  Search,
-  Bell,
   Filter,
   ArrowUpDown,
   Trash2,
@@ -81,8 +79,8 @@ export default function OrdersPage() {
       </header>
 
       {/* export btn */}
-      <div className="flex my-[20px]">
-        <div className="ml-auto bg-[#3C87E9] rounded-lg px-[20px] py-[12px] flex items-center gap-[8px] h-[48px] cursor-pointer">
+      <div className="flex my-5">
+        <div className="ml-auto bg-[#3C87E9] rounded-lg px-5 py-3 flex items-center gap-2 h-12 cursor-pointer">
           <Image
             src='/export.png'
             alt="export icon"
@@ -111,7 +109,7 @@ export default function OrdersPage() {
 
             <div
               key={i}
-              className="border border-[#D3DCE3] rounded-lg px-4 py-6 flex flex-col gap-4 w-[174px] h-[160px]"
+              className="border border-[#D3DCE3] rounded-lg px-4 py-6 flex flex-col gap-4 w-43.5 h-40"
             >
 
               {/* TOP */}
@@ -149,7 +147,7 @@ export default function OrdersPage() {
 
 
       {/* 2 btns */}
-      <div className="flex justify-end gap-2 p-4 ">
+      <div className="flex justify-end gap-2 p-4 text-gray-600 ">
         <button className="border border-[#D3DCE3] px-3 py-1 rounded-lg flex items-center gap-2 text-sm">
           <Filter size={14} /> Filter
         </button>
@@ -162,9 +160,9 @@ export default function OrdersPage() {
       {/* TABLE  -----------------------ok asae*/}
       <div className="bg-white border border-[#D3DCE3] rounded-2xl ">
 
-        <table className="w-full text-sm rounded-2xl">
+        <table className="w-full text-sm rounded-2xl text-[#161A21]">
 
-          <thead className="  ">
+          <thead className=" ">
             <tr className="text-left rounded-2xl">
               <th className="p-4">Order ID</th>
               <th>Customer</th>
