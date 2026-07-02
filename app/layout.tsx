@@ -24,7 +24,7 @@ export default function RootLayout({
         {/* Role Context Provider */}
         <RoleProvider>
 
-          <div className="flex h-screen bg-gray-50">
+          <div className="flex min-h-screen bg-gray-50">
 
             {/* Sidebar */}
             <div className="p-6">
@@ -32,7 +32,7 @@ export default function RootLayout({
             </div>
 
             {/* Main Content */}
-            <main className="flex-1 overflow-y-auto px-3 py-6">
+            <main className="flex-1 overflow-y-auto px-3 py-6 pb-8">
               {children}
             </main>
 
