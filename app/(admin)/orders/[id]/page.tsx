@@ -401,6 +401,5 @@ const trackingNumber = "IXDRT-3RTGYU";
         </div>
       </div>
     </div>
-
-  );
+  )
 }

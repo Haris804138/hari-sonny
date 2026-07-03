@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, Lock, Mail, ShieldCheck, Sparkles } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -109,6 +110,13 @@ export default function LoginPage() {
 
             <div className="mt-6 rounded-xl border border-[#D9E2EC] bg-[#F7FAFD] p-3 text-sm text-[#697586]">
               Demo credentials: admin@sonny.com / admin1234
+            </div>
+
+            <div className="mt-6 text-center text-sm text-[#697586]">
+              Don't have an account?{" "}
+              <Link href="/register" className="font-semibold text-[#3C87E9] hover:text-[#2d72c7]">
+                Sign up here
+              </Link>
             </div>
           </div>
         </div>
