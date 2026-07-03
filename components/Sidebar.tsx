@@ -20,6 +20,7 @@ import {
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import logo from "../public/image 1.png";
 import { useRole } from "./context/RoleContext";
@@ -29,18 +30,27 @@ export default function Sidebar() {
   const [openMenu, setOpenMenu] = useState<string>("");
   const [collapsed, setCollapsed] = useState(false);
   const [activeMenu, setActiveMenu] = useState<string>("dashboard");
-  
+  const router = useRouter();
 
-const { setRole } = useRole()
+  const { setRole } = useRole();
 
   const toggleMenu = (menu: string) => {
     setOpenMenu(openMenu === menu ? "" : menu);
   };
 
+  const handleLogout = () => {
+    setRole("super-admin");
+    if (typeof window !== "undefined") {
+      window.localStorage.removeItem("adminSession");
+      window.sessionStorage.removeItem("adminSession");
+    }
+    router.push("/logout");
+  };
+
   return (
     <div
       className={`bg-[#f0eded] flex flex-col transition-all px-4 duration-300
-      ${collapsed ? "w-[72px]" : "w-64"}`}
+      ${collapsed ? "w-18" : "w-64"}`}
     >
       {/* LOGO */}
       <div className="p-4  flex items-center justify-between">
@@ -371,8 +381,12 @@ const { setRole } = useRole()
           {!collapsed && <span>Manage User</span>}
         </Link>
 
-        <button className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-red-50 text-gray-700 hover:text-red-600 w-full">
-          <LogOut className="w-5 h-5" />
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-gray-700 transition hover:bg-red-50 hover:text-red-600"
+        >
+          <LogOut className="h-5 w-5" />
           {!collapsed && <span>Log Out</span>}
         </button>
       </div>
