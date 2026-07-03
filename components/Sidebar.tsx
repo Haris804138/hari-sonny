@@ -369,10 +369,10 @@ export default function Sidebar() {
         </Link>
 
         <Link
-          href="/manageUser"
-          onClick={() => setActiveMenu("manageUser")}
+          href="/manage-user"
+          onClick={() => setActiveMenu("manage-user")}
           className={`flex items-center gap-3 px-3 py-2 rounded-lg ${
-            activeMenu === "manageUser"
+            activeMenu === "manage-user"
               ? "bg-blue-50 text-blue-600"
               : "hover:bg-gray-50 text-gray-700"
           }`}
