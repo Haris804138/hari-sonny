@@ -17,29 +17,22 @@ export default function AdminLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en">
-      <body className={inter.className}>
+    <RoleProvider>
 
-        {/* Role Context Provider */}
-        <RoleProvider>
+      <div className="flex min-h-screen bg-gray-50">
 
-          <div className="flex min-h-screen bg-gray-50">
+        {/* Sidebar */}
+        <div className="p-6">
+          <Sidebar />
+        </div>
 
-            {/* Sidebar */}
-            <div className="p-6">
-              <Sidebar />
-            </div>
+        {/* Main Content */}
+        <main className="flex-1 overflow-y-auto px-3 py-6 pb-8">
+          {children}
+        </main>
 
-            {/* Main Content */}
-            <main className="flex-1 overflow-y-auto px-3 py-6 pb-8">
-              {children}
-            </main>
+      </div>
 
-          </div>
-
-        </RoleProvider>
-
-      </body>
-    </html>
+    </RoleProvider>
   )
 }

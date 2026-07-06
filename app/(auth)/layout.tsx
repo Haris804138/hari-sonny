@@ -16,12 +16,8 @@ export default function AuthLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en">
-      <body className={inter.className}>
-        <RoleProvider>
-          {children}
-        </RoleProvider>
-      </body>
-    </html>
+    <RoleProvider>
+      {children}
+    </RoleProvider>
   )
 }
