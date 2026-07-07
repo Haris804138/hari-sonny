@@ -30,14 +30,9 @@ export default function Sidebar() {
   const [openMenu, setOpenMenu] = useState<string>("");
   const [collapsed, setCollapsed] = useState(false);
   const [activeMenu, setActiveMenu] = useState<string>("dashboard");
-<<<<<<< HEAD
   const router = useRouter();
 
   const { setRole } = useRole();
-=======
-
-  const { setRole } = useRole()
->>>>>>> ER.Pranto-dev
 
   const toggleMenu = (menu: string) => {
     setOpenMenu(openMenu === menu ? "" : menu);
@@ -54,14 +49,9 @@ export default function Sidebar() {
 
   return (
     <div
-<<<<<<< HEAD
-      className={`bg-[#f0eded] flex flex-col transition-all px-4 duration-300
-      ${collapsed ? "w-18" : "w-64"}`}
-=======
       className={`flex flex-col h-full bg-[#F7F7F7] border-r border-gray-200 transition-all duration-300 ease-in-out overflow-hidden
     ${collapsed ? "w-18" : "w-70"}
   `}
->>>>>>> ER.Pranto-dev
     >
       {/* LOGO */}
       <div className="h-16 px-4 flex items-center justify-between border-b border-gray-200">
@@ -411,22 +401,12 @@ export default function Sidebar() {
         </Link>
 
         <Link
-<<<<<<< HEAD
           href="/manage-user"
           onClick={() => setActiveMenu("manage-user")}
-          className={`flex items-center gap-3 px-3 py-2 rounded-lg ${
-            activeMenu === "manage-user"
+          className={`flex items-center gap-3 px-3 py-2 rounded-lg ${activeMenu === "manage-user"
               ? "bg-blue-50 text-blue-600"
               : "hover:bg-gray-50 text-gray-700"
-          }`}
-=======
-          href="/manageUser"
-          onClick={() => setActiveMenu("manageUser")}
-          className={`flex items-center gap-3 px-3 py-2 rounded-lg ${activeMenu === "manageUser"
-            ? "bg-[#D8E6F4] text-[#3C87E9]"
-            : "hover:bg-gray-50 text-gray-700"
             }`}
->>>>>>> ER.Pranto-dev
         >
           <Image src="/users.png" alt="manage user" width={18} height={18} />
           {!collapsed && (
@@ -436,24 +416,20 @@ export default function Sidebar() {
           )}
         </Link>
 
-<<<<<<< HEAD
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-gray-700 transition hover:bg-red-50 hover:text-red-600"
-        >
-          <LogOut className="h-5 w-5" />
-          {!collapsed && <span>Log Out</span>}
-=======
-      </div>
-
-      {/* Log Out button at the absolute bottom of the sidebar */}
-      <div className="mt-auto p-3 border-t border-gray-200">
-        <button className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-red-50 text-gray-700 hover:text-red-600 w-full transition-colors">
-          <LogOut className="w-5 h-5" />
-          {!collapsed && <span className="font-semibold text-[#161A21]">Log Out</span>}
->>>>>>> ER.Pranto-dev
-        </button>
+        <div className="mt-auto p-3 border-t border-gray-200">
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-red-50 text-gray-700 hover:text-red-600 w-full transition-colors"
+          >
+            <LogOut className="w-5 h-5" />
+            {!collapsed && (
+              <span className="font-semibold text-[#161A21]">
+                Log Out
+              </span>
+            )}
+          </button>
+        </div>
       </div>
     </div>
   );
