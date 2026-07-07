@@ -119,9 +119,12 @@ const { setRole } = useRole()
               <div className="text-sm text-gray-600 py-1.5 hover:text-blue-600 cursor-pointer">
                 Categories
               </div>
-              <div className="text-sm text-gray-600 py-1.5 hover:text-blue-600 cursor-pointer">
+              <Link
+                href="/inventory"
+                className="block text-sm text-gray-600 py-1.5 hover:text-blue-600"
+              >
                 Inventory
-              </div>
+              </Link>
             </div>
           )}
         </div>
