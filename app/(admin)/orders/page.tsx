@@ -3,13 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
-  Search,
-  Bell,
   Filter,
   ArrowUpDown,
   Trash2,
 } from "lucide-react";
 import Image from "next/image";
+import HeaderActions from "@/components/Dashboard/HeaderActions";
 
 type Order = {
   id: string;
@@ -36,12 +35,12 @@ export default function OrdersPage() {
   ];
 
   const stats = [
-  { title: "All Products", value: 576, change: "+12.4%", color: "green" },
-  { title: "Pending", value: 256, change: "+5.6%", color: "green" },
-  { title: "Processing", value: 100, change: "+2.4%", color: "orange" },
-  { title: "Shipped", value: 110, change: "-5.6%", color: "red" },
-  { title: "Delivered", value: 110, change: "+12.4%", color: "green" },
-];
+    { title: "All Products", value: 576, change: "+12.4%", color: "green" },
+    { title: "Pending", value: 256, change: "+5.6%", color: "green" },
+    { title: "Processing", value: 100, change: "+2.4%", color: "orange" },
+    { title: "Shipped", value: 110, change: "-5.6%", color: "red" },
+    { title: "Delivered", value: 110, change: "+12.4%", color: "green" },
+  ];
 
   const itemsPerPage = 8;
   const pagesPerGroup = 3;
@@ -69,132 +68,101 @@ export default function OrdersPage() {
     <div className="p-6 bg-gray-50 min-h-screen">
 
       {/* HEADER */}
-    <header className=" px-6 py-4 flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold">Orders</h1>
-            <p className="text-sm text-gray-500">Business performance overview</p>
-          </div>
-    
-          <div className="flex items-center gap-4">
-            {/* Search Box */}
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <input 
-                type="text" 
-                placeholder="Search" 
-                className="pl-10 pr-4 py-2 border border-gray-400 rounded-lg w-82 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-    
-            {/* Notification Bell */}
-            <button className="p-2 hover:bg-gray-100 rounded-lg relative">
-              <Bell className="w-5 h-5" />
-              <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
-            </button>
-    
-            {/* User Profile */}
-            <div className="flex items-center gap-3 cursor-pointer">
-              <div className="w-10 h-10rounded-full flex items-center justify-center font-semibold">
-                <Image
-                   src='/pic1.png'
-                   alt="Picture of the author"
-                   width={50}
-                  height={50}
-                 />
-              </div>
-              <div>
-                <div className="text-sm font-semibold">John Doe</div>
-                <div className="text-xs text-gray-500">Admin</div>
-              </div>
-            </div>
-          </div>
-        </header>
-
-        {/* export btn */}
-        <div className="flex my-[20px]">
-        <div className="ml-auto bg-[#3C87E9] rounded-lg px-[20px] py-[12px] flex items-center gap-[8px] h-[48px] cursor-pointer">
-            <Image
-                src='/export.png'
-                alt="export icon"
-                width={20}
-                height={20}
-            /> 
-    
-            <span className="text-[#FEFBF6] text-[20px] font-bold"> Export</span>
- </div>
+      <header className=" px-6 py-4 flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-[#161A21]">Orders</h1>
+          <p className="text-sm text-gray-500">Business performance overview</p>
         </div>
 
-         
+        {/* Header Actions */}
+        <HeaderActions />
+      </header>
+
+      {/* export btn */}
+      <div className="flex my-5">
+        <div className="ml-auto bg-[#3C87E9] rounded-lg px-5 py-3 flex items-center gap-2 h-12 cursor-pointer">
+          <Image
+            src='/export.png'
+            alt="export icon"
+            width={20}
+            height={20}
+          />
+
+          <span className="text-[#FEFBF6] text-[20px] font-bold"> Export</span>
+        </div>
+      </div>
+
+
       {/* STATS */}
       <div className="flex justify-between mb-6">
 
-  {stats.map((s, i) => {
+        {stats.map((s, i) => {
 
-    const badgeColor =
-      s.color === "green"
-        ? "bg-green-600"
-        : s.color === "orange"
-        ? "bg-orange-500"
-        : "bg-red-600";
+          const badgeColor =
+            s.color === "green"
+              ? "bg-green-600"
+              : s.color === "orange"
+                ? "bg-orange-500"
+                : "bg-red-600";
 
-    return (
+          return (
 
-      <div
-        key={i}
-        className="border border-[#D3DCE3] rounded-lg px-4 py-6 flex flex-col gap-4 w-[174px] h-[160px]"
-      >
+            <div
+              key={i}
+              className="border border-[#D3DCE3] rounded-lg px-4 py-6 flex flex-col gap-4 w-43.5 h-40"
+            >
 
-        {/* TOP */}
-        <div className="flex items-center justify-between">
+              {/* TOP */}
+              <div className="flex items-center justify-between">
 
-          <div className="w-6 h-6">
-            📦
-          </div>
+                <div className="w-6 h-6">
+                  📦
+                </div>
 
-          <div
-            className={`flex items-center gap-1 px-2 py-1 rounded-full text-white text-xs ${badgeColor}`}
-          >
-            ↗ {s.change}
-          </div>
+                <div
+                  className={`flex items-center gap-1 px-2 py-1 rounded-full text-white text-xs ${badgeColor}`}
+                >
+                  ↗ {s.change}
+                </div>
 
-        </div>
+              </div>
 
-        {/* TITLE */}
-        <p className="text-[#697586] text-sm">
-          {s.title}
-        </p>
+              {/* TITLE */}
+              <p className="text-[#697586] text-sm">
+                {s.title}
+              </p>
 
-        {/* VALUE */}
-        <h2 className="text-2xl font-bold text-[#161A21]">
-          {s.value}
-        </h2>
+              {/* VALUE */}
+              <h2 className="text-2xl font-bold text-[#161A21]">
+                {s.value}
+              </h2>
 
+            </div>
+
+          );
+        })}
       </div>
 
-    );
-  })}
-      </div>
 
-      
 
 
       {/* 2 btns */}
-       <div className="flex justify-end gap-2 p-4 ">
-          <button className="border border-[#D3DCE3] px-3 py-1 rounded-lg flex items-center gap-2 text-sm">
-            <Filter size={14}/> Filter
-          </button>
+      <div className="flex justify-end gap-2 p-4 text-gray-600 ">
+        <button className="border border-[#D3DCE3] px-3 py-1 rounded-lg flex items-center gap-2 text-sm">
+          <Filter size={14} /> Filter
+        </button>
 
-          <button className="border border-[#D3DCE3] px-3 py-1 rounded-lg flex items-center gap-2 text-sm">
-            <ArrowUpDown size={14}/> Sort By
-          </button>
-        </div>
+        <button className="border border-[#D3DCE3] px-3 py-1 rounded-lg flex items-center gap-2 text-sm">
+          <ArrowUpDown size={14} /> Sort By
+        </button>
+      </div>
 
       {/* TABLE  -----------------------ok asae*/}
       <div className="bg-white border border-[#D3DCE3] rounded-2xl ">
 
-        <table className="w-full text-sm rounded-2xl">
+        <table className="w-full text-sm rounded-2xl text-[#161A21]">
 
-          <thead className="  ">
+          <thead className=" ">
             <tr className="text-left rounded-2xl">
               <th className="p-4">Order ID</th>
               <th>Customer</th>
@@ -227,19 +195,19 @@ export default function OrdersPage() {
 
                 <td className="flex justify-center gap-3 py-4">
 
-  <Link href={`/orders/${o.id}`}>
-    <Image
-      src="/view.png"
-      alt="view icon"
-      width={20}
-      height={20}
-      className="cursor-pointer"
-    />
-  </Link>
+                  <Link href={`/orders/${o.id}`}>
+                    <Image
+                      src="/view.png"
+                      alt="view icon"
+                      width={20}
+                      height={20}
+                      className="cursor-pointer"
+                    />
+                  </Link>
 
-  <Trash2 size={16} className="text-red-500 cursor-pointer" />
+                  <Trash2 size={16} className="text-red-500 cursor-pointer" />
 
-</td>
+                </td>
 
               </tr>
 
@@ -268,9 +236,8 @@ export default function OrdersPage() {
             <button
               key={p}
               onClick={() => setCurrentPage(p)}
-              className={`px-3 py-1 rounded ${
-                currentPage === p ? "bg-blue-600 text-white" : "border"
-              }`}
+              className={`px-3 py-1 rounded ${currentPage === p ? "bg-blue-600 text-white" : "border"
+                }`}
             >
               {p}
             </button>

@@ -8,24 +8,28 @@ export default function SuperAdminAddProduct({ setOpenModal }: Props) {
   return (
     <div className="fixed inset-0 bg-black/40 flex justify-center items-start z-50 overflow-y-auto py-10">
 
-      <div className="bg-white w-[900px] rounded-xl p-8 shadow-xl">
+      <div className="bg-white w-225 rounded-xl p-8 shadow-xl">
 
         {/* Header */}
         <div className="flex justify-between items-center mb-8">
           <h2 className="text-2xl font-bold text-gray-900">Add Product</h2>
 
-          <div >
+          <div className="flex overflow-hidden  gap-5 ">
 
-            <button className="text-gray-400 border border-[#D3DCE3] px-12 py-2 rounded-lg text-sm font-semibold">
-            Preview
-          </button>
+            <button
+              className="h-11 w-36 text-sm font-medium text-gray-500 bg-gray-200 rounded-xl "
+            >
+              Preview
+            </button>
 
-          <button className="bg-blue-600 text-white px-12 py-2 rounded-lg text-sm font-semibold">
-            Add Attributes
-          </button>
+            <button
+              className="h-11 w-36 bg-[#3B82F6] text-white text-sm font-medium rounded-xl"
+            >
+              Add Attributes
+            </button>
 
           </div>
-          
+
         </div>
 
         {/* FORM */}
@@ -34,16 +38,16 @@ export default function SuperAdminAddProduct({ setOpenModal }: Props) {
           {/* Row 1 */}
           <div className="grid grid-cols-2 gap-6">
             <div>
-              <label className="text-sm text-gray-600 mb-1 block">Product Name</label>
+              <label className="text-[13px] font-medium text-[#606060] mb-1 block">Product Name</label>
               <input
-                className="w-full border border-[#d3dce3] border border-[#d3dce3]-[#D3DCE3] rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-[#d3dce3] border-[#d3dce3]-[#D3DCE3] rounded-lg px-3 py-2 text-sm placeholder:text-[#A6A6A6]"
                 placeholder="Enter product name"
               />
             </div>
 
             <div>
-              <label className="text-sm text-gray-600 mb-1 block">Category</label>
-              <select className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm">
+              <label className="text-[13px] font-medium text-[#606060] mb-1 block">Category</label>
+              <select className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm text-[#A6A6A6]">
                 <option>Mobile</option>
                 <option>Electronics</option>
                 <option>Fashion</option>
@@ -54,17 +58,17 @@ export default function SuperAdminAddProduct({ setOpenModal }: Props) {
           {/* Row 2 */}
           <div className="grid grid-cols-2 gap-6">
             <div>
-              <label className="text-sm text-gray-600 mb-1 block">Product Description</label>
+              <label className="text-[13px] font-medium text-[#606060] mb-1 block">Product Description</label>
               <input
-                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm placeholder:text-[#A6A6A6]"
                 placeholder="Enter product description"
               />
             </div>
 
             <div>
-              <label className="text-sm text-gray-600 mb-1 block">Discount</label>
+              <label className="text-[13px] font-medium text-[#606060] mb-1 block">Discount</label>
               <input
-                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm placeholder:text-[#A6A6A6]"
                 placeholder="Enter discount (%)"
               />
             </div>
@@ -73,17 +77,17 @@ export default function SuperAdminAddProduct({ setOpenModal }: Props) {
           {/* Row 3 */}
           <div className="grid grid-cols-2 gap-6">
             <div>
-              <label className="text-sm text-gray-600 mb-1 block">Price</label>
+              <label className="text-[13px] font-medium text-[#606060] mb-1 block">Price</label>
               <input
-                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm placeholder:text-[#A6A6A6]"
                 placeholder="Enter price of the product"
               />
             </div>
 
             <div>
-              <label className="text-sm text-gray-600 mb-1 block">Quantity</label>
+              <label className="text-[13px] font-medium text-[#606060] mb-1 block">Quantity</label>
               <input
-                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm placeholder:text-[#A6A6A6]"
                 placeholder="Enter number of pieces"
               />
             </div>
@@ -92,18 +96,19 @@ export default function SuperAdminAddProduct({ setOpenModal }: Props) {
           {/* Row 4 */}
           <div className="grid grid-cols-2 gap-6">
             <div>
-              <label className="text-sm text-gray-600 mb-1 block">Stock Status</label>
+              <label className="text-[13px] font-medium text-[#606060] mb-1 block">Stock Status</label>
               <input
-                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm placeholder:text-[#A6A6A6]"
                 placeholder="In Stock / Low / Out of Stock"
               />
             </div>
 
             <div>
-              <label className="text-sm text-gray-600 mb-1 block">Date Created</label>
+              <label className="text-[13px] font-medium text-[#606060] mb-1 block">Date Created</label>
               <input
                 type="date"
-                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm placeholder:text-[#A6A6A6]"
+                placeholder="Select the Date"
               />
             </div>
           </div>
@@ -111,42 +116,98 @@ export default function SuperAdminAddProduct({ setOpenModal }: Props) {
           {/* Row 5 */}
           <div className="grid grid-cols-2 gap-6">
             <div>
-              <label className="text-sm text-gray-600 mb-1 block">Sku</label>
+              <label className="text-[13px] font-medium text-[#606060] mb-1 block">Sku</label>
               <input
-                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm placeholder:text-[#A6A6A6]"
                 placeholder="Enter sku of the product"
               />
             </div>
 
             <div>
-              <label className="text-sm text-gray-600 mb-1 block">Visibility Status</label>
+              <label className="text-[13px] font-medium text-[#606060] mb-1 block">Visibility Status</label>
               <input
-                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+                className="w-full border border-[#d3dce3] rounded-lg px-3 py-2 text-sm placeholder:text-[#A6A6A6]"
                 placeholder="Draft / Pending / Published"
               />
             </div>
+          </div>
+
+          {/* Row 5 */}
+
+          <div className="grid grid-cols-2 gap-6">
+
+            {/* Colors */}
+
+            <div>
+
+              <label className="text-[13px] font-medium text-[#161A21] mb-2 block">
+                Color Choices
+              </label>
+
+              <div className="flex gap-2">
+
+                <input
+                  placeholder="Enter Colors"
+                  className=" h-11 flex-1 rounded-lg border border-[#D3DCE3] px-3 text-sm placeholder:text-[#A6A6A6] "
+                />
+
+                <button
+                  className="  h-11 px-6 rounded-lg border border-[#D3DCE3] bg-[#F8F8F8]text-sm text-[#A6A6A6] "
+                >
+                  Red
+                </button>
+
+              </div>
+
+            </div>
+
+            {/* Size */}
+
+            <div>
+
+              <label className="text-[13px] font-medium text-[#161A21] mb-2 block">
+                Size Options
+              </label>
+
+              <div className="flex gap-2">
+
+                {["S", "M", "L", "XL", "XXL"].map((size) => (
+
+                  <button
+                    key={size}
+                    className=" w-11 h-11 rounded-lg border border-[#D3DCE3] bg-[#F8F8F8] text-sm text-[#A6A6A6] hover:border-blue-500"
+                  >
+                    {size}
+                  </button>
+
+                ))}
+
+              </div>
+
+            </div>
+
           </div>
 
         </div>
 
         {/* ADD IMAGES */}
         <div className="mt-8">
-          <h3 className="text-lg font-semibold mb-4">Add Images</h3>
+          <h3 className="text-lg font-semibold mb-4 text-[#161A21] ">Add Images</h3>
 
           <div className=" border border-[#d3dce3] rounded-lg h-40 flex items-center justify-center bg-gray-50">
             <span className="text-gray-400 text-sm">Upload main image</span>
           </div>
 
           {/* Dimensions */}
-           <p className="mt-2">Dimensions (optional): </p>
+          <p className="mt-2 text-[#161A21]">Dimensions (optional): </p>
           <div className="grid grid-cols-2 gap-6 mt-4">
-           
+
             <input
-              className="border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+              className="border border-[#d3dce3] rounded-lg px-3 py-2 text-sm placeholder:text-[#A6A6A6]"
               placeholder="Height (px)"
             />
             <input
-              className="border border-[#d3dce3] rounded-lg px-3 py-2 text-sm"
+              className="border border-[#d3dce3] rounded-lg px-3 py-2 text-sm placeholder:text-[#A6A6A6]"
               placeholder="Width (px)"
             />
           </div>
@@ -158,18 +219,18 @@ export default function SuperAdminAddProduct({ setOpenModal }: Props) {
                 <div className=" border border-[#d3dce3]  rounded-lg h-28 flex items-center justify-center bg-gray-50">
                   <span className="text-gray-300 text-xs">Image</span>
                 </div>
+                <span className="text-[#161A21]">Dimensions (optional): </span>
+                <div className="flex gap-2">
+                  <input
+                    className="border border-[#d3dce3] w-25 rounded px-2 py-1 text-xs placeholder:text-[#A6A6A6]"
+                    placeholder="Height (px)"
+                  />
 
-               <div className="flex gap-2">
-                 <input
-                  className="border border-[#d3dce3] w-[100px] rounded px-2 py-1 text-xs "
-                  placeholder="Height (px)"
-                />
-
-                <input
-                  className="border border-[#d3dce3] w-[100px] rounded px-2 py-1 text-xs "
-                  placeholder="Width (px)"
-                />
-               </div>
+                  <input
+                    className="border border-[#d3dce3] w-25 rounded px-2 py-1 text-xs placeholder:text-[#A6A6A6]"
+                    placeholder="Width (px)"
+                  />
+                </div>
 
               </div>
             ))}
@@ -177,7 +238,7 @@ export default function SuperAdminAddProduct({ setOpenModal }: Props) {
         </div>
 
         {/* Footer */}
-        <div className="flex justify-end gap-4 mt-10">
+        <div className="flex justify-center gap-4 mt-10">
 
           <button className="bg-blue-600 text-white px-6 py-2 rounded-lg text-sm font-semibold">
             Add Now
@@ -185,10 +246,10 @@ export default function SuperAdminAddProduct({ setOpenModal }: Props) {
 
           <button
             onClick={() => setOpenModal(false)}
-            className="border border-[#d3dce3] px-6 py-2 rounded-lg text-sm"
+            className="border border-[#757575] px-6 py-2 rounded-lg text-sm text-[#161A21] "
           >
             Save Now
-          </button> 
+          </button>
 
         </div>
 

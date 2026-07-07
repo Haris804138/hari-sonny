@@ -9,24 +9,24 @@ import React from 'react';
 const page = () => {
     return (
         <div>
-           <Header/>
+            <Header />
 
             <StoreHeader
-        storeName="Store Name"
-        totalProducts={456}
-        activeProducts={230}
-        merchantId="RT543GHZX"
-        reviews={236}
-        since="7/24/2024"
-        location="Queens, NYC"
-        status="Active"
-        plan="Standard"
-      />
-            
-            <AllCount/>
-            <Chart/>
-            <OverView/>
-            <Wallet/>
+                storeName="Store Name"
+                totalProducts={456}
+                activeProducts={230}
+                merchantId="RT543GHZX"
+                reviews={236}
+                since="7/24/2024"
+                location="Queens, NYC"
+                status="Active"
+                plan="Standard"
+            />
+
+            <AllCount />
+            <Chart />
+            <OverView />
+            <Wallet />
         </div>
     );
 };

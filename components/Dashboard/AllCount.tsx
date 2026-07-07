@@ -11,103 +11,111 @@ import {
 
 type CardType = {
   title: string;
-  value: number;
+  value: string;
   percent: string;
   icon: React.ReactNode;
   isPositive: boolean;
+  button?: boolean;
 };
 
 const cards: CardType[] = [
   {
     title: "Total Revenue",
-    value: 1200,
+    value: "$1,200",
     percent: "+12.4%",
-    icon: <Package size={22} />,
+    icon: <Package size={20} strokeWidth={2} />,
     isPositive: true,
   },
   {
     title: "Revenue (Today)",
-    value: 45,
+    value: "$45",
     percent: "+12.4%",
-    icon: <ShoppingCart size={22} />,
+    icon: <ShoppingCart size={20} strokeWidth={2} />,
     isPositive: true,
   },
   {
     title: "Revenue 7 Days",
-    value: 127,
+    value: "$127",
     percent: "+12.4%",
-    icon: <Users size={22} />,
+    icon: <Users size={20} strokeWidth={2} />,
     isPositive: true,
   },
   {
-    title: "Revenue 30Days",
-    value: 1200,
+    title: "Revenue 30 Days",
+    value: "$236",
     percent: "+12.4%",
-    icon: <Briefcase size={22} />,
+    icon: <Briefcase size={20} strokeWidth={2} />,
     isPositive: true,
+    button: true,
   },
   {
     title: "Total Orders",
-    value: 1200,
+    value: "456",
     percent: "-1.4%",
-    icon: <TrendingDown size={22} />,
+    icon: <TrendingDown size={20} strokeWidth={2} />,
     isPositive: false,
   },
   {
-    title: "Orders waiting Fullfillment",
-    value: 1200,
+    title: "Orders waiting\nFulfillment",
+    value: "2",
     percent: "+12.4%",
-    icon: <TrendingUp size={22} />,
+    icon: <TrendingUp size={20} strokeWidth={2} />,
     isPositive: true,
   },
-  
 ];
 
-const AllCount = () => {
+export default function AllCount() {
   return (
-    <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-[18px]">
+    <section className="grid grid-cols-6 gap-4 mt-5">
+
       {cards.map((card, index) => (
         <div
           key={index}
-          className="border border-[#D3DCE3] rounded-lg bg-white px-4 py-6 flex flex-col gap-4"
+          className="bg-white border border-[#E6ECF2] rounded-xl h-37.5 px-4 py-4 flex flex-col justify-between"
         >
-          {/* top row */}
+          {/* Top */}
           <div className="flex items-center justify-between">
-            <div className="text-gray-700">{card.icon}</div>
 
-            {/* badge */}
+            <div className="text-[#20252D]">
+              {card.icon}
+            </div>
+
             <div
-              className={`flex items-center gap-1 text-xs px-2 py-1 rounded-full font-medium
+              className={`flex items-center gap-1 rounded-full px-3 py-1 text-[12px] font-medium text-white
               ${
                 card.isPositive
-                  ? "bg-green-700 text-white"
-                  : "bg-red-600 text-white"
+                  ? "bg-[#41A63F]"
+                  : "bg-[#E11D48]"
               }`}
             >
               {card.isPositive ? (
-                <ArrowUpRight size={14} />
+                <ArrowUpRight size={13} />
               ) : (
-                <ArrowDownRight size={14} />
+                <ArrowDownRight size={13} />
               )}
+
               {card.percent}
             </div>
           </div>
 
-          {/* title */}
-          <p className="text-[15px] text-[#697586]">{card.title}</p>
+          {/* Title */}
+          <p className="text-[15px] leading-5 text-[#667085] whitespace-pre-line">
+            {card.title}
+          </p>
 
-          {/* value */}
-          <h2 className="text-2xl font-bold text-[#161A21]">
-            {card.value.toLocaleString()}
-          </h2>
+          {/* Value */}
+          <h3 className="text-[18px] font-bold text-[#20252D]">
+            {card.value}
+          </h3>
+
+          {/* Only Revenue 30 Days */}
+          {card.button && (
+            <button className="mt-1 h-9 rounded-lg bg-[#4285F4] text-white text-xs font-medium hover:bg-[#3578e5]">
+              Custom Range
+            </button>
+          )}
         </div>
       ))}
-    </div>
+    </section>
   );
-};
-
-export default AllCount;
-
-
-
-
+}

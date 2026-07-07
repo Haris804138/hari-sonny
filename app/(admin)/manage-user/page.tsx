@@ -12,12 +12,14 @@ import {
   ChevronLeft,
   ChevronRight,
   Bell,
+  ChevronDown,
+  AlertCircle,
 } from "lucide-react";
 import Image from "next/image";
 import Skeleton from "@/components/Skeleton/Skeleton";
-import Modal from "@/components/AddAdminModal/AddModal";
-import EditModal, { AdminUser } from "@/components/AddAdminModal/EditModal";
-import DeleteModal, { DeleteUser } from "@/components/AddAdminModal/DeleteModal";
+import Modal from "@/components/ManageUsers/AddAdminModal/AddModal";
+import EditModal, { AdminUser } from "@/components/ManageUsers/AddAdminModal/EditModal";
+import DeleteModal, { DeleteUser } from "@/components/ManageUsers/AddAdminModal/DeleteModal";
 import FilterPanel from "@/components/ManageUsers/Filters/FilterPanel";
 
 type Status = "Active" | "Suspended" | "Deactivated";
@@ -49,13 +51,14 @@ type NewAdminPayload = {
 };
 
 export default function ManageUser() {
-  const [view, setView] = useState<"grid" | "list">("list");
+  const [view, setView] = useState<"grid" | "list">("grid");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [openModal, setOpenModal] = useState(false);
   const [users, setUsers] = useState<User[]>([]);
-  const [isSelectMode, setIsSelectMode] = useState(false); 
+  const [isSelectMode, setIsSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
 
   // edit modal
@@ -66,30 +69,40 @@ export default function ManageUser() {
   const [deleteUser, setDeleteUser] = useState<DeleteUser | null>(null);
   // filter
   const [openFilter, setOpenFilter] = useState(false);
+  const [filterRoles, setFilterRoles] = useState<string[]>([]);
+  const [filterStatus, setFilterStatus] = useState<string[]>([]);
+
+  const loadAdmins = async () => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch("/api/admin");
+      if (!response.ok) {
+        throw new Error("Failed to load admin data");
+      }
+      const data = await response.json();
+      setUsers(data || []);
+    } catch (error: any) {
+      console.error("Failed to load admins", error);
+      setError(error.message || "Failed to load admins");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const loadAdmins = async () => {
-      setLoading(true);
-
-      try {
-        const response = await fetch("/api/admin");
-        const data = await response.json();
-        setUsers(data || []);
-      } catch (error) {
-        console.error("Failed to load admins", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     loadAdmins();
   }, []);
 
-  const filtered = users.filter(
-    (u) =>
+  const filtered = users.filter((u) => {
+    const matchesSearch =
       u.name.toLowerCase().includes(search.toLowerCase()) ||
-      u.email.toLowerCase().includes(search.toLowerCase())
-  );
+      u.email.toLowerCase().includes(search.toLowerCase());
+    const matchesRole = filterRoles.length === 0 || filterRoles.includes(u.role);
+    const matchesStatus = filterStatus.length === 0 || filterStatus.includes(u.status);
+    return matchesSearch && matchesRole && matchesStatus;
+  });
 
   const getStatusColor = (status: Status) => {
     if (status === "Active") return "bg-[#dfffde] text-[#0b8406]";
@@ -97,7 +110,6 @@ export default function ManageUser() {
     if (status === "Deactivated") return "bg-[#ffdede] text-[#db1f35]";
   };
 
- 
   const enableSelectMode = () => {
     setIsSelectMode(true);
     setSelectedIds([]);
@@ -172,7 +184,7 @@ export default function ManageUser() {
   };
 
   const toggleSelect = (id: number) => {
-    setSelectedIds(prev => 
+    setSelectedIds(prev =>
       prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
     );
   };
@@ -188,331 +200,357 @@ export default function ManageUser() {
   const isSelected = (id: number) => selectedIds.includes(id);
 
   return (
-    <div className="p-6 bg-[#f7f9fc] min-h-screen">
+    <div className="flex-1 bg-[#F5F7FA] min-h-screen">
       {/* HEADER */}
-      <header className="px-6 py-4 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Admin Management</h1>
+      <header className="px-8 py-4 flex items-center justify-between border-b border-gray-200 bg-white">
+        <h1 className="text-2xl font-bold text-[#161A21]">Admin Management</h1>
 
         <div className="flex items-center gap-4">
-          <button className="p-2 hover:bg-gray-100 border border-[#B8C4D4] rounded-full relative">
-            <Bell className="w-5 h-5" />
-            {/* <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span> */}
+          {/* Search bar inside header */}
+          <div className="relative">
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search"
+              className="pl-4 pr-10 h-10 border border-gray-200 rounded-lg text-sm w-[260px] focus:outline-none focus:border-[#3C87E9] focus:ring-1 focus:ring-[#3C87E9] transition-all text-[#161A21]"
+            />
+            <Search size={16} className="absolute right-3 top-3 text-gray-400" />
+          </div>
+
+          {/* Notification */}
+          <button className="relative flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 bg-white hover:bg-gray-50 transition">
+            <Bell className="w-5 h-5 text-gray-600" />
           </button>
 
-          {/* User Profile */}
-                  <div className="flex items-center gap-3 cursor-pointer border border-[#B8C4D4] p-2 rounded-lg">
-                    <div className="w-10 h-10rounded-full flex items-center justify-center font-semibold">
-                      <Image
-                         src='/pic1.png'
-                         alt="Picture of the author"
-                         width={50}
-                        height={50}
-                       />
-                    </div>
-                    <div>
-                      <div className="text-sm font-semibold">John Doe</div>
-                      <div className="text-xs text-gray-500">Admin</div>
-                    </div>
-                  </div>
+          {/* Profile */}
+          <button className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-3 py-1.5 hover:bg-gray-50 transition">
+            <Image
+              src="/pic1.png"
+              alt="Profile"
+              width={32}
+              height={32}
+              className="rounded-full object-cover"
+            />
+
+            <div className="text-left leading-tight">
+              <h3 className="text-[13px] font-semibold text-[#161A21]">
+                John Doe
+              </h3>
+              <p className="text-[11px] text-gray-400">
+                Admin
+              </p>
+            </div>
+
+            <ChevronDown className="w-4 h-4 text-gray-450" />
+          </button>
         </div>
       </header>
 
-      {/* top bar */}
-      <div className="flex justify-between items-center gap-3 m-6">
-        {isSelectMode ? (
-        
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <div 
-                className={`w-5 h-5 rounded border flex items-center justify-center cursor-pointer ${
-                  selectedIds.length === filtered.length && filtered.length > 0
-                    ? 'bg-[#3C87E9] border-[#3C87E9]' 
-                    : 'border-gray-300'
-                }`}
-                onClick={toggleSelectAll}
-              >
-                {selectedIds.length === filtered.length && filtered.length > 0 && (
-                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                    <path d="M10 3L4.5 8.5L2 6" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-                  </svg>
-                )}
+      {/* Top action bar */}
+      <div className="p-8">
+        <div className="flex justify-between items-center gap-3 mb-6">
+          {isSelectMode ? (
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <div
+                  className={`w-5 h-5 rounded border flex items-center justify-center cursor-pointer transition ${
+                    selectedIds.length === filtered.length && filtered.length > 0
+                      ? 'bg-[#3C87E9] border-[#3C87E9]'
+                      : 'border-gray-300 bg-white'
+                  }`}
+                  onClick={toggleSelectAll}
+                >
+                  {selectedIds.length === filtered.length && filtered.length > 0 && (
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                      <path d="M10 3L4.5 8.5L2 6" stroke="white" strokeWidth="2" strokeLinecap="round" />
+                    </svg>
+                  )}
+                </div>
+                <span className="text-sm font-semibold text-[#161A21]">{selectedIds.length} selected</span>
               </div>
-              <span className="text-sm font-medium">{selectedIds.length} selected</span>
+              <button
+                onClick={cancelSelectMode}
+                className="text-sm font-bold text-[#D92D20] hover:text-red-700 transition"
+              >
+                Cancel
+              </button>
             </div>
-            <button 
-              onClick={cancelSelectMode}
-              className="text-sm text-red-600 hover:text-red-600"
+          ) : (
+            <button
+              onClick={enableSelectMode}
+              className="border text-[#161A21] border-[#B8C4D4] hover:bg-gray-50 transition h-10 px-4 rounded-lg flex items-center text-sm font-semibold"
             >
-              Cancel
+              Select
+            </button>
+          )}
+
+          <div className="flex gap-3 items-center">
+            <button
+              onClick={() => setOpenFilter(true)}
+              className="border border-[#B8C4D4] hover:bg-gray-50 transition h-10 px-4 rounded-lg flex items-center gap-2 text-sm font-semibold text-[#161A21]"
+            >
+              <Filter size={16} /> Filters
+            </button>
+
+            <div className="flex gap-3  rounded-lg p-1">
+              <button
+                onClick={() => setView("grid")}
+                className={`px-3 py-1.5 rounded transition ${
+                  view === "grid" ? "bg-[#3C87E9] text-white shadow-sm" : "text-gray-500 hover:bg-gray-50"
+                }`}
+              >
+                Grid View
+              </button>
+
+              <button
+                onClick={() => setView("list")}
+                className={`px-3 py-1.5 rounded border transition ${
+                  view === "list" ? "bg-[#3C87E9] text-white shadow-sm" : "text-gray-500 hover:bg-gray-50"
+                }`}
+              >
+                List View
+              </button>
+            </div>
+
+            <button
+              onClick={() => setOpenModal(true)}
+              className="bg-[#3C87E9] text-white px-4 h-10 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-blue-600 transition"
+            >
+              <Plus size={16} /> Add Admin
+            </button>
+          </div>
+        </div>
+
+        {loading ? (
+          <Skeleton />
+        ) : error ? (
+          /* ===== ERROR STATE ===== */
+          <div className="bg-white rounded-2xl border border-gray-200 py-24 flex flex-col items-center justify-center text-center px-4 animate-in fade-in duration-200">
+            <div className="w-16 h-16 rounded-full bg-rose-50 flex items-center justify-center mb-4">
+              <AlertCircle className="w-8 h-8 text-rose-600" />
+            </div>
+            <h2 className="text-lg font-bold text-[#161A21] mb-2">We could not load admin users</h2>
+            <p className="text-gray-500 text-sm max-w-sm mb-6">
+              There was a problem communicating with the server. Please check your connection and try again.
+            </p>
+            <button
+              onClick={() => loadAdmins()}
+              className="bg-[#3C87E9] text-white px-5 py-2 rounded-lg text-sm font-semibold hover:bg-blue-600 transition"
+            >
+              Retry
+            </button>
+          </div>
+        ) : filtered.length === 0 ? (
+          /* ===== NO ADMIN FOUND UI ===== */
+          <div className="bg-white rounded-2xl border border-gray-200 py-24 flex flex-col items-center justify-center text-center px-4 animate-in fade-in duration-200">
+            <div className="w-16 h-16 rounded-full bg-gray-50 flex items-center justify-center mb-4">
+              <svg width="24" height="24" fill="none" stroke="#3C87E9" strokeWidth="2">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 20c2-4 14-4 16 0" />
+              </svg>
+            </div>
+
+            <h2 className="text-lg font-bold text-[#161A21] mb-2">No admins found</h2>
+            <p className="text-gray-500 text-sm max-w-sm mb-6">
+              There are currently no admins matching these filters in the system. Add a new admin to get started.
+            </p>
+
+            <button
+              onClick={() => setOpenModal(true)}
+              className="bg-[#3C87E9] text-white px-5 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-blue-600 transition"
+            >
+              <Plus size={16} /> Add Admin
             </button>
           </div>
         ) : (
-        
-          <button 
-            onClick={enableSelectMode}
-            className=" border border-[#B8C4D4] h-10 px-4 rounded-lg flex items-center"
-          >
-            Select
-          </button>
-        )}
-
-        <div className="relative ">
-          <Search size={18} className=" absolute left-3 top-2.5 text-gray-400" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name or email"
-            className="pl-9 pr-3 h-10 border border-[#B8C4D4] rounded-lg text-sm w-[260px]"
-          />
-        </div>
-
-        <div className="flex gap-3">
-          <button
-            onClick={() => setOpenFilter(true)}
-            className="border border-[#B8C4D4] h-10 px-4 rounded-lg flex items-center gap-2"
-          >
-            <Filter size={16} /> Filters
-          </button>
-
-          <div className="flex border border-[#B8C4D4] rounded-lg p-1">
-            <button
-              onClick={() => setView("grid")}
-              className={`px-4 py-1 rounded ${
-                view === "grid" ? "bg-[#3C87E9] text-white" : ""
-              }`}
-            >
-              <LayoutGrid size={16} />
-            </button>
-
-            <button
-              onClick={() => setView("list")}
-              className={`px-4 py-1 rounded ${
-                view === "list" ? "bg-[#3C87E9] text-white" : ""
-              }`}
-            >
-              <List size={16} />
-            </button>
-          </div>
-
-          <button
-            onClick={() => setOpenModal(true)}
-            className="bg-[#3C87E9] text-white px-4 h-10 rounded-lg flex items-center gap-2"
-          >
-            <Plus size={16} /> Add Admin
-          </button>
-        </div>
-      </div>
-
-      {loading ? ( 
-        <Skeleton />
-      ) : filtered.length === 0 ? (
-        /* ===== NO ADMIN FOUND UI ===== */
-        <div className="bg-white rounded-xl py-32 flex flex-col items-center justify-center text-center">
-          <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mb-4">
-            <svg width="24" height="24" fill="none" stroke="#3C87E9" strokeWidth="2">
-              <circle cx="12" cy="8" r="4"/>
-              <path d="M4 20c2-4 14-4 16 0"/>
-            </svg>
-          </div>
-
-          <h2 className="text-lg font-semibold mb-2">No admins found</h2>
-          <p className="text-gray-500 text-sm max-w-md mb-5">
-            There are currently no admins listed in the system. Add a new admin to get
-            started with team management.
-          </p>
-
-          <button className="bg-[#3C87E9] text-white px-4 py-2 rounded-lg flex items-center gap-2">
-            <Plus size={16} /> Add Admin
-          </button>
-        </div>
-      ) : (
-        <>
-          {/* GRID */}
-          {view === "grid" && (
-            <div className="grid grid-cols-4 gap-6">
-              {filtered.map((user) => (
-                <div 
-                  key={user.id} 
-                  className={`bg-white border rounded-2xl p-6 flex flex-col gap-6 ${
-                    isSelectMode ? 'cursor-pointer' : ''
-                  } transition-all ${
-                    isSelected(user.id) 
-                      ? 'border-[#3C87E9] border-2 shadow-lg' 
-                      : 'border-gray-300'
-                  }`}
-                  onClick={isSelectMode ? () => toggleSelect(user.id) : undefined}
-                >
-                  {isSelectMode && (
-                    <div className="flex justify-end">
-                      <div className={`w-5 h-5 rounded border flex items-center justify-center ${
-                        isSelected(user.id) 
-                          ? 'bg-[#3C87E9] border-[#3C87E9]' 
-                          : 'border-gray-300'
-                      }`}>
-                        {isSelected(user.id) && (
-                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                            <path d="M10 3L4.5 8.5L2 6" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-                          </svg>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="flex gap-3 items-center">
-                    <Image
-                      src={user.avatar}
-                      alt={user.name}
-                      width={40}
-                      height={40}
-                      className="rounded-full object-cover"
-                    />
+          <>
+            {/* GRID VIEW */}
+            {view === "grid" && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                {filtered.map((user) => (
+                  <div
+                    key={user.id}
+                    className={`bg-white border rounded-2xl p-5 flex flex-col justify-between transition-all duration-200 select-none ${
+                      isSelectMode ? 'cursor-pointer hover:border-[#3C87E9]' : ''
+                    } ${
+                      isSelected(user.id)
+                        ? 'border-[#3C87E9] border-2 shadow-md ring-1 ring-[#3C87E9]'
+                        : 'border-gray-200 hover:shadow-sm'
+                    }`}
+                    onClick={isSelectMode ? () => toggleSelect(user.id) : undefined}
+                  >
                     <div>
-                      <p className="font-semibold text-[14px]">{user.name}</p>
-                      <p className="text-[12px] text-gray-500">{user.email}</p>
-                    </div>
-                  </div>
-
-                  <div className="border-b border-b-gray-300 pb-6 flex justify-between items-center">
-                    <span className="font-semibold">{user.role}</span>
-                    <span className={`px-3 py-1 rounded-full text-sm font-semibold ${getStatusColor(user.status)}`}>
-                      {user.status}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-end gap-3">
-                    <button 
-                      className="bg-[#fafbfd] p-2 rounded-lg"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedUser(user);
-                        setOpenEdit(true);
-                      }}
-                    >
-                      <Pencil size={16} className="cursor-pointer" />
-                    </button>
-
-                    <button 
-                      className="bg-[#fafbfd] p-2 rounded-lg"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setDeleteUser({
-                          id: user.id,
-                          name: user.name,
-                          email: user.email,
-                          avatar: user.avatar,
-                        });
-                        setOpenDelete(true);
-                      }}
-                    >
-                      <Trash2 size={18} className="text-red-500 cursor-pointer" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* LIST */}
-          {view === "list" && (
-            <div className="bg-white rounded-xl border border-[#B8C4D4] overflow-hidden">
-              <table className="w-full text-sm">
-                <thead className="bg-gray-50">
-                  <tr className="text-left">
-                 
-                    {isSelectMode && <th className="p-4 w-10"></th>}
-                    <th className={isSelectMode ? "" : "p-4"}>Name</th>
-                    <th>Role</th>
-                    <th>Email</th>
-                    <th>Status</th>
-                    <th className="text-center">Actions</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {filtered.map((u) => (
-                    <tr 
-                      key={u.id} 
-                      className={` ${
-                        isSelectMode ? 'cursor-pointer hover:bg-gray-50' : ''
-                      } ${
-                        isSelected(u.id) ? 'bg-blue-50' : ''
-                      }`}
-                      onClick={isSelectMode ? () => toggleSelect(u.id) : undefined}
-                    >
-                     
                       {isSelectMode && (
-                        <td className="p-4">
-                          <div className={`w-5 h-5 rounded border border-[#B8C4D4] flex items-center justify-center ${
-                            isSelected(u.id) 
-                              ? 'bg-[#3C87E9] border-[#3C87E9]' 
-                              : 'border-gray-300'
+                        <div className="flex justify-end mb-2">
+                          <div className={`w-5 h-5 rounded border flex items-center justify-center transition-all ${
+                            isSelected(user.id)
+                              ? 'bg-[#3C87E9] border-[#3C87E9]'
+                              : 'border-gray-300 bg-white'
                           }`}>
-                            {isSelected(u.id) && (
+                            {isSelected(user.id) && (
                               <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                                <path d="M10 3L4.5 8.5L2 6" stroke="white" strokeWidth="2" strokeLinecap="round"/>
+                                <path d="M10 3L4.5 8.5L2 6" stroke="white" strokeWidth="2" strokeLinecap="round" />
                               </svg>
                             )}
                           </div>
-                        </td>
-                      )}
-                      <td className={`flex items-center gap-3 py-4 ${!isSelectMode && 'pl-4'}`}>
-                        <Image
-                          src={u.avatar}
-                          alt={u.name}
-                          width={32}
-                          height={32}
-                          className="rounded-full object-cover"
-                        />
-                        {u.name}
-                      </td>
-                      <td>{u.role}</td>
-                      <td>{u.email}</td>
-                      <td>
-                        <span className={`px-3 py-1 rounded-full text-xs font-semibold ${getStatusColor(u.status)}`}>
-                          {u.status}
-                        </span>
-                      </td>
-                      <td className="text-center">
-                        <div className="flex justify-center gap-3">
-                          <Pencil
-                            size={16}
-                            className="cursor-pointer"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedUser(u);
-                              setOpenEdit(true);
-                            }}
-                          />
-
-                          <Trash2
-                            size={16}
-                            className="text-red-500 cursor-pointer"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setDeleteUser({
-                                id: u.id,
-                                name: u.name,
-                                email: u.email,
-                                avatar: u.avatar,
-                              });
-                              setOpenDelete(true);
-                            }}
-                          />
                         </div>
-                      </td>
+                      )}
+
+                      <div className="flex gap-3 items-center">
+                        <Image
+                          src={user.avatar}
+                          alt={user.name}
+                          width={40}
+                          height={40}
+                          className="rounded-full object-cover shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <p className="font-bold text-[14px] text-[#161A21] truncate">{user.name}</p>
+                          <p className="text-[12px] text-gray-500 truncate">{user.email}</p>
+                        </div>
+                      </div>
+
+                      <div className="flex justify-between items-center mt-6">
+                        <span className="font-semibold text-sm text-gray-700">{user.role}</span>
+                        <span className={`px-3 py-0.5 rounded-full text-xs font-semibold ${getStatusColor(user.status)}`}>
+                          {user.status}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="border-t border-gray-150 mt-5 pt-4 flex justify-end gap-2">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedUser(user);
+                          setOpenEdit(true);
+                        }}
+                        className="bg-[#fafbfd] hover:bg-gray-100 text-gray-600 p-2 rounded-lg border border-gray-205 transition"
+                      >
+                        <Pencil size={15} className="cursor-pointer" />
+                      </button>
+
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeleteUser({
+                            id: user.id,
+                            name: user.name,
+                            email: user.email,
+                            avatar: user.avatar,
+                          });
+                          setOpenDelete(true);
+                        }}
+                        className="bg-[#fafbfd] hover:bg-red-50 text-red-500 p-2 rounded-lg border border-gray-205 transition"
+                      >
+                        <Trash2 size={15} className="cursor-pointer" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* LIST VIEW */}
+            {view === "list" && (
+              <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+                <table className="w-full text-sm">
+                  <thead className="bg-gray-50 border-b border-gray-200">
+                    <tr className="text-left text-[#697586] font-semibold text-[13px]">
+                      {isSelectMode && <th className="p-4 w-12 text-center"></th>}
+                      <th className={`py-3.5 ${isSelectMode ? "" : "pl-6"}`}>Name</th>
+                      <th className="py-3.5">Role</th>
+                      <th className="py-3.5">Email</th>
+                      <th className="py-3.5">Status</th>
+                      <th className="py-3.5 text-center pr-6">Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>
-      )}
+                  </thead>
+
+                  <tbody className="divide-y divide-gray-100">
+                    {filtered.map((u) => (
+                      <tr
+                        key={u.id}
+                        className={`transition-colors text-[#161A21] ${
+                          isSelectMode ? 'cursor-pointer hover:bg-gray-50' : ''
+                        } ${isSelected(u.id) ? 'bg-[#EAF3FF]' : ''}`}
+                        onClick={isSelectMode ? () => toggleSelect(u.id) : undefined}
+                      >
+                        {isSelectMode && (
+                          <td className="p-4 text-center">
+                            <div className={`w-5 h-5 mx-auto rounded border flex items-center justify-center transition-all ${
+                              isSelected(u.id)
+                                ? 'bg-[#3C87E9] border-[#3C87E9]'
+                                : 'border-gray-300 bg-white'
+                            }`}>
+                              {isSelected(u.id) && (
+                                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                                  <path d="M10 3L4.5 8.5L2 6" stroke="white" strokeWidth="2" strokeLinecap="round" />
+                                </svg>
+                              )}
+                            </div>
+                          </td>
+                        )}
+                        <td className={`flex items-center gap-3 py-3.5 ${!isSelectMode && 'pl-6'}`}>
+                          <Image
+                            src={u.avatar}
+                            alt={u.name}
+                            width={32}
+                            height={32}
+                            className="rounded-full object-cover shrink-0"
+                          />
+                          <span className="font-semibold text-sm">{u.name}</span>
+                        </td>
+                        <td className="py-3.5 text-sm text-gray-700">{u.role}</td>
+                        <td className="py-3.5 text-sm text-gray-500">{u.email}</td>
+                        <td className="py-3.5">
+                          <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${getStatusColor(u.status)}`}>
+                            {u.status}
+                          </span>
+                        </td>
+                        <td className="py-3.5 text-center pr-6">
+                          <div className="flex justify-center gap-3">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedUser(u);
+                                setOpenEdit(true);
+                              }}
+                              className="text-gray-500 hover:text-gray-900 transition p-1 hover:bg-gray-100 rounded"
+                            >
+                              <Pencil size={15} />
+                            </button>
+
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDeleteUser({
+                                  id: u.id,
+                                  name: u.name,
+                                  email: u.email,
+                                  avatar: u.avatar,
+                                });
+                                setOpenDelete(true);
+                              }}
+                              className="text-red-500 hover:text-red-700 transition p-1 hover:bg-red-50 rounded"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        )}
+      </div>
 
       {/* PAGINATION */}
       {filtered.length > 0 && (
-        <div className="flex justify-center gap-2 mt-8">
-          <button className="w-9 h-9 border border-[#B8C4D4] rounded-lg flex items-center justify-center">
+        <div className="flex justify-center gap-2 mt-4 pb-12">
+          <button className="w-9 h-9 border border-[#B8C4D4] hover:bg-gray-50 text-gray-600 rounded-lg flex items-center justify-center transition">
             <ChevronLeft size={16} />
           </button>
 
@@ -520,15 +558,17 @@ export default function ManageUser() {
             <button
               key={n}
               onClick={() => setPage(n)}
-              className={`w-9 h-9 rounded-lg ${
-                page === n ? "bg-[#3C87E9] text-white" : "border border-[#B8C4D4]"
+              className={`w-9 h-9 rounded-lg text-sm transition-colors ${
+                page === n
+                  ? "bg-[#3C87E9] text-white border border-[#3C87E9] font-bold"
+                  : "border border-[#B8C4D4] text-gray-700 hover:bg-gray-50 font-medium"
               }`}
             >
               {n}
             </button>
           ))}
 
-          <button className="w-9 h-9 border border-[#B8C4D4] rounded-lg flex items-center justify-center">
+          <button className="w-9 h-9 border border-[#B8C4D4] hover:bg-gray-50 text-gray-600 rounded-lg flex items-center justify-center transition">
             <ChevronRight size={16} />
           </button>
         </div>
@@ -551,9 +591,15 @@ export default function ManageUser() {
         onDelete={handleDeleteAdmin}
       />
 
-      <FilterPanel 
+      <FilterPanel
         open={openFilter}
         onClose={() => setOpenFilter(false)}
+        selectedRoles={filterRoles}
+        selectedStatus={filterStatus}
+        onApplyFilters={(roles, status) => {
+          setFilterRoles(roles);
+          setFilterStatus(status);
+        }}
       />
     </div>
   );
