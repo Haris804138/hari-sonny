@@ -1,9 +1,6 @@
 import type { Metadata } from "next"
 import { Inter } from "next/font/google"
 import "./globals.css"
-import Sidebar from "@/components/Sidebar"
-import { RoleProvider } from "@/components/context/RoleContext"
-
 
 const inter = Inter({ subsets: ["latin"] })
 
@@ -20,26 +17,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={inter.className}>
-
-        {/* Role Context Provider */}
-        <RoleProvider>
-
-          <div className="flex h-screen bg-gray-50">
-
-            {/* Sidebar */}
-            <div className="p-6">
-              <Sidebar />
-            </div>
-
-            {/* Main Content */}
-            <main className="flex-1 overflow-y-auto px-3 py-6">
-              {children}
-            </main>
-
-          </div>
-
-        </RoleProvider>
-
+        {children}
       </body>
     </html>
   )
