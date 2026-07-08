@@ -10,6 +10,7 @@ import {
   PieChart,
   Pie,
   Cell,
+  CartesianGrid,
 } from "recharts";
 import { ChevronDown } from "lucide-react";
 
@@ -36,7 +37,7 @@ const Chart = () => {
     <div className=" flex gap-2">
 
       {/* ================= LEFT: REVENUE CHART ================= */}
-      <div className="bg-white border border-[#D3DCE3] rounded-lg p-6  w-6/12">
+      <div className="bg-white border border-[#E6ECF2] rounded-xl p-6 h-77.5 w-[58%]">
         {/* top header */}
         <div className="flex items-start justify-between ">
           <div>
@@ -59,26 +60,53 @@ const Chart = () => {
         {/* chart */}
         <div className="h-[200px]">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={revenueData}>
-              <XAxis dataKey="year" tick={{ fontSize: 11 }} />
-              <YAxis tick={{ fontSize: 11 }} />
+            <AreaChart
+              data={revenueData}
+              margin={{ top: 10, right: 0, left: -15, bottom: 0 }}
+            >
+              <defs>
+                <linearGradient id="blueGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#4F7CF3" stopOpacity={0.35} />
+                  <stop offset="100%" stopColor="#4F7CF3" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+
+              <CartesianGrid
+                vertical={false}
+                stroke="#EEF2F7"
+                strokeDasharray="3 3"
+              />
+
+              <XAxis
+                dataKey="year"
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: "#98A2B3", fontSize: 11 }}
+              />
+
+              <YAxis
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: "#98A2B3", fontSize: 11 }}
+              />
+
               <Tooltip />
 
               <Area
                 type="monotone"
                 dataKey="oneTime"
                 stroke="#4F7CF3"
-                fill="#4F7CF3"
-                fillOpacity={0.15}
+                strokeWidth={2}
+                fill="url(#blueGradient)"
               />
 
               <Area
                 type="monotone"
                 dataKey="recurring"
                 stroke="#FDBA4D"
-                fill="#FDBA4D"
-                fillOpacity={0.2}
-                strokeDasharray="5 5"
+                strokeWidth={2}
+                fill="none"
+                strokeDasharray="3 3"
               />
             </AreaChart>
           </ResponsiveContainer>
@@ -88,86 +116,95 @@ const Chart = () => {
 
 
       {/* ================= RIGHT: PIE ================= */}
-      <div className="bg-white border border-[#D3DCE3] rounded-lg p-6 w-[530px]">
-        {/* header */}
-        <div className="flex items-start justify-between mb-4">
+      <div className="bg-white border border-[#D3DCE3] rounded-lg w-146.25 h-78.75 px-4 py-6">
+
+        {/* Header */}
+        <div className="flex items-start justify-between mb-6">
           <div>
-            <h3 className="text-[18px] font-semibold text-[#161A21]">
+            <h3 className="text-[18px] font-semibold text-[#20252D]">
               Top Categories
             </h3>
-            <p className="text-sm text-[#697586]">
+
+            <p className="text-[14px] text-[#697586] mt-1">
               Performance by category
             </p>
           </div>
 
-          <button className="text-xs bg-[#D8E6F4] px-3 py-2 rounded-md">
+          <button className="h-8 px-4 rounded-lg bg-[#E8F1FC] text-[#20252D] text-xs font-medium">
             All categories
           </button>
         </div>
 
-        {/* content */}
-        <div className="flex flex-col lg:flex-row items-center lg:items-start gap-6 justify-center">
-  
-  {/* ================= DONUT ================= */}
-  <div className="relative w-[200px] h-[200px] shrink-0">
-    <ResponsiveContainer width="100%" height="100%">
-      <PieChart>
-        <Pie
-          data={categoryData}
-          dataKey="value"
-          innerRadius={65}
-          outerRadius={95}
-        >
-          {categoryData.map((item, index) => (
-            <Cell key={index} fill={item.color} />
-          ))}
-        </Pie>
-      </PieChart>
-    </ResponsiveContainer>
+        {/* Body */}
+        <div className="flex items-center justify-between h-52.5">
 
-    {/* center text */}
-    <div className="absolute inset-0 flex flex-col items-center justify-center">
-      <p className="text-[#697586] text-sm">Total Sales</p>
-      <p className="text-[20px] font-bold text-[#161A21]">
-        $200,000
-      </p>
-    </div>
-  </div>
+          {/* Donut */}
+          <div className="relative w-45 h-45">
 
-  {/* ================= LEGEND ================= */}
-  <div className="flex flex-col gap-3 w-full max-w-[320px]">
-    {categoryData.map((item, index) => (
-      <div
-        key={index}
-        className="flex items-center gap-4 text-sm w-full"
-      >
-        {/* dot */}
-        <span
-          className="w-4 h-4 rounded-full shrink-0"
-          style={{ backgroundColor: item.color }}
-        />
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={categoryData}
+                  dataKey="value"
+                  innerRadius={54}
+                  outerRadius={76}
+                  startAngle={50}
+                  endAngle={410}
+                  paddingAngle={12}
+                  cornerRadius={30}
+                  stroke="transparent"
+                >
+                  {categoryData.map((item, index) => (
+                    <Cell key={index} fill={item.color} />
+                  ))}
+                </Pie>
+              </PieChart>
+            </ResponsiveContainer>
 
-        {/* label */}
-        <span className="text-[#161A21] font-semibold flex-1">
-          {item.name}
-        </span>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <p className="text-[#667085] text-[13px]">
+                Total Sales
+              </p>
 
-        {/* value */}
-        <span className="text-[#161A21] w-[90px] text-left">
-          ${item.value.toLocaleString()}
-        </span>
+              <h2 className="text-[18px] font-bold text-[#20252D]">
+                $200,000
+              </h2>
+            </div>
 
-        {/* percent */}
-        <span className="text-[#697586] w-[40px] text-right">
-          20%
-        </span>
-      </div>
-    ))}
-  </div>
-</div>
+          </div>
 
+          {/* Legend */}
+          <div className="w-61.25 flex flex-col gap-4">
 
+            {categoryData.map((item, index) => (
+              <div
+                key={index}
+                className="flex items-center"
+              >
+                <span
+                  className="w-3 h-3 rounded-full mr-4"
+                  style={{ backgroundColor: item.color }}
+                />
 
+                <span className="w-16 text-[14px] font-medium text-[#20252D]">
+                  {item.name}
+                </span>
+
+                <span className="ml-auto w-20 text-right text-[14px] text-[#20252D]">
+                  ${item.value.toLocaleString()}
+                </span>
+
+                <span className="mx-4 text-[#98A2B3]">·</span>
+
+                <span className="w-10 text-right text-[14px] text-[#20252D]">
+                  20%
+                </span>
+              </div>
+            ))}
+
+          </div>
+
+        </div>
 
       </div>
     </div>

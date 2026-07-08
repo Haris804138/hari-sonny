@@ -28,20 +28,6 @@
     }
   },
   {
-    "id": 3,
-    "name": "Aaliyah Johnson",
-    "email": "aliyah@gmail.com",
-    "role": "Viewer",
-    "status": "Suspended",
-    "avatar": "/pic3.png",
-    "permissions": {
-      "active": false,
-      "reports": false,
-      "edit": false,
-      "orders": false
-    }
-  },
-  {
     "id": 4,
     "name": "Kevin Harris",
     "email": "kevin@gmail.com",

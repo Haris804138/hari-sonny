@@ -1,3 +1,5 @@
+"use client";
+
 import { ChevronDown, Filter } from "lucide-react";
 
 type Product = {
@@ -7,78 +9,125 @@ type Product = {
 };
 
 const returnProducts: Product[] = [
-  { name: "Bed Lamp", price: "$45", returnTime: "45" },
-  { name: "Laptop Cleaner", price: "$150", returnTime: "27" },
+  {
+    name: "Bed Lamp",
+    price: "$45",
+    returnTime: "45",
+  },
+  {
+    name: "Laptop Cleaner",
+    price: "$150",
+    returnTime: "27",
+  },
 ];
 
 export default function Wallet() {
   return (
-    <div className="flex gap-4 mt-6">
+    <div className="grid grid-cols-[360px_1fr] gap-6 mt-6">
+      {/* LEFT */}
+      <div className="bg-white border border-[#D3DCE3] rounded-lg h-69 p-4">
+        {/* Header */}
+        <div>
+          <h3 className="text-[18px] font-medium text-[#20252D]">
+            High Returning Products
+          </h3>
 
-      {/* LEFT CARD */}
-      <div className="w-[400px] border border-[#D3DCE3] rounded-lg p-5 bg-white">
+          <p className="text-[14px] text-[#697586] mt-1">
+            Products with Most Returns
+          </p>
+        </div>
 
-        {/* header */}
-        <h3 className="text-[18px] text-[#161A21]">High Returning Products</h3>
-        <p className="text-[14px] text-[#697586] mb-4">
-          Products with Most Returns
-        </p>
-
-        {/* buttons */}
-        <div className="flex gap-3 mb-4">
-          <button className="flex items-center justify-center gap-1 px-4 h-9 border border-[#3C87E9] text-[#3C87E9] rounded-full text-[14px]">
-            Sort By <ChevronDown size={16} />
+        {/* Buttons */}
+        <div className="flex gap-4 mt-4 mb-5">
+          <button className="w-[146px] h-10 rounded-full border border-[#3B82F6] text-[#3B82F6] text-[15px] font-medium flex items-center justify-center gap-2">
+            Sort By
+            <ChevronDown size={16} strokeWidth={2.2} />
           </button>
 
-          <button className="flex items-center justify-center gap-1 px-4 h-9 border rounded-full text-[14px]">
-            Filter <Filter size={16} />
+          <button className="w-[146px] h-10 rounded-full border border-[#20252D] text-[#20252D] text-[15px] font-medium flex items-center justify-center gap-2">
+            Filter
+            <Filter size={15} strokeWidth={2.2} />
           </button>
         </div>
 
-        {/* table */}
-        <div className="grid grid-cols-3 text-center text-[14px]">
+        {/* Table */}
+        <table className="w-full table-fixed">
+          <thead>
+            <tr className="text-[15px] font-semibold text-[#20252D]">
+              <th className="w-[45%] text-center pb-4">Name</th>
+              <th className="w-[20%] text-center pb-4">Price</th>
+              <th className="w-[35%] text-center pb-4">
+                Time Return
+              </th>
+            </tr>
+          </thead>
 
-          <div className="font-semibold py-2">Name</div>
-          <div className="font-semibold py-2">Price</div>
-          <div className="font-semibold py-2">Time Return</div>
+          <tbody>
+            {returnProducts.map((item, index) => (
+              <tr
+                key={index}
+                className="h-[32px] text-[15px] text-[#344054]"
+              >
+                <td className="text-center leading-6">
+                  {item.name}
+                </td>
 
-          {returnProducts.map((item, i) => (
-            <div key={`return-${i}`} className="grid grid-cols-3 gap-0 text-center">
-              <div className="py-2">{item.name}</div>
-              <div className="py-2">{item.price}</div>
-              <div className="py-2">{item.returnTime}</div>
-            </div>
-          ))}
-        </div>
+                <td className="text-center">
+                  {item.price}
+                </td>
+
+                <td className="text-center">
+                  {item.returnTime}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
 
+      {/* RIGHT */}
+      <div className="bg-white border border-[#D3DCE3] rounded-lg p-4 h-58.75">
+        <h3 className="text-[18px] font-medium text-[#20252D]">
+          Wallet
+        </h3>
 
-      {/* RIGHT CARD */}
-      <div className="flex-1 border border-[#D3DCE3] rounded-lg p-5 bg-white">
-
-        <h3 className="text-[18px] text-[#161A21]">Wallet</h3>
-        <p className="text-[14px] text-[#697586] mb-4">
+        <p className="text-[14px] text-[#697586] mt-1 mb-5">
           To ensure Financial Transparency
         </p>
 
-        {/* balance rows */}
-        <div className="flex flex-col gap-3">
+        <div className="space-y-3">
+          {/* Available */}
+          <div className="h-9 rounded-md border border-[#8FD28F] bg-[#EAF9EA] flex items-center justify-between px-3">
+            <span className="text-[14px] text-[#344054]">
+              Available Balance
+            </span>
 
-          <div className="flex justify-between items-center bg-[#E9F7EC] border border-[#7FC98B] rounded-md px-4 py-2">
-            <span className="text-[14px]">Available Balance</span>
-            <span className="text-[14px]">$3567.49</span>
+            <span className="text-[13px] text-[#344054]">
+              $3567.49
+            </span>
           </div>
 
-          <div className="flex justify-between items-center bg-[#FFF7E3] border border-[#E6C55C] rounded-md px-4 py-2">
-            <span className="text-[14px]">Pending Balance</span>
-            <span className="text-[14px]">$456.17</span>
+          {/* Pending */}
+          <div className="h-9 rounded-md border border-[#F3D14C] bg-[#FFF8D7] flex items-center justify-between px-3">
+            <span className="text-[14px] text-[#344054]">
+              Pending Balance
+            </span>
+
+            <span className="text-[13px] text-[#344054]">
+              $456.17
+            </span>
           </div>
 
-          <div className="flex justify-between items-center bg-[#FDEAEA] border border-[#E48A8A] rounded-md px-4 py-2">
-            <span className="text-[14px]">Total Withdrawn</span>
-            <span className="text-[14px]">$234.90</span>
-          </div>
+          {/* Withdrawn */}
+          <div className="h-9 rounded-md border border-[#E85D75] bg-[#F7C6D0] flex items-center justify-between px-3">
+            <span className="text-[14px] text-[#344054]">
+              Total Withdrawn
+            </span>
 
+            <span className="text-[13px] text-[#344054]">
+              $234.90
+            </span>
+          </div>
         </div>
       </div>
     </div>
