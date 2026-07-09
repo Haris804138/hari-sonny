@@ -1,0 +1,34 @@
+[
+  {
+    "id": "GH57RW",
+    "customer": "Bob Johns",
+    "item": "AirPods",
+    "date": "1/5/26",
+    "status": "Processed",
+    "type": "Shipping"
+  },
+  {
+    "id": "LFR3ER",
+    "customer": "John Doe",
+    "item": "Scissors",
+    "date": "11/26/25",
+    "status": "Delivered",
+    "type": "Shipping"
+  },
+  {
+    "id": "PQIUIR",
+    "customer": "Don Jones",
+    "item": "Blanket",
+    "date": "12/16/25",
+    "status": "Shipped",
+    "type": "Pickup"
+  },
+  {
+    "id": "BEW4RM",
+    "customer": "Betty Jones",
+    "item": "Pillows",
+    "date": "12/6/25",
+    "status": "Delivered",
+    "type": "Pickup"
+  }
+]
