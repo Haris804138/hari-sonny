@@ -20,19 +20,69 @@ import {
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, usePathname } from "next/navigation";
+import { useState, useEffect } from "react";
 import logo from "../public/image 1.png";
 import { useRole } from "./context/RoleContext";
 
+const getActiveMenu = (path: string) => {
+  if (path.startsWith("/dashboard")) return "dashboard";
+  if (
+    path.startsWith("/products") ||
+    path.startsWith("/categories") ||
+    path.startsWith("/inventory")
+  ) {
+    return "products";
+  }
+  if (path.startsWith("/orders")) return "orders";
+  if (path.startsWith("/customers")) return "customers";
+  if (path.startsWith("/review")) return "review";
+  if (path.startsWith("/payment")) return "payment";
+  if (path.startsWith("/reports")) return "reports";
+  if (path.startsWith("/settings")) return "settings";
+  if (path.startsWith("/roles")) return "roles";
+  if (path.startsWith("/help")) return "help";
+  if (path.startsWith("/manage-user")) return "manage-user";
+  return "dashboard";
+};
+
+const getOpenMenu = (path: string) => {
+  if (
+    path.startsWith("/products") ||
+    path.startsWith("/categories") ||
+    path.startsWith("/inventory")
+  ) {
+    return "products";
+  }
+  if (path.startsWith("/orders")) return "orders";
+  if (path.startsWith("/roles")) return "roles";
+  return "";
+};
+
+const isAllOrdersActive = (path: string) => {
+  return path.startsWith("/orders") && !path.startsWith("/orders/returns") && !path.startsWith("/orders/tracking");
+};
 
 export default function Sidebar() {
-  const [openMenu, setOpenMenu] = useState<string>("");
-  const [collapsed, setCollapsed] = useState(false);
-  const [activeMenu, setActiveMenu] = useState<string>("dashboard");
+  const pathname = usePathname();
   const router = useRouter();
-
   const { setRole } = useRole();
+
+  const [activeMenu, setActiveMenu] = useState<string>(() => getActiveMenu(pathname || "/dashboard"));
+  const [openMenu, setOpenMenu] = useState<string>(() => getOpenMenu(pathname || ""));
+  const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    if (pathname) {
+      const nextActive = getActiveMenu(pathname);
+      setActiveMenu(nextActive);
+      
+      // Only auto-open the submenu if we transitioned to a different main menu
+      if (nextActive !== activeMenu) {
+        setOpenMenu(getOpenMenu(pathname));
+      }
+    }
+  }, [pathname, activeMenu]);
 
   const toggleMenu = (menu: string) => {
     setOpenMenu(openMenu === menu ? "" : menu);
@@ -140,15 +190,33 @@ export default function Sidebar() {
 
           {!collapsed && openMenu === "products" && (
             <div className="ml-11 mt-1 space-y-1">
-              <div className="text-sm text-gray-600 py-1.5 hover:text-blue-600 cursor-pointer">
-                Product List
-              </div>
-              <div className="text-sm text-gray-600 py-1.5 hover:text-blue-600 cursor-pointer">
-                Categories
-              </div>
-              <div className="text-sm text-gray-600 py-1.5 hover:text-blue-600 cursor-pointer">
-                Inventory
-              </div>
+              <Link href="/products">
+                <div className={`text-sm py-1.5 hover:text-blue-600 cursor-pointer transition-colors ${
+                  pathname?.startsWith("/products")
+                    ? "text-[#3C87E9] font-medium"
+                    : "text-gray-600"
+                }`}>
+                  Product List
+                </div>
+              </Link>
+              <Link href="/categories">
+                <div className={`text-sm py-1.5 hover:text-blue-600 cursor-pointer transition-colors ${
+                  pathname?.startsWith("/categories")
+                    ? "text-[#3C87E9] font-medium"
+                    : "text-gray-600"
+                }`}>
+                  Categories
+                </div>
+              </Link>
+              <Link href="/inventory">
+                <div className={`text-sm py-1.5 hover:text-blue-600 cursor-pointer transition-colors ${
+                  pathname?.startsWith("/inventory")
+                    ? "text-[#3C87E9] font-medium"
+                    : "text-gray-600"
+                }`}>
+                  Inventory
+                </div>
+              </Link>
             </div>
           )}
         </div>
@@ -191,21 +259,33 @@ export default function Sidebar() {
             <div className="ml-11 mt-1 space-y-1">
               <Link
                 href="/orders"
-                className="block text-sm text-gray-600 py-1.5 hover:text-blue-600"
+                className={`block text-sm py-1.5 hover:text-blue-600 transition-colors ${
+                  isAllOrdersActive(pathname || "")
+                    ? "text-[#3C87E9] font-medium"
+                    : "text-gray-600"
+                }`}
               >
                 All Orders
               </Link>
 
               <Link
                 href="/orders/returns"
-                className="block text-sm text-gray-600 py-1.5 hover:text-blue-600"
+                className={`block text-sm py-1.5 hover:text-blue-600 transition-colors ${
+                  pathname?.startsWith("/orders/returns")
+                    ? "text-[#3C87E9] font-medium"
+                    : "text-gray-600"
+                }`}
               >
                 Returns
               </Link>
 
               <Link
                 href="/orders/tracking"
-                className="block text-sm text-gray-600 py-1.5 hover:text-blue-600"
+                className={`block text-sm py-1.5 hover:text-blue-600 transition-colors ${
+                  pathname?.startsWith("/orders/tracking")
+                    ? "text-[#3C87E9] font-medium"
+                    : "text-gray-600"
+                }`}
               >
                 Order Tracking
               </Link>
@@ -404,13 +484,13 @@ export default function Sidebar() {
           href="/manage-user"
           onClick={() => setActiveMenu("manage-user")}
           className={`flex items-center gap-3 px-3 py-2 rounded-lg ${activeMenu === "manage-user"
-              ? "bg-blue-50 text-blue-600"
-              : "hover:bg-gray-50 text-gray-700"
+            ? "bg-blue-50 text-blue-600"
+            : "hover:bg-gray-50 text-gray-700"
             }`}
         >
           <Image src="/users.png" alt="manage user" width={18} height={18} />
           {!collapsed && (
-            <span className={`font-semibold ${activeMenu === "manageUser" ? "text-[#3C87E9]" : "text-[#161A21]"}`}>
+            <span className={`font-semibold ${activeMenu === "manage-user" ? "text-[#3C87E9]" : "text-[#161A21]"}`}>
               Manage Users
             </span>
           )}
