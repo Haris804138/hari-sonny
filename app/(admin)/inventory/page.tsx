@@ -1,137 +1,280 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import SearchBar from "@/components/Inventory/SearchBar";
-import FilterDropdown from "@/components/Inventory/FilterDropdown";
-import InventoryTable from "@/components/Inventory/InventoryTable";
-import Pagination from "@/components/Inventory/Pagination";
-import {
-    inventoryData,
-    InventoryItem,
-} from "@/components/Inventory/inventoryData";
-import HeaderActions from "@/components/Dashboard/HeaderActions";
-import InventoryStats from "@/components/Inventory/InventoryStats";
+import { useEffect, useState } from "react";
+import Image from "next/image";
+import { AlertTriangle, Boxes, Package, Search, Bell, Filter, ArrowUpDown } from "lucide-react";
+import PageHeader from "@/components/ui/PageHeader";
+import StatCard from "@/components/StatCard";
 
-const ITEMS_PER_PAGE = 10;
-
-const InventoryPage = () => {
-    const [search, setSearch] = useState("");
-    const [category, setCategory] = useState("All");
-    const [status, setStatus] = useState("All");
-    const [currentPage, setCurrentPage] = useState(1);
-
-    // Get unique categories
-    const categories = useMemo(() => {
-        return [
-            "All",
-            ...new Set(inventoryData.map((item) => item.category)),
-        ];
-    }, []);
-
-    const statuses = [
-        "All",
-        "In Stock",
-        "Low Stock",
-        "Out of Stock",
-    ];
-
-    // Filter items
-    const filteredItems = useMemo(() => {
-        return inventoryData.filter((item: InventoryItem) => {
-            const matchesSearch =
-                item.name.toLowerCase().includes(search.toLowerCase()) ||
-                item.sku.toLowerCase().includes(search.toLowerCase());
-
-            const matchesCategory =
-                category === "All" || item.category === category;
-
-            const matchesStatus =
-                status === "All" || item.status === status;
-
-            return (
-                matchesSearch &&
-                matchesCategory &&
-                matchesStatus
-            );
-        });
-    }, [search, category, status]);
-
-    // Pagination
-    const totalPages = Math.ceil(
-        filteredItems.length / ITEMS_PER_PAGE
-    );
-
-    const paginatedItems = filteredItems.slice(
-        (currentPage - 1) * ITEMS_PER_PAGE,
-        currentPage * ITEMS_PER_PAGE
-    );
-
-    return (
-        <div className="space-y-6 p-6">
-            {/* Header */}
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                <div>
-                    <h1 className="text-3xl font-bold text-[#161A21]">
-                        Inventory
-                    </h1>
-                    <p className="text-gray-500">
-                        Manage all inventory items.
-                    </p>
-                </div>
-                <HeaderActions />
-
-            </div>
-
-            <InventoryStats items={inventoryData} />
-
-            {/* Filters */}
-            <div className="flex flex-col gap-4 lg:flex-row">
-
-                <div className="flex-1">
-                    
-                    <SearchBar
-                        value={search}
-                        onChange={(value) => {
-                            setSearch(value);
-                            setCurrentPage(1);
-                        }}
-                    />
-                </div>
-
-                <FilterDropdown
-                    value={category}
-                    options={categories}
-                    onChange={(value) => {
-                        setCategory(value);
-                        setCurrentPage(1);
-                    }}
-                />
-
-                <FilterDropdown
-                    value={status}
-                    options={statuses}
-                    onChange={(value) => {
-                        setStatus(value);
-                        setCurrentPage(1);
-                    }}
-                />
-
-                <button className="rounded-lg bg-black px-5 py-2 text-white transition hover:bg-gray-800">
-                    + Add New Item
-                </button>
-            </div>
-
-            {/* Table */}
-            <InventoryTable items={paginatedItems} />
-
-            {/* Pagination */}
-            <Pagination
-                currentPage={currentPage}
-                totalPages={totalPages}
-                onPageChange={setCurrentPage}
-            />
-        </div>
-    );
+type InventoryItem = {
+  id: number;
+  productName: string;
+  sku: string;
+  quantity: number;
+  reorderLevel: number;
+  status: "In Stock" | "Low Stock" | "Out of Stock";
+  lastUpdated: string;
 };
 
-export default InventoryPage;
+function getStatus(quantity: number, reorderLevel: number): InventoryItem["status"] {
+  if (quantity <= 0) {
+    return "Out of Stock";
+  }
+
+  if (quantity <= reorderLevel) {
+    return "Low Stock";
+  }
+
+  return "In Stock";
+}
+
+export default function InventoryPage() {
+  const [inventory, setInventory] = useState<InventoryItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [editingQuantities, setEditingQuantities] = useState<Record<number, string>>({});
+  const [savingId, setSavingId] = useState<number | null>(null);
+
+  const itemsPerPage = 8;
+  const pagesPerGroup = 3;
+
+  useEffect(() => {
+    const fetchInventory = async () => {
+      try {
+        setLoading(true);
+        const response = await fetch("/api/inventory");
+
+        if (!response.ok) {
+          throw new Error("Failed to load inventory");
+        }
+
+        const data = (await response.json()) as InventoryItem[];
+        setInventory(data);
+        setError(null);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to load inventory");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchInventory();
+  }, []);
+
+  const totalPages = Math.ceil(inventory.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const currentItems = inventory.slice(startIndex, startIndex + itemsPerPage);
+  const currentGroup = Math.floor((currentPage - 1) / pagesPerGroup);
+  const startPage = currentGroup * pagesPerGroup + 1;
+  const endPage = Math.min(startPage + pagesPerGroup - 1, totalPages);
+  const pages = [] as number[];
+
+  for (let i = startPage; i <= endPage; i += 1) {
+    pages.push(i);
+  }
+
+  const stats = [
+    {
+      title: "Total Items",
+      value: inventory.length.toString(),
+      icon: Boxes,
+      change: "+8.2%",
+      isPositive: true,
+    },
+    {
+      title: "Low Stock",
+      value: inventory.filter((item) => item.status === "Low Stock").length.toString(),
+      icon: AlertTriangle,
+      change: "+3.1%",
+      isPositive: true,
+    },
+    {
+      title: "Out of Stock",
+      value: inventory.filter((item) => item.status === "Out of Stock").length.toString(),
+      icon: Package,
+      change: "-1.2%",
+      isPositive: false,
+    },
+  ];
+
+  const badge = (status: InventoryItem["status"]) => {
+    if (status === "In Stock") return "bg-green-100 text-green-700";
+    if (status === "Low Stock") return "bg-orange-100 text-orange-700";
+    return "bg-red-100 text-red-700";
+  };
+
+  const handleQuantityChange = (id: number, value: string) => {
+    setEditingQuantities((prev) => ({ ...prev, [id]: value }));
+  };
+
+  const handleSaveQuantity = async (item: InventoryItem) => {
+    const parsedQuantity = Number(editingQuantities[item.id] ?? item.quantity);
+
+    if (Number.isNaN(parsedQuantity) || parsedQuantity < 0) {
+      setError("Quantity must be a non-negative number");
+      return;
+    }
+
+    try {
+      setSavingId(item.id);
+      const nextStatus = getStatus(parsedQuantity, item.reorderLevel);
+      const response = await fetch("/api/inventory", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: item.id, quantity: parsedQuantity, status: nextStatus }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to update inventory item");
+      }
+
+      const updatedItem = (await response.json()) as InventoryItem;
+      setInventory((prev) => prev.map((entry) => (entry.id === updatedItem.id ? updatedItem : entry)));
+      setEditingQuantities((prev) => ({ ...prev, [item.id]: String(updatedItem.quantity) }));
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update inventory item");
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 p-6">
+      <PageHeader
+        title="Inventory"
+        description="Track stock levels, reorder points, and recent inventory updates."
+        action={
+          <div className="flex items-center gap-2">
+            <button className="flex items-center gap-2 rounded-lg border border-[#D3DCE3] bg-white px-4 py-2 text-sm text-[#161A21]">
+              <Filter size={14} />
+              Filter
+            </button>
+            <button className="flex items-center gap-2 rounded-lg border border-[#D3DCE3] bg-white px-4 py-2 text-sm text-[#161A21]">
+              <ArrowUpDown size={14} />
+              Sort By
+            </button>
+          </div>
+        }
+      />
+
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <input
+              placeholder="Search"
+              className="w-80 rounded-lg border border-[#D3DCE3] bg-white py-2 pl-10 pr-4 text-sm outline-none"
+            />
+          </div>
+          <button className="relative rounded-lg border border-[#D3DCE3] bg-white p-2">
+            <Bell className="h-5 w-5 text-gray-500" />
+            <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-red-500" />
+          </button>
+        </div>
+
+        <div className="flex items-center gap-3 rounded-lg border border-[#D3DCE3] bg-white px-3 py-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-300">
+            <Image src="/pic1.png" alt="avatar" width={32} height={32} className="rounded-full" />
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-[#161A21]">John Doe</p>
+            <p className="text-xs text-gray-500">Admin</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-6 grid gap-4 md:grid-cols-3">
+        {stats.map((stat, index) => (
+          <StatCard
+            key={index}
+            title={stat.title}
+            value={stat.value}
+            icon={stat.icon}
+            change={stat.change}
+            isPositive={stat.isPositive}
+          />
+        ))}
+      </div>
+
+      <div className="mt-6 rounded-2xl border border-[#D3DCE3] bg-white">
+        {loading && <div className="p-4 text-sm text-gray-500">Loading inventory...</div>}
+        {error && <div className="p-4 text-sm text-red-500">{error}</div>}
+
+        {!loading && !error && (
+          <>
+            <table className="w-full text-sm">
+              <thead className="bg-gray-100 text-left text-gray-600">
+                <tr>
+                  <th className="p-4">Product Name</th>
+                  <th>SKU</th>
+                  <th>Quantity</th>
+                  <th>Reorder Level</th>
+                  <th>Status</th>
+                  <th>Last Updated</th>
+                  <th className="text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {currentItems.map((item) => (
+                  <tr key={item.id} className="border-t border-[#D3DCE3] hover:bg-gray-50">
+                    <td className="p-4 font-medium text-[#161A21]">{item.productName}</td>
+                    <td>{item.sku}</td>
+                    <td>
+                      <input
+                        type="number"
+                        min="0"
+                        value={editingQuantities[item.id] ?? item.quantity}
+                        onChange={(event) => handleQuantityChange(item.id, event.target.value)}
+                        className="w-20 rounded border border-[#D3DCE3] px-2 py-1"
+                      />
+                    </td>
+                    <td>{item.reorderLevel}</td>
+                    <td>
+                      <span className={`rounded-full px-2 py-1 text-xs ${badge(item.status)}`}>{item.status}</span>
+                    </td>
+                    <td>{new Date(item.lastUpdated).toLocaleDateString()}</td>
+                    <td className="text-center">
+                      <button
+                        onClick={() => handleSaveQuantity(item)}
+                        disabled={savingId === item.id}
+                        className="rounded-lg border border-[#D3DCE3] px-3 py-1 text-xs font-medium text-[#161A21] disabled:opacity-60"
+                      >
+                        {savingId === item.id ? "Saving..." : "Save"}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <div className="flex justify-center gap-2 p-4">
+              {startPage > 1 && (
+                <button onClick={() => setCurrentPage(startPage - 1)} className="rounded border px-3 py-1">
+                  «
+                </button>
+              )}
+
+              {pages.map((page) => (
+                <button
+                  key={page}
+                  onClick={() => setCurrentPage(page)}
+                  className={`rounded px-3 py-1 ${currentPage === page ? "bg-blue-600 text-white" : "border"}`}
+                >
+                  {page}
+                </button>
+              ))}
+
+              {endPage < totalPages && (
+                <button onClick={() => setCurrentPage(endPage + 1)} className="rounded border px-3 py-1">
+                  »
+                </button>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -2,28 +2,37 @@
 
 import { useParams } from "next/navigation";
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Copy, ExternalLink } from "lucide-react";
 import HeaderActions from "@/components/Dashboard/HeaderActions";
 
+type Order = {
+  id: string;
+  customer: string;
+  item: string;
+  date: string;
+  status: "Processed" | "Delivered" | "Shipped";
+  type: "Shipping" | "Pickup";
+};
+
 export default function OrderDetails() {
-
-
-
-  const status = "processing"; // example dynamic status
+  const [order, setOrder] = useState<Order | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedStatus, setSelectedStatus] = useState<Order["status"]>("Processed");
+  const [updatingStatus, setUpdatingStatus] = useState(false);
 
   const statusStyle: Record<string, string> = {
-    processing: "bg-[#FDDCAC]",
-    shipped: "bg-[#D8E6F4]",
-    delivered: "bg-[#DCFCE7]"
+    Processed: "bg-[#FDDCAC]",
+    Shipped: "bg-[#D8E6F4]",
+    Delivered: "bg-[#DCFCE7]",
   };
 
   const statusText: Record<string, string> = {
-    processing: "Processing",
-    shipped: "Shipped",
-    delivered: "Delivered"
+    Processed: "Processed",
+    Shipped: "Shipped",
+    Delivered: "Delivered",
   };
-
 
   const trackingNumber = "IXDRT-3RTGYU";
   const [copied, setCopied] = useState(false);
@@ -37,14 +46,70 @@ export default function OrderDetails() {
     }, 2000);
   };
 
-
-
   const params = useParams();
+  const id = params.id as string | undefined;
 
-  const id = params.id;
+  useEffect(() => {
+    const fetchOrder = async () => {
+      if (!id) {
+        setError("Order ID is missing.");
+        setLoading(false);
+        return;
+      }
+
+      try {
+        setLoading(true);
+        const response = await fetch(`/api/orders/${id}`);
+
+        if (!response.ok) {
+          throw new Error("Failed to load order details");
+        }
+
+        const data = (await response.json()) as Order;
+        setOrder(data);
+        setSelectedStatus(data.status);
+        setError(null);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to load order details");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchOrder();
+  }, [id]);
+
+  const handleStatusChange = async (status: Order["status"]) => {
+    if (!order) {
+      return;
+    }
+
+    try {
+      setUpdatingStatus(true);
+      const response = await fetch("/api/orders", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: order.id, status }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to update order status");
+      }
+
+      const updatedOrder = (await response.json()) as Order;
+      setOrder(updatedOrder);
+      setSelectedStatus(updatedOrder.status);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update order status");
+    } finally {
+      setUpdatingStatus(false);
+    }
+  };
+
+  const currentStatus = order?.status ?? selectedStatus;
 
   return (
-
     <div className="p-4 bg-gray-50 min-h-screen">
 
       {/* HEADER */}
@@ -71,6 +136,9 @@ export default function OrderDetails() {
         </div>
       </div>
 
+      {loading && <div className="mb-4 text-sm text-gray-500">Loading order...</div>}
+      {error && <div className="mb-4 text-sm text-red-500">{error}</div>}
+
       <div className="grid grid-cols-3 gap-6">
 
         {/* LEFT SECTION */}
@@ -81,8 +149,6 @@ export default function OrderDetails() {
 
           <div className="bg-white p-6 rounded-xl border border-[#D3DCE3]">
 
-
-
             <div className="flex justify-between items-center">
 
               <div>
@@ -90,14 +156,14 @@ export default function OrderDetails() {
                 <div className="flex items-center gap-3">
 
                   <h2 className="font-semibold text-lg text-[#161A21]">
-                    Order #{id}
+                    Order #{order?.id ?? id}
                   </h2>
 
                   {/* STATUS BADGE */}
                   <span
-                    className={`px-3 py-1 text-xs rounded-full text-[#161A21] ${statusStyle[status]}`}
+                    className={`px-3 py-1 text-xs rounded-full text-[#161A21] ${statusStyle[currentStatus]}`}
                   >
-                    {statusText[status]}
+                    {statusText[currentStatus]}
                   </span>
 
                   {/* PAID BADGE */}
@@ -108,26 +174,24 @@ export default function OrderDetails() {
                 </div>
 
                 <p className="text-sm text-gray-500 mt-1">
-                  Placed on November 30, 2025 at 15:32
+                  Placed on {order?.date ?? "Unknown"}
                 </p>
 
               </div>
 
               {/* STATUS SELECT */}
               <select
-                defaultValue={status}
+                value={selectedStatus}
+                onChange={(event) => handleStatusChange(event.target.value as Order["status"])}
+                disabled={updatingStatus}
                 className="border border-[#536680] text-gray-600 px-4 py-2 rounded-lg text-sm"
               >
-                <option value="processing">Processing</option>
-                <option value="shipped">Shipped</option>
-                <option value="delivered">Delivered</option>
+                <option value="Processed">Processed</option>
+                <option value="Shipped">Shipped</option>
+                <option value="Delivered">Delivered</option>
               </select>
 
             </div>
-
-
-
-
 
             {/* ORDER STEPS */}
 
@@ -162,10 +226,6 @@ export default function OrderDetails() {
             </div>
           </div>
 
-
-          {/* ========== */}
-
-
           {/* ORDER ITEMS */}
           <div className="">
 
@@ -178,8 +238,8 @@ export default function OrderDetails() {
                 height={60}
               />
               <div>
-                <p className="font-medium text-[#161A21]">Apple Watch</p>
-                <p className="text-gray-500 text-sm"> Apple </p>
+                <p className="font-medium text-[#161A21]">{order?.item ?? "Apple Watch"}</p>
+                <p className="text-gray-500 text-sm"> {order?.type ?? "Shipping"} </p>
               </div>
 
               <div className="ml-auto text-sm mr-10 text-[#161A21]"> x1 </div>
@@ -204,8 +264,6 @@ export default function OrderDetails() {
 
         </div>
 
-
-
         {/* RIGHT SIDE */}
 
         <div className="space-y-6">
@@ -215,7 +273,7 @@ export default function OrderDetails() {
             <div className="px-6 py-4 border-b border-[#D3DCE3] text-left font-semibold">Customer Details </div>
             <div className="p-6 text-center">
               <div className="w-24 h-24 bg-gray-300 rounded-full mx-auto"></div>
-              <h3 className="mt-4 text-lg font-semibold text-[#161A21]"> Jane Doe</h3>
+              <h3 className="mt-4 text-lg font-semibold text-[#161A21]"> {order?.customer ?? "Jane Doe"}</h3>
 
               <div className="border-t border-[#D3DCE3] my-6"></div>
 
@@ -264,7 +322,6 @@ export default function OrderDetails() {
             </div>
 
           </div>
-
 
           {/* DELIVERY */}
 
@@ -328,8 +385,6 @@ export default function OrderDetails() {
 
           </div>
 
-
-
           {/* PAYMENT */}
 
           <div className="bg-white rounded-xl border border-[#D3DCE3] overflow-hidden">
@@ -347,13 +402,11 @@ export default function OrderDetails() {
 
             </div>
 
-
             <div className="p-6">
 
               <p className="text-sm text-[#536680] mb-4">
                 Transaction ID : <span className="text-black">1#45_tx</span>
               </p>
-
 
               {/* Refund Button */}
               <button className="w-full bg-[#F2CF66] border border-[#536680] py-3 rounded-lg flex items-center justify-center gap-2 font-medium">

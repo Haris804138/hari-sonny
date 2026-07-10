@@ -76,7 +76,7 @@ export default function Sidebar() {
     if (pathname) {
       const nextActive = getActiveMenu(pathname);
       setActiveMenu(nextActive);
-      
+
       // Only auto-open the submenu if we transitioned to a different main menu
       if (nextActive !== activeMenu) {
         setOpenMenu(getOpenMenu(pathname));
@@ -191,29 +191,34 @@ export default function Sidebar() {
           {!collapsed && openMenu === "products" && (
             <div className="ml-11 mt-1 space-y-1">
               <Link href="/products">
-                <div className={`text-sm py-1.5 hover:text-blue-600 cursor-pointer transition-colors ${
-                  pathname?.startsWith("/products")
+                <div
+                  className={`text-sm py-1.5 hover:text-blue-600 cursor-pointer transition-colors ${pathname?.startsWith("/products")
                     ? "text-[#3C87E9] font-medium"
                     : "text-gray-600"
-                }`}>
+                    }`}
+                >
                   Product List
                 </div>
               </Link>
+
               <Link href="/categories">
-                <div className={`text-sm py-1.5 hover:text-blue-600 cursor-pointer transition-colors ${
-                  pathname?.startsWith("/categories")
+                <div
+                  className={`text-sm py-1.5 hover:text-blue-600 cursor-pointer transition-colors ${pathname?.startsWith("/categories")
                     ? "text-[#3C87E9] font-medium"
                     : "text-gray-600"
-                }`}>
+                    }`}
+                >
                   Categories
                 </div>
               </Link>
+
               <Link href="/inventory">
-                <div className={`text-sm py-1.5 hover:text-blue-600 cursor-pointer transition-colors ${
-                  pathname?.startsWith("/inventory")
+                <div
+                  className={`text-sm py-1.5 hover:text-blue-600 cursor-pointer transition-colors ${pathname?.startsWith("/inventory")
                     ? "text-[#3C87E9] font-medium"
                     : "text-gray-600"
-                }`}>
+                    }`}
+                >
                   Inventory
                 </div>
               </Link>
@@ -259,33 +264,30 @@ export default function Sidebar() {
             <div className="ml-11 mt-1 space-y-1">
               <Link
                 href="/orders"
-                className={`block text-sm py-1.5 hover:text-blue-600 transition-colors ${
-                  isAllOrdersActive(pathname || "")
-                    ? "text-[#3C87E9] font-medium"
-                    : "text-gray-600"
-                }`}
+                className={`block text-sm py-1.5 hover:text-blue-600 transition-colors ${isAllOrdersActive(pathname || "")
+                  ? "text-[#3C87E9] font-medium"
+                  : "text-gray-600"
+                  }`}
               >
                 All Orders
               </Link>
 
               <Link
                 href="/orders/returns"
-                className={`block text-sm py-1.5 hover:text-blue-600 transition-colors ${
-                  pathname?.startsWith("/orders/returns")
-                    ? "text-[#3C87E9] font-medium"
-                    : "text-gray-600"
-                }`}
+                className={`block text-sm py-1.5 hover:text-blue-600 transition-colors ${pathname?.startsWith("/orders/returns")
+                  ? "text-[#3C87E9] font-medium"
+                  : "text-gray-600"
+                  }`}
               >
                 Returns
               </Link>
 
               <Link
                 href="/orders/tracking"
-                className={`block text-sm py-1.5 hover:text-blue-600 transition-colors ${
-                  pathname?.startsWith("/orders/tracking")
-                    ? "text-[#3C87E9] font-medium"
-                    : "text-gray-600"
-                }`}
+                className={`block text-sm py-1.5 hover:text-blue-600 transition-colors ${pathname?.startsWith("/orders/tracking")
+                  ? "text-[#3C87E9] font-medium"
+                  : "text-gray-600"
+                  }`}
               >
                 Order Tracking
               </Link>

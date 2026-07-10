@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Filter,
   ArrowUpDown,
@@ -20,20 +20,9 @@ type Order = {
 };
 
 export default function OrdersPage() {
-  const orders: Order[] = [
-    { id: "GH57RW", customer: "Bob Johns", item: "AirPods", date: "1/5/26", status: "Processed", type: "Shipping" },
-    { id: "GH57RW", customer: "John Smith", item: "Tape", date: "1/2/26", status: "Processed", type: "Pickup" },
-    { id: "LFR3ER", customer: "John Doe", item: "Scissors", date: "11/26/25", status: "Delivered", type: "Shipping" },
-    { id: "PQIUIR", customer: "Don Jones", item: "Blanket", date: "12/16/25", status: "Shipped", type: "Pickup" },
-    { id: "BEW4RM", customer: "Betty Jones", item: "Pillows", date: "12/6/25", status: "Delivered", type: "Pickup" },
-    { id: "LQ9URP", customer: "Jane Doe", item: "Apple Watch", date: "11/30/25", status: "Delivered", type: "Shipping" },
-    { id: "QWIU6F", customer: "Jane Doe", item: "Macbook Air", date: "12/27/25", status: "Shipped", type: "Shipping" },
-    { id: "MZEXC1", customer: "Jane Doe", item: "Desk Lamp", date: "11/18/25", status: "Delivered", type: "Pickup" },
-    { id: "AA1234", customer: "Sam", item: "Keyboard", date: "10/10/25", status: "Processed", type: "Shipping" },
-    { id: "BB1234", customer: "Tom", item: "Mouse", date: "10/12/25", status: "Delivered", type: "Pickup" },
-    { id: "CC1234", customer: "Alex", item: "Monitor", date: "10/15/25", status: "Shipped", type: "Shipping" },
-  ];
-
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const stats = [
     { title: "All Products", value: 576, change: "+12.4%", color: "green" },
     { title: "Pending", value: 256, change: "+5.6%", color: "green" },
@@ -46,6 +35,29 @@ export default function OrdersPage() {
   const pagesPerGroup = 3;
 
   const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    const fetchOrders = async () => {
+      try {
+        setLoading(true);
+        const response = await fetch("/api/orders");
+
+        if (!response.ok) {
+          throw new Error("Failed to load orders");
+        }
+
+        const data = (await response.json()) as Order[];
+        setOrders(data);
+        setError(null);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to load orders");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchOrders();
+  }, []);
 
   const totalPages = Math.ceil(orders.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
@@ -62,6 +74,28 @@ export default function OrdersPage() {
     if (status === "Processed") return "bg-yellow-100 text-yellow-700";
     if (status === "Delivered") return "bg-green-100 text-green-700";
     if (status === "Shipped") return "bg-orange-100 text-orange-700";
+  };
+
+  const handleStatusChange = async (id: string, status: Order["status"]) => {
+    try {
+      const response = await fetch("/api/orders", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, status }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to update order status");
+      }
+
+      const updatedOrder = (await response.json()) as Order;
+      setOrders((prevOrders) =>
+        prevOrders.map((order) => (order.id === updatedOrder.id ? updatedOrder : order))
+      );
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update order status");
+    }
   };
 
   return (
@@ -159,6 +193,8 @@ export default function OrdersPage() {
 
       {/* TABLE  -----------------------ok asae*/}
       <div className="bg-white border border-[#D3DCE3] rounded-2xl ">
+        {loading && <div className="p-4 text-sm text-gray-500">Loading orders...</div>}
+        {error && <div className="p-4 text-sm text-red-500">{error}</div>}
 
         <table className="w-full text-sm rounded-2xl text-[#161A21]">
 
@@ -194,6 +230,16 @@ export default function OrdersPage() {
                 <td>{o.type}</td>
 
                 <td className="flex justify-center gap-3 py-4">
+
+<select
+                    value={o.status}
+                    onChange={(event) => handleStatusChange(o.id, event.target.value as Order["status"])}
+                    className="border border-[#D3DCE3] rounded px-2 py-1 text-xs"
+                  >
+                    <option value="Processed">Processed</option>
+                    <option value="Shipped">Shipped</option>
+                    <option value="Delivered">Delivered</option>
+                  </select>
 
                   <Link href={`/orders/${o.id}`}>
                     <Image
