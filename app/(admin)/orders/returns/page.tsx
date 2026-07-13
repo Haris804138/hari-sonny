@@ -20,8 +20,10 @@ interface ConfirmModalState {
   action: "Approve" | "Reject" | null;
 }
 
+type ReturnStatusFilter = "All" | ReturnRequest["status"];
+
 interface FilterValues {
-  status: string;
+  status: ReturnStatusFilter;
   from: string;
   to: string;
 }
@@ -126,22 +128,22 @@ export default function ReturnsPage() {
     setConfirmModal({ request: null, action: null });
   };
 
-  const statusOptions = ["All", "Pending", "Approved", "Rejected"];
+  const statusOptions: ReturnStatusFilter[] = ["All", "Pending", "Approved", "Rejected"];
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      <header className="flex flex-col gap-4 rounded-2xl border border-[#D3DCE3] bg-white/90 px-5 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+    <div className="min-h-screen bg-gray-50 p-4 sm:p-6">
+      <header className="flex flex-col gap-4 rounded-2xl border border-[#D3DCE3] bg-white/90 px-4 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div>
           <h1 className="text-xl font-semibold text-[#161A21]">Returns Management</h1>
           <p className="text-sm text-[#697586]">Review and action return requests for customer orders.</p>
         </div>
 
-        <div className="flex items-center gap-4">
-          <div className="relative">
+        <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+          <div className="relative w-full sm:w-72">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
             <input
               placeholder="Search"
-              className="w-72 rounded-lg border border-[#D3DCE3] bg-white py-2 pl-10 pr-4 text-sm outline-none"
+              className="w-full rounded-lg border border-[#D3DCE3] bg-white py-2 pl-10 pr-4 text-sm outline-none"
             />
           </div>
 
@@ -185,8 +187,8 @@ export default function ReturnsPage() {
         />
       </div>
 
-      <div className="mt-6 overflow-hidden rounded-2xl border border-[#D3DCE3] bg-white">
-        <table className="w-full text-sm">
+      <div className="mt-6 overflow-x-auto rounded-2xl border border-[#D3DCE3] bg-white">
+        <table className="min-w-[760px] w-full text-sm">
           <thead className="bg-gray-100 text-left text-gray-600">
             <tr>
               <th className="p-4">Return ID</th>
@@ -211,7 +213,7 @@ export default function ReturnsPage() {
                 <td>{item.date}</td>
                 <td className="text-center">
                   {item.status === "Pending" ? (
-                    <div className="flex justify-center gap-2">
+                    <div className="flex flex-wrap justify-center gap-2">
                       <button
                         onClick={() => setConfirmModal({ request: item, action: "Approve" })}
                         className="rounded-lg border border-green-200 bg-green-50 px-3 py-1 text-xs font-medium text-green-700"
@@ -270,7 +272,7 @@ export default function ReturnsPage() {
 
       {confirmModal.request && confirmModal.action && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-[#D3DCE3] bg-white p-6 shadow-lg">
+          <div className="w-full max-w-md overflow-y-auto rounded-2xl border border-[#D3DCE3] bg-white p-6 shadow-lg">
             <h2 className="text-lg font-semibold text-[#161A21]">
               {confirmModal.action === "Approve" ? "Approve return" : "Reject return"}
             </h2>

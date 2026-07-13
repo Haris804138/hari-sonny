@@ -1,15 +1,17 @@
 import type { ReactNode } from "react";
 
+type BadgeVariant = "returns" | "tracking" | "orders" | "inventory";
+
 interface StatusBadgeProps {
   /** The current status value to render. */
   status: string;
   /** The UI context that determines the badge color map. */
-  variant: "returns" | "tracking" | "orders" | "inventory" | string;
+  variant: BadgeVariant;
   /** Optional content to render instead of the raw status text. */
   children?: ReactNode;
 }
 
-const badgeClasses: Record<string, Record<string, string>> = {
+const badgeClasses: Record<BadgeVariant, Record<string, string>> = {
   returns: {
     Pending: "bg-yellow-100 text-yellow-700",
     Approved: "bg-green-100 text-green-700",

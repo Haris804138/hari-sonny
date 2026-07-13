@@ -62,19 +62,19 @@ export default function TrackingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      <header className="flex flex-col gap-4 rounded-2xl border border-[#D3DCE3] bg-white/90 px-5 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+    <div className="min-h-screen bg-gray-50 p-4 sm:p-6">
+      <header className="flex flex-col gap-4 rounded-2xl border border-[#D3DCE3] bg-white/90 px-4 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div>
           <h1 className="text-xl font-semibold text-[#161A21]">Order Tracking</h1>
           <p className="text-sm text-[#697586]">Track your order progress and delivery updates in real time.</p>
         </div>
 
-        <div className="flex items-center gap-4">
-          <div className="relative">
+        <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+          <div className="relative w-full sm:w-72">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
             <input
               placeholder="Search"
-              className="w-72 rounded-lg border border-[#D3DCE3] bg-white py-2 pl-10 pr-4 text-sm outline-none"
+              className="w-full rounded-lg border border-[#D3DCE3] bg-white py-2 pl-10 pr-4 text-sm outline-none"
             />
           </div>
 
@@ -101,7 +101,7 @@ export default function TrackingPage() {
             <p className="text-sm text-[#697586]">Enter an order ID or tracking number to view its progress.</p>
           </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             <input
               value={trackingNumber}
               onChange={(event) => setTrackingNumber(event.target.value)}
@@ -110,7 +110,7 @@ export default function TrackingPage() {
             />
             <button
               onClick={handleTrack}
-              className="rounded-lg bg-[#3C87E9] px-4 py-2 text-sm font-medium text-white"
+              className="w-full rounded-lg bg-[#3C87E9] px-4 py-2 text-sm font-medium text-white sm:w-auto"
             >
               Track
             </button>

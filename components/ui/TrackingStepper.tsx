@@ -3,18 +3,19 @@ interface TrackingStepperProps {
   currentStep: number;
 }
 
-const steps = ["Order Placed", "Shipped", "In Transit", "Delivered"];
+const steps = ["Order Placed", "Shipped", "In Transit", "Delivered"] as const;
 
 export default function TrackingStepper({ currentStep }: TrackingStepperProps) {
-  const normalizedStep = Math.max(0, Math.min(3, currentStep));
+  const totalSteps = steps.length - 1;
+  const normalizedStep = Math.max(0, Math.min(totalSteps, currentStep));
 
   return (
-    <div className="w-full rounded-2xl border border-[#D3DCE3] bg-white p-4">
-      <div className="relative flex items-center justify-between gap-2">
+    <div className="w-full overflow-x-auto rounded-2xl border border-[#D3DCE3] bg-white p-4">
+      <div className="relative flex min-w-[360px] items-center justify-between gap-2 sm:min-w-0">
         <div className="absolute left-0 right-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-[#D8E6F4]" />
         <div
           className="absolute left-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-[#FFB85C] transition-all"
-          style={{ width: `${(normalizedStep / 3) * 100}%` }}
+          style={{ width: `${(normalizedStep / totalSteps) * 100}%` }}
         />
 
         {steps.map((step, index) => {
