@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, Bell, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import Image from "next/image";
 
 interface HeaderActionsProps {
@@ -12,24 +12,6 @@ export default function HeaderActions({
 }: HeaderActionsProps) {
   return (
     <div className="flex items-center gap-4">
-      {/* Search */}
-      <div className="relative">
-        <input
-          type="text"
-          placeholder={searchPlaceholder}
-          className="w-85 h-11.5 rounded-xl border border-gray-300 pl-5 pr-12 text-sm outline-none focus:border-[#3B82F6] focus:ring-2 focus:ring-blue-200 transition placeholder:text-gray-400"
-        />
-
-        <Search className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-      </div>
-
-      {/* Notification */}
-      <button className="relative flex h-11.5 w-11.5 items-center justify-center rounded-full border border-gray-300 bg-white hover:bg-gray-100 transition">
-        <Bell className="w-5 h-5 text-gray-700" />
-
-        <span className="absolute top-3 right-3 h-2 w-2 rounded-full bg-red-500" />
-      </button>
-
       {/* Profile */}
       <button className="flex items-center gap-3 rounded-xl border border-gray-300 bg-white px-4 py-2 hover:bg-gray-50 transition">
         <Image

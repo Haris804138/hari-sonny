@@ -11,7 +11,6 @@ import {
   Plus,
   ChevronLeft,
   ChevronRight,
-  Bell,
   ChevronDown,
   AlertCircle,
 } from "lucide-react";
@@ -218,9 +217,6 @@ export default function ManageUser() {
           </div>
 
           {/* Notification */}
-          <button className="relative flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 bg-white hover:bg-gray-50 transition">
-            <Bell className="w-5 h-5 text-gray-600" />
-          </button>
 
           {/* Profile */}
           <button className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-3 py-1.5 hover:bg-gray-50 transition">
