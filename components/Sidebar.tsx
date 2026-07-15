@@ -140,15 +140,24 @@ export default function Sidebar() {
 
           {!collapsed && openMenu === "products" && (
             <div className="ml-11 mt-1 space-y-1">
-              <div className="text-sm text-gray-600 py-1.5 hover:text-blue-600 cursor-pointer">
+              <Link
+                href="/products"
+                className="block text-sm text-gray-600 py-1.5 hover:text-blue-600"
+              >
                 Product List
-              </div>
-              <div className="text-sm text-gray-600 py-1.5 hover:text-blue-600 cursor-pointer">
+              </Link>
+              <Link
+                href="/categories"
+                className="block text-sm text-gray-600 py-1.5 hover:text-blue-600"
+              >
                 Categories
-              </div>
-              <div className="text-sm text-gray-600 py-1.5 hover:text-blue-600 cursor-pointer">
+              </Link>
+              <Link
+                href="/inventory"
+                className="block text-sm text-gray-600 py-1.5 hover:text-blue-600"
+              >
                 Inventory
-              </div>
+              </Link>
             </div>
           )}
         </div>
