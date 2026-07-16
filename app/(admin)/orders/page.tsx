@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Filter,
   ArrowUpDown,
@@ -35,6 +35,7 @@ export default function OrdersPage() {
   const pagesPerGroup = 3;
 
   const [currentPage, setCurrentPage] = useState(1);
+  const [sortOption, setSortOption] = useState<"date" | "customer" | "status" | "type">("date");
 
   useEffect(() => {
     const fetchOrders = async () => {
@@ -59,9 +60,27 @@ export default function OrdersPage() {
     fetchOrders();
   }, []);
 
-  const totalPages = Math.ceil(orders.length / itemsPerPage);
+  const sortedOrders = useMemo(() => {
+    return [...orders].sort((a, b) => {
+      if (sortOption === "date") {
+        return new Date(b.date).getTime() - new Date(a.date).getTime();
+      }
+      if (sortOption === "customer") {
+        return a.customer.localeCompare(b.customer);
+      }
+      if (sortOption === "status") {
+        return a.status.localeCompare(b.status);
+      }
+      if (sortOption === "type") {
+        return a.type.localeCompare(b.type);
+      }
+      return 0;
+    });
+  }, [orders, sortOption]);
+
+  const totalPages = Math.ceil(sortedOrders.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
-  const currentOrders = orders.slice(startIndex, startIndex + itemsPerPage);
+  const currentOrders = sortedOrders.slice(startIndex, startIndex + itemsPerPage);
 
   const currentGroup = Math.floor((currentPage - 1) / pagesPerGroup);
   const startPage = currentGroup * pagesPerGroup + 1;
@@ -204,9 +223,22 @@ export default function OrdersPage() {
           <Filter size={14} /> Filter
         </button>
 
-        <button className="border border-[#D3DCE3] px-3 py-1 rounded-lg flex items-center gap-2 text-sm">
-          <ArrowUpDown size={14} /> Sort By
-        </button>
+        <div className="border border-[#D3DCE3] rounded-lg flex items-center gap-2 px-3 py-1 text-sm">
+          <ArrowUpDown size={14} />
+          <select
+            value={sortOption}
+            onChange={(event) => {
+              setSortOption(event.target.value as "date" | "customer" | "status" | "type");
+              setCurrentPage(1);
+            }}
+            className="bg-transparent outline-none"
+          >
+            <option value="date">Newest Date</option>
+            <option value="customer">Customer</option>
+            <option value="status">Status</option>
+            <option value="type">Type</option>
+          </select>
+        </div>
       </div>
 
       {/* TABLE  -----------------------ok asae*/}
