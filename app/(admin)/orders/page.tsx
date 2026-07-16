@@ -36,6 +36,9 @@ export default function OrdersPage() {
 
   const [currentPage, setCurrentPage] = useState(1);
   const [sortOption, setSortOption] = useState<"date" | "customer" | "status" | "type">("date");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterStatus, setFilterStatus] = useState<"All" | Order["status"]>("All");
+  const [filterType, setFilterType] = useState<"All" | Order["type"]>("All");
 
   useEffect(() => {
     const fetchOrders = async () => {
@@ -60,8 +63,22 @@ export default function OrdersPage() {
     fetchOrders();
   }, []);
 
+  const filteredOrders = useMemo(() => {
+    return orders.filter((order) => {
+      const matchesSearch =
+        order.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        order.customer.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        order.item.toLowerCase().includes(searchQuery.toLowerCase());
+
+      const matchesStatus = filterStatus === "All" || order.status === filterStatus;
+      const matchesType = filterType === "All" || order.type === filterType;
+
+      return matchesSearch && matchesStatus && matchesType;
+    });
+  }, [orders, searchQuery, filterStatus, filterType]);
+
   const sortedOrders = useMemo(() => {
-    return [...orders].sort((a, b) => {
+    return [...filteredOrders].sort((a, b) => {
       if (sortOption === "date") {
         return new Date(b.date).getTime() - new Date(a.date).getTime();
       }
@@ -76,7 +93,7 @@ export default function OrdersPage() {
       }
       return 0;
     });
-  }, [orders, sortOption]);
+  }, [filteredOrders, sortOption]);
 
   const totalPages = Math.ceil(sortedOrders.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
@@ -218,10 +235,52 @@ export default function OrdersPage() {
 
 
       {/* 2 btns */}
-      <div className="flex justify-end gap-2 p-4 text-gray-600 ">
-        <button className="border border-[#D3DCE3] px-3 py-1 rounded-lg flex items-center gap-2 text-sm">
-          <Filter size={14} /> Filter
-        </button>
+      <div className="flex flex-wrap justify-end gap-2 p-4 text-gray-600">
+        <div className="border border-[#D3DCE3] rounded-lg px-3 py-1 text-sm flex items-center gap-2">
+          <Filter size={14} />
+          <input
+            value={searchQuery}
+            onChange={(event) => {
+              setSearchQuery(event.target.value);
+              setCurrentPage(1);
+            }}
+            placeholder="Search orders"
+            className="bg-transparent outline-none text-sm"
+          />
+        </div>
+
+        <div className="border border-[#D3DCE3] rounded-lg px-3 py-1 text-sm flex items-center gap-2">
+          <label className="text-xs text-gray-500">Status:</label>
+          <select
+            value={filterStatus}
+            onChange={(event) => {
+              setFilterStatus(event.target.value as "All" | Order["status"]);
+              setCurrentPage(1);
+            }}
+            className="bg-transparent outline-none text-sm"
+          >
+            <option value="All">All</option>
+            <option value="Processed">Processed</option>
+            <option value="Shipped">Shipped</option>
+            <option value="Delivered">Delivered</option>
+          </select>
+        </div>
+
+        <div className="border border-[#D3DCE3] rounded-lg px-3 py-1 text-sm flex items-center gap-2">
+          <label className="text-xs text-gray-500">Type:</label>
+          <select
+            value={filterType}
+            onChange={(event) => {
+              setFilterType(event.target.value as "All" | Order["type"]);
+              setCurrentPage(1);
+            }}
+            className="bg-transparent outline-none text-sm"
+          >
+            <option value="All">All</option>
+            <option value="Shipping">Shipping</option>
+            <option value="Pickup">Pickup</option>
+          </select>
+        </div>
 
         <div className="border border-[#D3DCE3] rounded-lg flex items-center gap-2 px-3 py-1 text-sm">
           <ArrowUpDown size={14} />
@@ -231,7 +290,7 @@ export default function OrdersPage() {
               setSortOption(event.target.value as "date" | "customer" | "status" | "type");
               setCurrentPage(1);
             }}
-            className="bg-transparent outline-none"
+            className="bg-transparent outline-none text-sm"
           >
             <option value="date">Newest Date</option>
             <option value="customer">Customer</option>
