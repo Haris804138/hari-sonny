@@ -37,8 +37,14 @@ const initialSettings: SettingsForm = {
 };
 
 export default function SettingsPage() {
-  const [form, setForm] = useState<SettingsForm>(initialSettings);
-  const [initialValues, setInitialValues] = useState<SettingsForm>(initialSettings);
+  const [form, setForm] = useState<SettingsForm>(() => ({
+    ...initialSettings,
+    darkMode: typeof window !== "undefined" && window.localStorage.getItem("sonny-admin-dark-mode") === "true",
+  }));
+  const [initialValues, setInitialValues] = useState<SettingsForm>(() => ({
+    ...initialSettings,
+    darkMode: typeof window !== "undefined" && window.localStorage.getItem("sonny-admin-dark-mode") === "true",
+  }));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -50,8 +56,12 @@ export default function SettingsPage() {
     setSuccess("");
     try {
       await new Promise((resolve) => setTimeout(resolve, 700));
-      setForm(initialSettings);
-      setInitialValues(initialSettings);
+      const nextSettings = {
+        ...initialSettings,
+        darkMode: typeof window !== "undefined" && window.localStorage.getItem("sonny-admin-dark-mode") === "true",
+      };
+      setForm(nextSettings);
+      setInitialValues(nextSettings);
     } catch {
       setError("We could not load your settings. Please retry in a moment.");
     } finally {
@@ -62,6 +72,17 @@ export default function SettingsPage() {
   useEffect(() => {
     void loadSettings();
   }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+
+    root.classList.toggle("dark", form.darkMode);
+    root.style.colorScheme = form.darkMode ? "dark" : "light";
+
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("sonny-admin-dark-mode", String(form.darkMode));
+    }
+  }, [form.darkMode]);
 
   const hasChanges = useMemo(() => JSON.stringify(form) !== JSON.stringify(initialValues), [form, initialValues]);
   const enabledNotifications = [form.weeklyDigest, form.productAlerts, form.securityAlerts].filter(Boolean).length;
@@ -108,8 +129,53 @@ export default function SettingsPage() {
     setSuccess("");
   };
 
+  const timezoneOptions = [
+    "UTC-12:00 (Baker Island)",
+    "UTC-11:00 (Niue)",
+    "UTC-10:00 (Hawaii)",
+    "UTC-9:00 (Alaska)",
+    "UTC-8:00 (Pacific Time)",
+    "UTC-7:00 (Mountain Time)",
+    "UTC-6:00 (Central Time)",
+    "UTC-5:00 (New York)",
+    "UTC-4:00 (Santiago)",
+    "UTC-3:00 (Buenos Aires)",
+    "UTC-2:00 (South Georgia)",
+    "UTC-1:00 (Azores)",
+    "UTC+0:00 (London)",
+    "UTC+1:00 (Berlin)",
+    "UTC+2:00 (Athens)",
+    "UTC+3:00 (Nairobi)",
+    "UTC+4:00 (Dubai)",
+    "UTC+5:00 (Karachi)",
+    "UTC+5:30 (Mumbai)",
+    "UTC+6:00 (Dhaka)",
+    "UTC+7:00 (Bangkok)",
+    "UTC+8:00 (Singapore)",
+    "UTC+9:00 (Tokyo)",
+    "UTC+10:00 (Sydney)",
+    "UTC+11:00 (Solomon Is.)",
+    "UTC+12:00 (Auckland)",
+  ];
+
+  const isDarkMode = form.darkMode;
+  const pageShellClass = isDarkMode
+    ? "space-y-5 bg-slate-950 p-1 text-slate-100"
+    : "space-y-5 bg-transparent text-[#161A21]";
+  const cardClass = isDarkMode
+    ? "rounded-2xl border border-slate-700 bg-slate-900/95 p-5 shadow-sm"
+    : "rounded-2xl border border-[#D9E2EC] bg-white p-5 shadow-sm";
+  const mutedTextClass = isDarkMode ? "text-slate-400" : "text-[#697586]";
+  const headingTextClass = isDarkMode ? "font-semibold text-slate-100" : "font-semibold text-[#161A21]";
+  const fieldClass = isDarkMode
+    ? "w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2.5 text-sm text-slate-100 outline-none focus:border-[#3C87E9]"
+    : "w-full rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2.5 text-sm outline-none focus:border-[#3C87E9]";
+  const rowClass = isDarkMode
+    ? "rounded-xl border border-slate-700 bg-slate-800/80 p-3"
+    : "rounded-xl border border-[#D9E2EC] bg-[#F7FAFD] p-3";
+
   return (
-    <div className="space-y-5">
+    <div className={pageShellClass}>
       <PageHeader
         title="Settings"
         description="Manage your profile, security, and preferences from one polished workspace."
@@ -128,7 +194,7 @@ export default function SettingsPage() {
       />
 
       {loading ? (
-        <div className="rounded-2xl border border-[#D9E2EC] bg-white p-6 shadow-sm">
+        <div className={isDarkMode ? "rounded-2xl border border-slate-700 bg-slate-900/95 p-6 shadow-sm" : "rounded-2xl border border-[#D9E2EC] bg-white p-6 shadow-sm"}>
           <div className="animate-pulse space-y-4">
             <div className="h-4 w-40 rounded bg-gray-200" />
             <div className="h-10 rounded-lg bg-gray-200" />
@@ -145,27 +211,33 @@ export default function SettingsPage() {
                   <UserRound className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="font-semibold text-[#161A21]">Profile settings</p>
-                  <p className="text-sm text-[#697586]">Keep your account information current.</p>
+                  <p className={headingTextClass}>Profile settings</p>
+                  <p className={mutedTextClass}>Keep your account information current.</p>
                 </div>
               </div>
 
               <div className="mt-4 grid gap-3 md:grid-cols-2">
-                <label className="text-sm text-[#697586]">
-                  <span className="mb-1.5 block font-medium text-[#161A21]">Full name</span>
-                  <input value={form.fullName} onChange={(event) => handleFieldChange("fullName", event.target.value)} className="w-full rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2.5 text-sm outline-none focus:border-[#3C87E9]" />
+                <label className={mutedTextClass}>
+                  <span className={`mb-1.5 block font-medium ${isDarkMode ? "text-slate-100" : "text-[#161A21]"}`}>Full name</span>
+                  <input value={form.fullName} onChange={(event) => handleFieldChange("fullName", event.target.value)} className={fieldClass} />
                 </label>
-                <label className="text-sm text-[#697586]">
-                  <span className="mb-1.5 block font-medium text-[#161A21]">Email</span>
-                  <input value={form.email} onChange={(event) => handleFieldChange("email", event.target.value)} className="w-full rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2.5 text-sm outline-none focus:border-[#3C87E9]" />
+                <label className={mutedTextClass}>
+                  <span className={`mb-1.5 block font-medium ${isDarkMode ? "text-slate-100" : "text-[#161A21]"}`}>Email</span>
+                  <input value={form.email} onChange={(event) => handleFieldChange("email", event.target.value)} className={fieldClass} />
                 </label>
-                <label className="text-sm text-[#697586]">
-                  <span className="mb-1.5 block font-medium text-[#161A21]">Phone</span>
-                  <input value={form.phone} onChange={(event) => handleFieldChange("phone", event.target.value)} className="w-full rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2.5 text-sm outline-none focus:border-[#3C87E9]" />
+                <label className={mutedTextClass}>
+                  <span className={`mb-1.5 block font-medium ${isDarkMode ? "text-slate-100" : "text-[#161A21]"}`}>Phone</span>
+                  <input value={form.phone} onChange={(event) => handleFieldChange("phone", event.target.value)} className={fieldClass} />
                 </label>
-                <label className="text-sm text-[#697586]">
-                  <span className="mb-1.5 block font-medium text-[#161A21]">Timezone</span>
-                  <input value={form.timezone} onChange={(event) => handleFieldChange("timezone", event.target.value)} className="w-full rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2.5 text-sm outline-none focus:border-[#3C87E9]" />
+                <label className={mutedTextClass}>
+                  <span className={`mb-1.5 block font-medium ${isDarkMode ? "text-slate-100" : "text-[#161A21]"}`}>Timezone</span>
+                  <select value={form.timezone} onChange={(event) => handleFieldChange("timezone", event.target.value)} className={fieldClass}>
+                    {timezoneOptions.map((timezone) => (
+                      <option key={timezone} value={timezone}>
+                        {timezone}
+                      </option>
+                    ))}
+                  </select>
                 </label>
               </div>
             </div>
@@ -176,8 +248,8 @@ export default function SettingsPage() {
                   <BellRing className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="font-semibold text-[#161A21]">Notifications</p>
-                  <p className="text-sm text-[#697586]">Choose what matters most to your team.</p>
+                  <p className={headingTextClass}>Notifications</p>
+                  <p className={mutedTextClass}>Choose what matters most to your team.</p>
                 </div>
               </div>
 
@@ -187,17 +259,17 @@ export default function SettingsPage() {
                   { key: "productAlerts" as const, label: "Product updates", checked: form.productAlerts, description: "Stay alerted about inventory or pricing changes" },
                   { key: "securityAlerts" as const, label: "Security alerts", checked: form.securityAlerts, description: "Get instant updates about account activity" },
                 ].map((item) => (
-                  <label key={item.key} className="flex items-start justify-between gap-3 rounded-xl border border-[#D9E2EC] bg-[#F7FAFD] p-3">
+                  <label key={item.key} className={rowClass + " flex items-start justify-between gap-3"}>
                     <div>
-                      <p className="font-medium text-[#161A21]">{item.label}</p>
-                      <p className="mt-1 text-sm text-[#697586]">{item.description}</p>
+                      <p className={isDarkMode ? "font-medium text-slate-100" : "font-medium text-[#161A21]"}>{item.label}</p>
+                      <p className={`mt-1 text-sm ${mutedTextClass}`}>{item.description}</p>
                     </div>
                     <input type="checkbox" checked={item.checked} onChange={(event) => handleFieldChange(item.key, event.target.checked)} className="mt-1 h-4 w-4 rounded border-[#D9E2EC] text-[#3C87E9] focus:ring-[#3C87E9]" />
                   </label>
                 ))}
               </div>
 
-              {enabledNotifications === 0 ? <div className="mt-3 rounded-xl border border-dashed border-[#D9E2EC] bg-[#F7FAFD] p-3 text-sm text-[#697586]">No notification channels are enabled yet.</div> : null}
+              {enabledNotifications === 0 ? <div className={`mt-3 rounded-xl border border-dashed p-3 text-sm ${isDarkMode ? "border-slate-700 bg-slate-800/70 text-slate-400" : "border-[#D9E2EC] bg-[#F7FAFD] text-[#697586]"}`}>No notification channels are enabled yet.</div> : null}
             </div>
           </div>
 
@@ -208,31 +280,31 @@ export default function SettingsPage() {
                   <ShieldCheck className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="font-semibold text-[#161A21]">Security & preferences</p>
-                  <p className="text-sm text-[#697586]">Protect access and personalize the workspace.</p>
+                  <p className={headingTextClass}>Security & preferences</p>
+                  <p className={mutedTextClass}>Protect access and personalize the workspace.</p>
                 </div>
               </div>
 
               <div className="mt-4 space-y-3">
-                <label className="text-sm text-[#697586]">
-                  <span className="mb-1.5 block font-medium text-[#161A21]">Role</span>
-                  <input value={form.role} onChange={(event) => handleFieldChange("role", event.target.value)} className="w-full rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2.5 text-sm outline-none focus:border-[#3C87E9]" />
+                <label className={mutedTextClass}>
+                  <span className={`mb-1.5 block font-medium ${isDarkMode ? "text-slate-100" : "text-[#161A21]"}`}>Role</span>
+                  <input value={form.role} onChange={(event) => handleFieldChange("role", event.target.value)} className={fieldClass} />
                 </label>
-                <label className="text-sm text-[#697586]">
-                  <span className="mb-1.5 block font-medium text-[#161A21]">Preferred language</span>
-                  <select value={form.language} onChange={(event) => handleFieldChange("language", event.target.value)} className="w-full rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2.5 text-sm outline-none focus:border-[#3C87E9]">
+                <label className={mutedTextClass}>
+                  <span className={`mb-1.5 block font-medium ${isDarkMode ? "text-slate-100" : "text-[#161A21]"}`}>Preferred language</span>
+                  <select value={form.language} onChange={(event) => handleFieldChange("language", event.target.value)} className={fieldClass}>
                     <option value="English">English</option>
                     <option value="Spanish">Spanish</option>
                     <option value="German">German</option>
                   </select>
                 </label>
-                <label className="text-sm text-[#697586]">
-                  <span className="mb-1.5 block font-medium text-[#161A21]">New password</span>
-                  <input type="password" value={form.newPassword} onChange={(event) => handleFieldChange("newPassword", event.target.value)} className="w-full rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2.5 text-sm outline-none focus:border-[#3C87E9]" placeholder="Leave blank to keep current" />
+                <label className={mutedTextClass}>
+                  <span className={`mb-1.5 block font-medium ${isDarkMode ? "text-slate-100" : "text-[#161A21]"}`}>New password</span>
+                  <input type="password" value={form.newPassword} onChange={(event) => handleFieldChange("newPassword", event.target.value)} className={fieldClass} placeholder="Leave blank to keep current" />
                 </label>
-                <label className="text-sm text-[#697586]">
-                  <span className="mb-1.5 block font-medium text-[#161A21]">Confirm password</span>
-                  <input type="password" value={form.confirmPassword} onChange={(event) => handleFieldChange("confirmPassword", event.target.value)} className="w-full rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2.5 text-sm outline-none focus:border-[#3C87E9]" />
+                <label className={mutedTextClass}>
+                  <span className={`mb-1.5 block font-medium ${isDarkMode ? "text-slate-100" : "text-[#161A21]"}`}>Confirm password</span>
+                  <input type="password" value={form.confirmPassword} onChange={(event) => handleFieldChange("confirmPassword", event.target.value)} className={fieldClass} />
                 </label>
               </div>
             </div>
@@ -243,23 +315,23 @@ export default function SettingsPage() {
                   <Lock className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="font-semibold text-[#161A21]">Account controls</p>
-                  <p className="text-sm text-[#697586]">Enable security features and personalize the interface.</p>
+                  <p className={headingTextClass}>Account controls</p>
+                  <p className={mutedTextClass}>Enable security features and personalize the interface.</p>
                 </div>
               </div>
 
               <div className="mt-4 space-y-3">
-                <label className="flex items-center justify-between rounded-xl border border-[#D9E2EC] bg-[#F7FAFD] p-3">
+                <label className={`${rowClass} flex items-center justify-between`}>
                   <div>
-                    <p className="font-medium text-[#161A21]">Two-factor authentication</p>
-                    <p className="mt-1 text-sm text-[#697586]">Require a second sign-in step for extra protection.</p>
+                    <p className={isDarkMode ? "font-medium text-slate-100" : "font-medium text-[#161A21]"}>Two-factor authentication</p>
+                    <p className={`mt-1 text-sm ${mutedTextClass}`}>Require a second sign-in step for extra protection.</p>
                   </div>
                   <input type="checkbox" checked={form.twoFactor} onChange={(event) => handleFieldChange("twoFactor", event.target.checked)} className="h-4 w-4 rounded border-[#D9E2EC] text-[#3C87E9] focus:ring-[#3C87E9]" />
                 </label>
-                <label className="flex items-center justify-between rounded-xl border border-[#D9E2EC] bg-[#F7FAFD] p-3">
+                <label className={`${rowClass} flex items-center justify-between`}>
                   <div>
-                    <p className="font-medium text-[#161A21]">Dark mode</p>
-                    <p className="mt-1 text-sm text-[#697586]">Switch the interface to a calmer nighttime palette.</p>
+                    <p className={isDarkMode ? "font-medium text-slate-100" : "font-medium text-[#161A21]"}>Dark mode</p>
+                    <p className={`mt-1 text-sm ${mutedTextClass}`}>Switch the interface to a calmer nighttime palette.</p>
                   </div>
                   <input type="checkbox" checked={form.darkMode} onChange={(event) => handleFieldChange("darkMode", event.target.checked)} className="h-4 w-4 rounded border-[#D9E2EC] text-[#3C87E9] focus:ring-[#3C87E9]" />
                 </label>

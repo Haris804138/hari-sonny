@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Filter,
   ArrowUpDown,
@@ -35,6 +35,10 @@ export default function OrdersPage() {
   const pagesPerGroup = 3;
 
   const [currentPage, setCurrentPage] = useState(1);
+  const [sortOption, setSortOption] = useState<"date" | "customer" | "status" | "type">("date");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterStatus, setFilterStatus] = useState<"All" | Order["status"]>("All");
+  const [filterType, setFilterType] = useState<"All" | Order["type"]>("All");
 
   useEffect(() => {
     const fetchOrders = async () => {
@@ -59,9 +63,41 @@ export default function OrdersPage() {
     fetchOrders();
   }, []);
 
-  const totalPages = Math.ceil(orders.length / itemsPerPage);
+  const filteredOrders = useMemo(() => {
+    return orders.filter((order) => {
+      const matchesSearch =
+        order.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        order.customer.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        order.item.toLowerCase().includes(searchQuery.toLowerCase());
+
+      const matchesStatus = filterStatus === "All" || order.status === filterStatus;
+      const matchesType = filterType === "All" || order.type === filterType;
+
+      return matchesSearch && matchesStatus && matchesType;
+    });
+  }, [orders, searchQuery, filterStatus, filterType]);
+
+  const sortedOrders = useMemo(() => {
+    return [...filteredOrders].sort((a, b) => {
+      if (sortOption === "date") {
+        return new Date(b.date).getTime() - new Date(a.date).getTime();
+      }
+      if (sortOption === "customer") {
+        return a.customer.localeCompare(b.customer);
+      }
+      if (sortOption === "status") {
+        return a.status.localeCompare(b.status);
+      }
+      if (sortOption === "type") {
+        return a.type.localeCompare(b.type);
+      }
+      return 0;
+    });
+  }, [filteredOrders, sortOption]);
+
+  const totalPages = Math.ceil(sortedOrders.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
-  const currentOrders = orders.slice(startIndex, startIndex + itemsPerPage);
+  const currentOrders = sortedOrders.slice(startIndex, startIndex + itemsPerPage);
 
   const currentGroup = Math.floor((currentPage - 1) / pagesPerGroup);
   const startPage = currentGroup * pagesPerGroup + 1;
@@ -74,6 +110,27 @@ export default function OrdersPage() {
     if (status === "Processed") return "bg-yellow-100 text-yellow-700";
     if (status === "Delivered") return "bg-green-100 text-green-700";
     if (status === "Shipped") return "bg-orange-100 text-orange-700";
+  };
+
+  const exportOrdersToCSV = (ordersToExport: Order[]) => {
+    if (!ordersToExport || ordersToExport.length === 0) return;
+
+    const headers = ["Order ID", "Customer", "Item", "Order Date", "Status", "Type"];
+    const rows = ordersToExport.map((o) => [o.id, o.customer, o.item, o.date, o.status, o.type]);
+
+    const csvContent = [headers, ...rows]
+      .map((r) => r.map((c) => `${String(c).replace(/"/g, '""')}`).join(","))
+      .join("\r\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `orders-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   };
 
   const handleStatusChange = async (id: string, status: Order["status"]) => {
@@ -114,16 +171,13 @@ export default function OrdersPage() {
 
       {/* export btn */}
       <div className="flex my-5">
-        <div className="ml-auto bg-[#3C87E9] rounded-lg px-5 py-3 flex items-center gap-2 h-12 cursor-pointer">
-          <Image
-            src='/export.png'
-            alt="export icon"
-            width={20}
-            height={20}
-          />
-
-          <span className="text-[#FEFBF6] text-[20px] font-bold"> Export</span>
-        </div>
+        <button
+          onClick={() => exportOrdersToCSV(currentOrders)}
+          className="ml-auto bg-[#3C87E9] rounded-lg px-5 py-3 flex items-center gap-2 h-12 text-white"
+        >
+          <Image src="/export.png" alt="export icon" width={20} height={20} />
+          <span className="text-[20px] font-bold"> Export</span>
+        </button>
       </div>
 
 
@@ -181,14 +235,69 @@ export default function OrdersPage() {
 
 
       {/* 2 btns */}
-      <div className="flex justify-end gap-2 p-4 text-gray-600 ">
-        <button className="border border-[#D3DCE3] px-3 py-1 rounded-lg flex items-center gap-2 text-sm">
-          <Filter size={14} /> Filter
-        </button>
+      <div className="flex flex-wrap justify-end gap-2 p-4 text-gray-600">
+        <div className="border border-[#D3DCE3] rounded-lg px-3 py-1 text-sm flex items-center gap-2">
+          <Filter size={14} />
+          <input
+            value={searchQuery}
+            onChange={(event) => {
+              setSearchQuery(event.target.value);
+              setCurrentPage(1);
+            }}
+            placeholder="Search orders"
+            className="bg-transparent outline-none text-sm"
+          />
+        </div>
 
-        <button className="border border-[#D3DCE3] px-3 py-1 rounded-lg flex items-center gap-2 text-sm">
-          <ArrowUpDown size={14} /> Sort By
-        </button>
+        <div className="border border-[#D3DCE3] rounded-lg px-3 py-1 text-sm flex items-center gap-2">
+          <label className="text-xs text-gray-500">Status:</label>
+          <select
+            value={filterStatus}
+            onChange={(event) => {
+              setFilterStatus(event.target.value as "All" | Order["status"]);
+              setCurrentPage(1);
+            }}
+            className="bg-transparent outline-none text-sm"
+          >
+            <option value="All">All</option>
+            <option value="Processed">Processed</option>
+            <option value="Shipped">Shipped</option>
+            <option value="Delivered">Delivered</option>
+          </select>
+        </div>
+
+        <div className="border border-[#D3DCE3] rounded-lg px-3 py-1 text-sm flex items-center gap-2">
+          <label className="text-xs text-gray-500">Type:</label>
+          <select
+            value={filterType}
+            onChange={(event) => {
+              setFilterType(event.target.value as "All" | Order["type"]);
+              setCurrentPage(1);
+            }}
+            className="bg-transparent outline-none text-sm"
+          >
+            <option value="All">All</option>
+            <option value="Shipping">Shipping</option>
+            <option value="Pickup">Pickup</option>
+          </select>
+        </div>
+
+        <div className="border border-[#D3DCE3] rounded-lg flex items-center gap-2 px-3 py-1 text-sm">
+          <ArrowUpDown size={14} />
+          <select
+            value={sortOption}
+            onChange={(event) => {
+              setSortOption(event.target.value as "date" | "customer" | "status" | "type");
+              setCurrentPage(1);
+            }}
+            className="bg-transparent outline-none text-sm"
+          >
+            <option value="date">Newest Date</option>
+            <option value="customer">Customer</option>
+            <option value="status">Status</option>
+            <option value="type">Type</option>
+          </select>
+        </div>
       </div>
 
       {/* TABLE  -----------------------ok asae*/}

@@ -5,10 +5,16 @@ import Image from "next/image";
 
 interface HeaderActionsProps {
   searchPlaceholder?: string;
+  /** Optional controlled value for the search input */
+  searchValue?: string;
+  /** Optional change handler for controlled search input */
+  onSearchChange?: (value: string) => void;
 }
 
 export default function HeaderActions({
   searchPlaceholder = "Search",
+  searchValue,
+  onSearchChange,
 }: HeaderActionsProps) {
   return (
     <div className="flex items-center gap-4">
@@ -17,6 +23,8 @@ export default function HeaderActions({
         <input
           type="text"
           placeholder={searchPlaceholder}
+          value={searchValue}
+          onChange={(e) => onSearchChange?.(e.target.value)}
           className="w-85 h-11.5 rounded-xl border border-gray-300 pl-5 pr-12 text-sm outline-none focus:border-[#3B82F6] focus:ring-2 focus:ring-blue-200 transition placeholder:text-gray-400"
         />
 
