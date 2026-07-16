@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import { Filter, Pencil, Trash2 } from "lucide-react";
 import SuperAdminAddProduct from "@/components/addProducts/SuperAdminAddProduct";
@@ -42,6 +42,8 @@ const products: Product[] = [
 export default function ProductsPage() {
   const router = useRouter()
 
+  const [search, setSearch] = useState("");
+
   const [currentPage, setCurrentPage] = useState(1);
   //   const [role, setRole] = useState<"super-admin" | "admin">("super-admin");
   const [openModal, setOpenModal] = useState(false);
@@ -54,9 +56,22 @@ export default function ProductsPage() {
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
 
-  const currentProducts = products.slice(indexOfFirstItem, indexOfLastItem);
+  const filteredProducts = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return products;
 
-  const totalPages = Math.ceil(products.length / itemsPerPage);
+    return products.filter((p) => {
+      return (
+        p.name.toLowerCase().includes(q) ||
+        p.sku.toLowerCase().includes(q) ||
+        p.id.toString().includes(q)
+      );
+    });
+  }, [search]);
+
+  const currentProducts = filteredProducts.slice(indexOfFirstItem, indexOfLastItem);
+
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / itemsPerPage));
 
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
@@ -67,7 +82,11 @@ export default function ProductsPage() {
         <h1 className="text-xl font-semibold text-[#161A21]">Products</h1>
 
         {/* Header Actions */}
-        <HeaderActions />
+        <HeaderActions
+          searchPlaceholder="Search by SKU, ID, or name"
+          searchValue={search}
+          onSearchChange={setSearch}
+        />
       </div>
 
       {/* Buttons */}
