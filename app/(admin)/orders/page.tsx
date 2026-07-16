@@ -76,6 +76,27 @@ export default function OrdersPage() {
     if (status === "Shipped") return "bg-orange-100 text-orange-700";
   };
 
+  const exportOrdersToCSV = (ordersToExport: Order[]) => {
+    if (!ordersToExport || ordersToExport.length === 0) return;
+
+    const headers = ["Order ID", "Customer", "Item", "Order Date", "Status", "Type"];
+    const rows = ordersToExport.map((o) => [o.id, o.customer, o.item, o.date, o.status, o.type]);
+
+    const csvContent = [headers, ...rows]
+      .map((r) => r.map((c) => `${String(c).replace(/"/g, '""')}`).join(","))
+      .join("\r\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `orders-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
   const handleStatusChange = async (id: string, status: Order["status"]) => {
     try {
       const response = await fetch("/api/orders", {
@@ -114,16 +135,13 @@ export default function OrdersPage() {
 
       {/* export btn */}
       <div className="flex my-5">
-        <div className="ml-auto bg-[#3C87E9] rounded-lg px-5 py-3 flex items-center gap-2 h-12 cursor-pointer">
-          <Image
-            src='/export.png'
-            alt="export icon"
-            width={20}
-            height={20}
-          />
-
-          <span className="text-[#FEFBF6] text-[20px] font-bold"> Export</span>
-        </div>
+        <button
+          onClick={() => exportOrdersToCSV(currentOrders)}
+          className="ml-auto bg-[#3C87E9] rounded-lg px-5 py-3 flex items-center gap-2 h-12 text-white"
+        >
+          <Image src="/export.png" alt="export icon" width={20} height={20} />
+          <span className="text-[20px] font-bold"> Export</span>
+        </button>
       </div>
 
 
