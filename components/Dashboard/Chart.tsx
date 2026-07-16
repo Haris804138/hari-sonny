@@ -37,7 +37,7 @@ const Chart = () => {
     <div className=" flex gap-2">
 
       {/* ================= LEFT: REVENUE CHART ================= */}
-      <div className="bg-white border border-[#E6ECF2] rounded-xl p-6 h-77.5 w-[58%]">
+      <div className="bg-white border border-[#E6ECF2] rounded-xl p-6 h-[320px] w-[58%] min-w-0">
         {/* top header */}
         <div className="flex items-start justify-between ">
           <div>
@@ -58,7 +58,7 @@ const Chart = () => {
         <p className="text-sm text-[#131313] mb-3">Growth</p>
 
         {/* chart */}
-        <div className="h-[200px]">
+        <div className="mt-4 h-[220px] min-h-[220px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
               data={revenueData}
@@ -116,7 +116,7 @@ const Chart = () => {
 
 
       {/* ================= RIGHT: PIE ================= */}
-      <div className="bg-white border border-[#D3DCE3] rounded-lg w-146.25 h-78.75 px-4 py-6">
+      <div className="bg-white border border-[#D3DCE3] rounded-lg w-[42%] min-w-0 h-[320px] px-4 py-6">
 
         {/* Header */}
         <div className="flex items-start justify-between mb-6">
@@ -136,10 +136,10 @@ const Chart = () => {
         </div>
 
         {/* Body */}
-        <div className="flex items-center justify-between h-52.5">
+        <div className="flex items-center justify-between h-[220px] min-h-[220px]">
 
           {/* Donut */}
-          <div className="relative w-45 h-45">
+          <div className="relative h-[180px] w-[180px] flex-shrink-0">
 
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
