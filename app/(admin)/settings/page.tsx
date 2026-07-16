@@ -129,6 +129,35 @@ export default function SettingsPage() {
     setSuccess("");
   };
 
+  const timezoneOptions = [
+    "UTC-12:00 (Baker Island)",
+    "UTC-11:00 (Niue)",
+    "UTC-10:00 (Hawaii)",
+    "UTC-9:00 (Alaska)",
+    "UTC-8:00 (Pacific Time)",
+    "UTC-7:00 (Mountain Time)",
+    "UTC-6:00 (Central Time)",
+    "UTC-5:00 (New York)",
+    "UTC-4:00 (Santiago)",
+    "UTC-3:00 (Buenos Aires)",
+    "UTC-2:00 (South Georgia)",
+    "UTC-1:00 (Azores)",
+    "UTC+0:00 (London)",
+    "UTC+1:00 (Berlin)",
+    "UTC+2:00 (Athens)",
+    "UTC+3:00 (Nairobi)",
+    "UTC+4:00 (Dubai)",
+    "UTC+5:00 (Karachi)",
+    "UTC+5:30 (Mumbai)",
+    "UTC+6:00 (Dhaka)",
+    "UTC+7:00 (Bangkok)",
+    "UTC+8:00 (Singapore)",
+    "UTC+9:00 (Tokyo)",
+    "UTC+10:00 (Sydney)",
+    "UTC+11:00 (Solomon Is.)",
+    "UTC+12:00 (Auckland)",
+  ];
+
   const isDarkMode = form.darkMode;
   const pageShellClass = isDarkMode
     ? "space-y-5 bg-slate-950 p-1 text-slate-100"
@@ -202,7 +231,13 @@ export default function SettingsPage() {
                 </label>
                 <label className={mutedTextClass}>
                   <span className={`mb-1.5 block font-medium ${isDarkMode ? "text-slate-100" : "text-[#161A21]"}`}>Timezone</span>
-                  <input value={form.timezone} onChange={(event) => handleFieldChange("timezone", event.target.value)} className={fieldClass} />
+                  <select value={form.timezone} onChange={(event) => handleFieldChange("timezone", event.target.value)} className={fieldClass}>
+                    {timezoneOptions.map((timezone) => (
+                      <option key={timezone} value={timezone}>
+                        {timezone}
+                      </option>
+                    ))}
+                  </select>
                 </label>
               </div>
             </div>
