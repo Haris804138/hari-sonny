@@ -50,6 +50,9 @@ export default function ProductsPage() {
   const { role } = useRole();
   const [openMenu, setOpenMenu] = useState(false);
   const [openBulkModal, setOpenBulkModal] = useState(false);
+  const [productList, setProductList] = useState<Product[]>(products);
+  const [productToDelete, setProductToDelete] = useState<Product | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const itemsPerPage = 8;
 
@@ -58,16 +61,16 @@ export default function ProductsPage() {
 
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return products;
+    if (!q) return productList;
 
-    return products.filter((p) => {
+    return productList.filter((p) => {
       return (
         p.name.toLowerCase().includes(q) ||
         p.sku.toLowerCase().includes(q) ||
         p.id.toString().includes(q)
       );
     });
-  }, [search]);
+  }, [search, productList]);
 
   const currentProducts = filteredProducts.slice(indexOfFirstItem, indexOfLastItem);
 
@@ -206,9 +209,24 @@ export default function ProductsPage() {
                 {/* Action */}
                 <td className="flex justify-center gap-3 py-3">
 
-                  <Pencil size={16} className="text-gray-500 cursor-pointer" />
+                  <Pencil
+                    size={16}
+                    className="text-gray-500 cursor-pointer"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      router.push(`/products/${product.id}`);
+                    }}
+                  />
 
-                  <Trash2 size={16} className="text-red-500 cursor-pointer" />
+                  <Trash2
+                    size={16}
+                    className="text-red-500 cursor-pointer"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setProductToDelete(product);
+                      setDeleteOpen(true);
+                    }}
+                  />
 
                 </td>
 
@@ -224,6 +242,44 @@ export default function ProductsPage() {
           role === "super-admin"
             ? <SuperAdminAddProduct setOpenModal={setOpenModal} />
             : <AdminAddProduct setOpenModal={setOpenModal} />
+        )}
+
+        {/* Delete confirmation modal */}
+        {deleteOpen && productToDelete && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+            <div className="bg-white w-96 rounded-2xl p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-200">
+              <h2 className="text-lg font-bold text-[#161A21] mb-2">Delete Product</h2>
+              <p className="text-sm text-gray-500 mb-4">Are you sure you want to delete <strong>{productToDelete.name}</strong>?</p>
+
+              <div className="flex justify-end gap-3 mt-6 border-t border-gray-100 pt-4">
+                <button
+                  onClick={() => {
+                    setDeleteOpen(false);
+                    setProductToDelete(null);
+                  }}
+                  className="px-4 py-2 border border-[#B8C4D4] rounded-lg text-sm text-[#161A21] hover:bg-gray-50 transition"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  onClick={() => {
+                    if (!productToDelete) return;
+                    const next = productList.filter((p) => p.id !== productToDelete.id);
+                    setProductList(next);
+                    setDeleteOpen(false);
+                    setProductToDelete(null);
+
+                    const newTotalPages = Math.max(1, Math.ceil(next.length / itemsPerPage));
+                    if (currentPage > newTotalPages) setCurrentPage(newTotalPages);
+                  }}
+                  className="bg-[#D92D20] text-white px-5 py-2 rounded-lg text-sm font-semibold hover:bg-red-700 transition"
+                >
+                  Delete Product
+                </button>
+              </div>
+            </div>
+          </div>
         )}
 
       </div>
