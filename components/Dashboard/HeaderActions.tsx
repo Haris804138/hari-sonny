@@ -2,6 +2,7 @@
 
 import { Search, Bell, ChevronDown } from "lucide-react";
 import Image from "next/image";
+import { useState } from "react";
 
 interface HeaderActionsProps {
   searchPlaceholder?: string;
@@ -16,6 +17,8 @@ export default function HeaderActions({
   searchValue,
   onSearchChange,
 }: HeaderActionsProps) {
+  const [showNotificationToast, setShowNotificationToast] = useState(false);
+
   return (
     <div className="flex items-center gap-4">
       {/* Search */}
@@ -32,11 +35,29 @@ export default function HeaderActions({
       </div>
 
       {/* Notification */}
-      <button className="relative flex h-11.5 w-11.5 items-center justify-center rounded-full border border-gray-300 bg-white hover:bg-gray-100 transition">
-        <Bell className="w-5 h-5 text-gray-700" />
+      <div className="relative">
+        <button
+          onClick={() => setShowNotificationToast(true)}
+          className="relative flex h-11.5 w-11.5 items-center justify-center rounded-full border border-gray-300 bg-white hover:bg-gray-100 transition"
+        >
+          <Bell className="w-5 h-5 text-gray-700" />
 
-        <span className="absolute top-3 right-3 h-2 w-2 rounded-full bg-red-500" />
-      </button>
+          <span className="absolute top-3 right-3 h-2 w-2 rounded-full bg-red-500" />
+        </button>
+
+        {showNotificationToast && (
+          <div className="absolute right-0 mt-2 w-56 rounded-lg border border-gray-200 bg-white p-3 text-sm shadow-lg">
+            <p className="font-semibold text-[#161A21]">New notification</p>
+            <p className="mt-1 text-gray-500">You have 3 new product updates to review.</p>
+            <button
+              onClick={() => setShowNotificationToast(false)}
+              className="mt-2 text-xs font-medium text-blue-600"
+            >
+              Close
+            </button>
+          </div>
+        )}
+      </div>
 
       {/* Profile */}
       <button className="flex items-center gap-3 rounded-xl border border-gray-300 bg-white px-4 py-2 hover:bg-gray-50 transition">
