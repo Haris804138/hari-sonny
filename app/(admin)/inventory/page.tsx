@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { AlertTriangle, Boxes, Package, Search, Bell, Filter, ArrowUpDown } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
@@ -35,6 +35,9 @@ export default function InventoryPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [editingQuantities, setEditingQuantities] = useState<Record<number, string>>({});
   const [savingId, setSavingId] = useState<number | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"All" | InventoryItem["status"]>("All");
+  const [sortMode, setSortMode] = useState<"name" | "quantity" | "status">("name");
 
   const itemsPerPage = 8;
   const pagesPerGroup = 3;
@@ -62,9 +65,41 @@ export default function InventoryPage() {
     fetchInventory();
   }, []);
 
-  const totalPages = Math.ceil(inventory.length / itemsPerPage);
+  const filteredInventory = useMemo(() => {
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+
+    return inventory.filter((item) => {
+      const matchesSearch =
+        normalizedQuery.length === 0 ||
+        item.productName.toLowerCase().includes(normalizedQuery) ||
+        item.sku.toLowerCase().includes(normalizedQuery);
+      const matchesStatus = statusFilter === "All" || item.status === statusFilter;
+
+      return matchesSearch && matchesStatus;
+    });
+  }, [inventory, searchQuery, statusFilter]);
+
+  const sortedInventory = useMemo(() => {
+    const items = [...filteredInventory];
+
+    items.sort((a, b) => {
+      if (sortMode === "quantity") {
+        return a.quantity - b.quantity;
+      }
+
+      if (sortMode === "status") {
+        return a.status.localeCompare(b.status);
+      }
+
+      return a.productName.localeCompare(b.productName);
+    });
+
+    return items;
+  }, [filteredInventory, sortMode]);
+
+  const totalPages = Math.max(1, Math.ceil(sortedInventory.length / itemsPerPage));
   const startIndex = (currentPage - 1) * itemsPerPage;
-  const currentItems = inventory.slice(startIndex, startIndex + itemsPerPage);
+  const currentItems = sortedInventory.slice(startIndex, startIndex + itemsPerPage);
   const currentGroup = Math.floor((currentPage - 1) / pagesPerGroup);
   const startPage = currentGroup * pagesPerGroup + 1;
   const endPage = Math.min(startPage + pagesPerGroup - 1, totalPages);
@@ -103,6 +138,34 @@ export default function InventoryPage() {
     if (status === "Low Stock") return "bg-orange-100 text-orange-700";
     return "bg-red-100 text-red-700";
   };
+
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    setCurrentPage(1);
+  };
+
+  const cycleStatusFilter = () => {
+    setStatusFilter((current) => {
+      if (current === "All") return "In Stock";
+      if (current === "In Stock") return "Low Stock";
+      if (current === "Low Stock") return "Out of Stock";
+      return "All";
+    });
+    setCurrentPage(1);
+  };
+
+  const cycleSortMode = () => {
+    setSortMode((current) => {
+      if (current === "name") return "quantity";
+      if (current === "quantity") return "status";
+      return "name";
+    });
+    setCurrentPage(1);
+  };
+
+  const filterLabel = statusFilter === "All" ? "Filter" : `Filter: ${statusFilter}`;
+  const sortLabel =
+    sortMode === "name" ? "Sort By" : sortMode === "quantity" ? "Sort: Quantity" : "Sort: Status";
 
   const handleQuantityChange = (id: number, value: string) => {
     setEditingQuantities((prev) => ({ ...prev, [id]: value }));
@@ -147,13 +210,19 @@ export default function InventoryPage() {
         description="Track stock levels, reorder points, and recent inventory updates."
         action={
           <div className="flex items-center gap-2">
-            <button className="flex items-center gap-2 rounded-lg border border-[#D3DCE3] bg-white px-4 py-2 text-sm text-[#161A21]">
+            <button
+              onClick={cycleStatusFilter}
+              className="flex items-center gap-2 rounded-lg border border-[#D3DCE3] bg-white px-4 py-2 text-sm text-[#161A21]"
+            >
               <Filter size={14} />
-              Filter
+              {filterLabel}
             </button>
-            <button className="flex items-center gap-2 rounded-lg border border-[#D3DCE3] bg-white px-4 py-2 text-sm text-[#161A21]">
+            <button
+              onClick={cycleSortMode}
+              className="flex items-center gap-2 rounded-lg border border-[#D3DCE3] bg-white px-4 py-2 text-sm text-[#161A21]"
+            >
               <ArrowUpDown size={14} />
-              Sort By
+              {sortLabel}
             </button>
           </div>
         }
@@ -164,7 +233,9 @@ export default function InventoryPage() {
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
             <input
-              placeholder="Search"
+              value={searchQuery}
+              onChange={(event) => handleSearchChange(event.target.value)}
+              placeholder="Search by product or SKU"
               className="w-80 rounded-lg border border-[#D3DCE3] bg-white py-2 pl-10 pr-4 text-sm outline-none"
             />
           </div>
