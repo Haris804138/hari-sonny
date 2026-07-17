@@ -86,6 +86,7 @@ export default function ReturnsPage() {
     from: "",
     to: "",
   });
+  const [searchQuery, setSearchQuery] = useState("");
   const [confirmModal, setConfirmModal] = useState<ConfirmModalState>({
     request: null,
     action: null,
@@ -95,7 +96,14 @@ export default function ReturnsPage() {
   const itemsPerPage = 6;
 
   const filteredReturns = useMemo(() => {
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+
     return returns.filter((item) => {
+      const matchesSearch =
+        normalizedQuery.length === 0 ||
+        item.id.toLowerCase().includes(normalizedQuery) ||
+        item.customer.toLowerCase().includes(normalizedQuery) ||
+        item.product.toLowerCase().includes(normalizedQuery);
       const matchesStatus = filters.status === "All" || item.status === filters.status;
       const from = filters.from ? new Date(filters.from) : null;
       const to = filters.to ? new Date(filters.to) : null;
@@ -104,9 +112,9 @@ export default function ReturnsPage() {
       const matchesFrom = !from || itemDate >= from;
       const matchesTo = !to || itemDate <= to;
 
-      return matchesStatus && matchesFrom && matchesTo;
+      return matchesSearch && matchesStatus && matchesFrom && matchesTo;
     });
-  }, [filters, returns]);
+  }, [filters, returns, searchQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filteredReturns.length / itemsPerPage));
   const startIndex = (currentPage - 1) * itemsPerPage;
@@ -142,7 +150,12 @@ export default function ReturnsPage() {
           <div className="relative w-full sm:w-72">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
             <input
-              placeholder="Search"
+              value={searchQuery}
+              onChange={(event) => {
+                setSearchQuery(event.target.value);
+                setCurrentPage(1);
+              }}
+              placeholder="Search by return, customer, or product"
               className="w-full rounded-lg border border-[#D3DCE3] bg-white py-2 pl-10 pr-4 text-sm outline-none"
             />
           </div>
