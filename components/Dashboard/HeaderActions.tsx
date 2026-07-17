@@ -7,9 +7,7 @@ interface HeaderActionsProps {
   searchPlaceholder?: string;
 }
 
-export default function HeaderActions({
-  searchPlaceholder = "Search",
-}: HeaderActionsProps) {
+export default function HeaderActions({}: Readonly<HeaderActionsProps>) {
   return (
     <div className="flex items-center gap-4">
       {/* Profile */}
