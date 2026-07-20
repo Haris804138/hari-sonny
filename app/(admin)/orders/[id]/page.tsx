@@ -110,13 +110,13 @@ export default function OrderDetails() {
   const currentStatus = order?.status ?? selectedStatus;
 
   return (
-    <div className="p-4 bg-gray-50 min-h-screen">
+    <div className="p-4 bg-gray-50 dark:bg-slate-950 dark:text-slate-100 min-h-screen">
 
       {/* HEADER */}
       <header className=" px-6 py-4 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[#161A21]">Orders</h1>
-          <p className="text-sm text-gray-500">Business performance overview</p>
+          <h1 className="text-2xl font-bold text-[#161A21] dark:text-slate-100">Orders</h1>
+          <p className="text-sm text-gray-500 dark:text-slate-400">Business performance overview</p>
         </div>
         {/* Header Actions */}
         <HeaderActions />
@@ -136,7 +136,7 @@ export default function OrderDetails() {
         </div>
       </div>
 
-      {loading && <div className="mb-4 text-sm text-gray-500">Loading order...</div>}
+      {loading && <div className="mb-4 text-sm text-gray-500 dark:text-slate-400">Loading order...</div>}
       {error && <div className="mb-4 text-sm text-red-500">{error}</div>}
 
       <div className="grid grid-cols-3 gap-6">
@@ -147,7 +147,7 @@ export default function OrderDetails() {
 
           {/* ORDER HEADER */}
 
-          <div className="bg-white p-6 rounded-xl border border-[#D3DCE3]">
+          <div className="bg-white p-6 rounded-xl border border-[#D3DCE3] dark:bg-slate-900 dark:border-slate-700">
 
             <div className="flex justify-between items-center">
 
@@ -155,7 +155,7 @@ export default function OrderDetails() {
 
                 <div className="flex items-center gap-3">
 
-                  <h2 className="font-semibold text-lg text-[#161A21]">
+                  <h2 className="font-semibold text-lg text-[#161A21] dark:text-slate-100">
                     Order #{order?.id ?? id}
                   </h2>
 
@@ -173,7 +173,7 @@ export default function OrderDetails() {
 
                 </div>
 
-                <p className="text-sm text-gray-500 mt-1">
+                <p className="text-sm text-gray-500 mt-1 dark:text-slate-400">
                   Placed on {order?.date ?? "Unknown"}
                 </p>
 
@@ -184,7 +184,7 @@ export default function OrderDetails() {
                 value={selectedStatus}
                 onChange={(event) => handleStatusChange(event.target.value as Order["status"])}
                 disabled={updatingStatus}
-                className="border border-[#536680] text-gray-600 px-4 py-2 rounded-lg text-sm"
+                className="border border-[#536680] text-gray-600 px-4 py-2 rounded-lg text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               >
                 <option value="Processed">Processed</option>
                 <option value="Shipped">Shipped</option>
@@ -198,7 +198,7 @@ export default function OrderDetails() {
             <div className="relative w-full flex mt-4 flex-col">
 
               {/* Blue Background Line */}
-              <div className="w-full h-[7px] bg-[#D8E6F4]"></div>
+              <div className="w-full h-[7px] bg-[#D8E6F4] dark:bg-slate-700"></div>
 
               {/* Orange Progress */}
               <div className="absolute top-0 left-0 h-[7px] w-[220px] bg-[#FFB85C]"></div>
@@ -206,7 +206,7 @@ export default function OrderDetails() {
               {/* Steps */}
               <div className="flex items-center justify-between w-full">
 
-                <div className="flex-1 py-[10px] pr-[10px] text-center text-[#536680] font-semibold text-[16px]">
+                <div className="flex-1 py-[10px] pr-[10px] text-center text-[#536680] font-semibold text-[16px] dark:text-slate-300">
                   Order Placed
                 </div>
 
@@ -227,10 +227,10 @@ export default function OrderDetails() {
           </div>
 
           {/* ORDER ITEMS */}
-          <div className="">
+            <div className="">
 
-            <h3 className="font-semibold  py-[15px] bg-white border border-[#D3DCE3] p-4 text-[#161A21]  rounded-t-lg ">Order Items</h3>
-            <div className="flex items-center bg-white border border-[#D3DCE3] p-4 gap-4">
+            <h3 className="font-semibold  py-[15px] bg-white border border-[#D3DCE3] p-4 text-[#161A21]  rounded-t-lg dark:bg-slate-900 dark:border-slate-700 dark:text-slate-100">Order Items</h3>
+            <div className="flex items-center bg-white border border-[#D3DCE3] p-4 gap-4 dark:bg-slate-900 dark:border-slate-700">
               <Image
                 src='/apple.png'
                 alt="export icon"
@@ -238,8 +238,8 @@ export default function OrderDetails() {
                 height={60}
               />
               <div>
-                <p className="font-medium text-[#161A21]">{order?.item ?? "Apple Watch"}</p>
-                <p className="text-gray-500 text-sm"> {order?.type ?? "Shipping"} </p>
+                <p className="font-medium text-[#161A21] dark:text-slate-100">{order?.item ?? "Apple Watch"}</p>
+                <p className="text-gray-500 text-sm dark:text-slate-400"> {order?.type ?? "Shipping"} </p>
               </div>
 
               <div className="ml-auto text-sm mr-10 text-[#161A21]"> x1 </div>
@@ -248,13 +248,13 @@ export default function OrderDetails() {
           </div>
 
           {/* TOTAL */}
-          <div className="mt-6 text-sm space-y-2 text-right text-[#161A21]">
+              <div className="mt-6 text-sm space-y-2 text-right text-[#161A21] dark:text-slate-100">
 
             <p>Subtotal $176.99</p>
             <p>Tax $17.70</p>
             <p>Shipping $8.00</p>
 
-            <div className="inline-block border-t border-gray-400 pt-2 mt-2">
+              <div className="inline-block border-t border-gray-400 pt-2 mt-2 dark:border-slate-700">
               <p className="font-semibold text-lg">
                 Total $202.69
               </p>
@@ -266,16 +266,16 @@ export default function OrderDetails() {
 
         {/* RIGHT SIDE */}
 
-        <div className="space-y-6">
+          <div className="space-y-6">
 
           {/* CUSTOMER */}
-          <div className="bg-white rounded-xl border border-[#D3DCE3] overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#D3DCE3] text-left font-semibold">Customer Details </div>
+          <div className="bg-white rounded-xl border border-[#D3DCE3] overflow-hidden dark:bg-slate-900 dark:border-slate-700">
+            <div className="px-6 py-4 border-b border-[#D3DCE3] text-left font-semibold dark:border-slate-700">Customer Details </div>
             <div className="p-6 text-center">
               <div className="w-24 h-24 bg-gray-300 rounded-full mx-auto"></div>
-              <h3 className="mt-4 text-lg font-semibold text-[#161A21]"> {order?.customer ?? "Jane Doe"}</h3>
+              <h3 className="mt-4 text-lg font-semibold text-[#161A21] dark:text-slate-100"> {order?.customer ?? "Jane Doe"}</h3>
 
-              <div className="border-t border-[#D3DCE3] my-6"></div>
+              <div className="border-t border-[#D3DCE3] my-6 dark:border-slate-700"></div>
 
               <div className="space-y-6 text-left">
                 <div className="flex gap-3 items-start">
@@ -286,8 +286,8 @@ export default function OrderDetails() {
                     height={20}
                   />
                   <div>
-                    <p className="text-sm text-[#536680]">Email</p>
-                    <p className="text-sm text-black">jane.doe111@gmail.com</p>
+                    <p className="text-sm text-[#536680] dark:text-slate-400">Email</p>
+                    <p className="text-sm text-black dark:text-slate-100">jane.doe111@gmail.com</p>
                   </div>
                 </div>
                 <div className="flex gap-3 items-start">
@@ -325,10 +325,10 @@ export default function OrderDetails() {
 
           {/* DELIVERY */}
 
-          <div className="bg-white rounded-xl border border-[#D3DCE3] overflow-hidden relative">
+            <div className="bg-white rounded-xl border border-[#D3DCE3] overflow-hidden relative dark:bg-slate-900 dark:border-slate-700">
 
             {/* Header */}
-            <div className="px-6 py-4 border-b border-[#D3DCE3] font-semibold text-[#161A21]">
+            <div className="px-6 py-4 border-b border-[#D3DCE3] font-semibold text-[#161A21] dark:border-slate-700 dark:text-slate-100">
               Delivery
             </div>
 
@@ -336,9 +336,9 @@ export default function OrderDetails() {
 
               {/* Carrier */}
               <div>
-                <p className="text-sm text-[#536680] mb-2">Carrier Service</p>
+                <p className="text-sm text-[#536680] mb-2 dark:text-slate-400">Carrier Service</p>
 
-                <select className="w-full border border-[#536680] rounded-lg px-4 py-3 text-gray-600">
+                <select className="w-full border border-[#536680] rounded-lg px-4 py-3 text-gray-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
                   <option>FedEx Express</option>
                   <option>DHL</option>
                   <option>UPS</option>
