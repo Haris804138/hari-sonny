@@ -20,7 +20,7 @@ export default function AdminLayout({
   return (
     <RoleProvider>
       <ThemeProvider>
-        <div className="flex min-h-screen bg-gray-50">
+        <div className="flex min-h-screen bg-gray-50 dark:bg-slate-950 dark:text-slate-100">
 
           {/* Sidebar */}
           <div className="p-6">
