@@ -77,12 +77,12 @@ export default function ProductsPage() {
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / itemsPerPage));
 
   return (
-    <div className="p-6 bg-gray-50 min-h-screen">
+    <div className="p-6 bg-gray-50 dark:bg-slate-950 dark:text-slate-100 min-h-screen">
 
       {/* Header */}
       <div className="flex justify-between items-center mb-6">
 
-        <h1 className="text-xl font-semibold text-[#161A21]">Products</h1>
+        <h1 className="text-xl font-semibold text-[#161A21] dark:text-slate-100">Products</h1>
 
         {/* Header Actions */}
         <HeaderActions
@@ -95,7 +95,7 @@ export default function ProductsPage() {
       {/* Buttons */}
       <div className="flex justify-end gap-3 mb-4">
 
-        <button className="flex items-center gap-2 border text-[#697586] border-[#D3DCE3] px-4 py-2 rounded-lg bg-white text-sm">
+        <button className="flex items-center gap-2 border text-[#697586] border-[#D3DCE3] px-4 py-2 rounded-lg bg-white text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
           <Filter size={16} />
           Filter
         </button>
@@ -110,14 +110,14 @@ export default function ProductsPage() {
           </button>
 
           {openMenu && (
-            <div className="absolute right-0 mt-2 w-40 bg-white  border border-[#D3DCE3] rounded-lg shadow-md z-20">
+            <div className="absolute right-0 mt-2 w-40 bg-white  border border-[#D3DCE3] rounded-lg shadow-md z-20 dark:border-slate-700 dark:bg-slate-800">
 
               <button
                 onClick={() => {
                   setOpenModal(true);
                   setOpenMenu(false);
                 }}
-                className="block w-full text-left px-4 py-2 text-sm text-[#697586] hover:bg-gray-100"
+                className="block w-full text-left px-4 py-2 text-sm text-[#697586] hover:bg-gray-100 dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 Single Product
               </button>
@@ -127,7 +127,7 @@ export default function ProductsPage() {
                   setOpenBulkModal(true);
                   setOpenMenu(false);
                 }}
-                className="block w-full text-left px-4 py-2 text-sm text-[#697586] hover:bg-gray-100"
+                className="block w-full text-left px-4 py-2 text-sm text-[#697586] hover:bg-gray-100 dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 Bulk Upload
               </button>
@@ -145,11 +145,11 @@ export default function ProductsPage() {
       )}
 
       {/* Table */}
-      <div className="bg-white  border border-[#D3DCE3] rounded-xl overflow-hidden">
+      <div className="bg-white  border border-[#D3DCE3] rounded-xl overflow-hidden dark:bg-slate-900 dark:border-slate-700">
 
         <table className="w-full text-sm">
 
-          <thead className="bg-gray-100 text-gray-600">
+          <thead className="bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-slate-300">
             <tr>
               <th className="p-3 text-left">Image</th>
               <th className="text-left">Product Name</th>
@@ -169,7 +169,7 @@ export default function ProductsPage() {
               <tr
                 key={product.id}
                 onClick={() => router.push(`/products/${product.id}`)}
-                className="border-t  border-[#D3DCE3] cursor-pointer text-[#161A21] hover:bg-gray-50"
+                className="border-t  border-[#D3DCE3] cursor-pointer text-[#161A21] hover:bg-gray-50 dark:border-slate-700 dark:text-slate-100 dark:hover:bg-slate-800"
               >
 
                 {/* Image */}
@@ -211,7 +211,7 @@ export default function ProductsPage() {
 
                   <Pencil
                     size={16}
-                    className="text-gray-500 cursor-pointer"
+                    className="text-gray-500 cursor-pointer dark:text-slate-300"
                     onClick={(e) => {
                       e.stopPropagation();
                       router.push(`/products/${product.id}`);
@@ -238,26 +238,26 @@ export default function ProductsPage() {
 
         </table>
 
-        {openModal && (
+          {openModal && (
           role === "super-admin"
             ? <SuperAdminAddProduct setOpenModal={setOpenModal} />
             : <AdminAddProduct setOpenModal={setOpenModal} />
         )}
 
         {/* Delete confirmation modal */}
-        {deleteOpen && productToDelete && (
+          {deleteOpen && productToDelete && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-            <div className="bg-white w-96 rounded-2xl p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-200">
-              <h2 className="text-lg font-bold text-[#161A21] mb-2">Delete Product</h2>
-              <p className="text-sm text-gray-500 mb-4">Are you sure you want to delete <strong>{productToDelete.name}</strong>?</p>
+            <div className="bg-white w-96 rounded-2xl p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-200 dark:bg-slate-900 dark:text-slate-100">
+              <h2 className="text-lg font-bold text-[#161A21] mb-2 dark:text-slate-100">Delete Product</h2>
+              <p className="text-sm text-gray-500 mb-4 dark:text-slate-400">Are you sure you want to delete <strong>{productToDelete.name}</strong>?</p>
 
-              <div className="flex justify-end gap-3 mt-6 border-t border-gray-100 pt-4">
+              <div className="flex justify-end gap-3 mt-6 border-t border-gray-100 pt-4 dark:border-slate-700">
                 <button
                   onClick={() => {
                     setDeleteOpen(false);
                     setProductToDelete(null);
                   }}
-                  className="px-4 py-2 border border-[#B8C4D4] rounded-lg text-sm text-[#161A21] hover:bg-gray-50 transition"
+                  className="px-4 py-2 border border-[#B8C4D4] rounded-lg text-sm text-[#161A21] hover:bg-gray-50 transition dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                 >
                   Cancel
                 </button>

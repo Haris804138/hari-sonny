@@ -134,9 +134,9 @@ export default function InventoryPage() {
   ];
 
   const badge = (status: InventoryItem["status"]) => {
-    if (status === "In Stock") return "bg-green-100 text-green-700";
-    if (status === "Low Stock") return "bg-orange-100 text-orange-700";
-    return "bg-red-100 text-red-700";
+    if (status === "In Stock") return "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-100";
+    if (status === "Low Stock") return "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-100";
+    return "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-100";
   };
 
   const handleSearchChange = (value: string) => {
@@ -204,7 +204,7 @@ export default function InventoryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
+    <div className="min-h-screen bg-gray-50 p-6 dark:bg-slate-950 dark:text-slate-100">
       <PageHeader
         title="Inventory"
         description="Track stock levels, reorder points, and recent inventory updates."
@@ -212,14 +212,14 @@ export default function InventoryPage() {
           <div className="flex items-center gap-2">
             <button
               onClick={cycleStatusFilter}
-              className="flex items-center gap-2 rounded-lg border border-[#D3DCE3] bg-white px-4 py-2 text-sm text-[#161A21]"
+              className="flex items-center gap-2 rounded-lg border border-[#D3DCE3] bg-white px-4 py-2 text-sm text-[#161A21] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             >
               <Filter size={14} />
               {filterLabel}
             </button>
             <button
               onClick={cycleSortMode}
-              className="flex items-center gap-2 rounded-lg border border-[#D3DCE3] bg-white px-4 py-2 text-sm text-[#161A21]"
+              className="flex items-center gap-2 rounded-lg border border-[#D3DCE3] bg-white px-4 py-2 text-sm text-[#161A21] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             >
               <ArrowUpDown size={14} />
               {sortLabel}
@@ -231,27 +231,27 @@ export default function InventoryPage() {
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-slate-400" />
             <input
               value={searchQuery}
               onChange={(event) => handleSearchChange(event.target.value)}
               placeholder="Search by product or SKU"
-              className="w-80 rounded-lg border border-[#D3DCE3] bg-white py-2 pl-10 pr-4 text-sm outline-none"
+              className="w-80 rounded-lg border border-[#D3DCE3] bg-white py-2 pl-10 pr-4 text-sm outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
           </div>
-          <button className="relative rounded-lg border border-[#D3DCE3] bg-white p-2">
-            <Bell className="h-5 w-5 text-gray-500" />
+          <button className="relative rounded-lg border border-[#D3DCE3] bg-white p-2 dark:border-slate-700 dark:bg-slate-800">
+            <Bell className="h-5 w-5 text-gray-500 dark:text-slate-300" />
             <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-red-500" />
           </button>
         </div>
 
-        <div className="flex items-center gap-3 rounded-lg border border-[#D3DCE3] bg-white px-3 py-2">
+        <div className="flex items-center gap-3 rounded-lg border border-[#D3DCE3] bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-800">
           <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-300">
             <Image src="/pic1.png" alt="avatar" width={32} height={32} className="rounded-full" />
           </div>
           <div>
-            <p className="text-sm font-semibold text-[#161A21]">John Doe</p>
-            <p className="text-xs text-gray-500">Admin</p>
+            <p className="text-sm font-semibold text-[#161A21] dark:text-slate-100">John Doe</p>
+            <p className="text-xs text-gray-500 dark:text-slate-400">Admin</p>
           </div>
         </div>
       </div>
@@ -269,14 +269,14 @@ export default function InventoryPage() {
         ))}
       </div>
 
-      <div className="mt-6 rounded-2xl border border-[#D3DCE3] bg-white">
-        {loading && <div className="p-4 text-sm text-gray-500">Loading inventory...</div>}
+      <div className="mt-6 rounded-2xl border border-[#D3DCE3] bg-white dark:border-slate-700 dark:bg-slate-900">
+        {loading && <div className="p-4 text-sm text-gray-500 dark:text-slate-400">Loading inventory...</div>}
         {error && <div className="p-4 text-sm text-red-500">{error}</div>}
 
         {!loading && !error && (
           <>
             <table className="w-full text-sm">
-              <thead className="bg-gray-100 text-left text-gray-600">
+              <thead className="bg-gray-100 text-left text-gray-600 dark:bg-slate-800 dark:text-slate-300">
                 <tr>
                   <th className="p-4">Product Name</th>
                   <th>SKU</th>
@@ -289,28 +289,28 @@ export default function InventoryPage() {
               </thead>
               <tbody>
                 {currentItems.map((item) => (
-                  <tr key={item.id} className="border-t border-[#D3DCE3] hover:bg-gray-50">
-                    <td className="p-4 font-medium text-[#161A21]">{item.productName}</td>
-                    <td>{item.sku}</td>
+                  <tr key={item.id} className="border-t border-[#D3DCE3] hover:bg-gray-50 dark:border-slate-700 dark:hover:bg-slate-800">
+                    <td className="p-4 font-medium text-[#161A21] dark:text-slate-100">{item.productName}</td>
+                    <td className="dark:text-slate-200">{item.sku}</td>
                     <td>
                       <input
                         type="number"
                         min="0"
                         value={editingQuantities[item.id] ?? item.quantity}
                         onChange={(event) => handleQuantityChange(item.id, event.target.value)}
-                        className="w-20 rounded border border-[#D3DCE3] px-2 py-1"
+                        className="w-20 rounded border border-[#D3DCE3] px-2 py-1 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                       />
                     </td>
-                    <td>{item.reorderLevel}</td>
+                    <td className="dark:text-slate-200">{item.reorderLevel}</td>
                     <td>
                       <span className={`rounded-full px-2 py-1 text-xs ${badge(item.status)}`}>{item.status}</span>
                     </td>
-                    <td>{new Date(item.lastUpdated).toLocaleDateString()}</td>
+                    <td className="dark:text-slate-200">{new Date(item.lastUpdated).toLocaleDateString()}</td>
                     <td className="text-center">
                       <button
                         onClick={() => handleSaveQuantity(item)}
                         disabled={savingId === item.id}
-                        className="rounded-lg border border-[#D3DCE3] px-3 py-1 text-xs font-medium text-[#161A21] disabled:opacity-60"
+                        className="rounded-lg border border-[#D3DCE3] px-3 py-1 text-xs font-medium text-[#161A21] disabled:opacity-60 dark:border-slate-700 dark:text-slate-100"
                       >
                         {savingId === item.id ? "Saving..." : "Save"}
                       </button>
@@ -322,7 +322,7 @@ export default function InventoryPage() {
 
             <div className="flex justify-center gap-2 p-4">
               {startPage > 1 && (
-                <button onClick={() => setCurrentPage(startPage - 1)} className="rounded border px-3 py-1">
+                <button onClick={() => setCurrentPage(startPage - 1)} className="rounded border px-3 py-1 dark:border-slate-700">
                   «
                 </button>
               )}
@@ -331,14 +331,14 @@ export default function InventoryPage() {
                 <button
                   key={page}
                   onClick={() => setCurrentPage(page)}
-                  className={`rounded px-3 py-1 ${currentPage === page ? "bg-blue-600 text-white" : "border"}`}
+                  className={`rounded px-3 py-1 ${currentPage === page ? "bg-blue-600 text-white" : "border"} dark:border-slate-700`}
                 >
                   {page}
                 </button>
               ))}
 
               {endPage < totalPages && (
-                <button onClick={() => setCurrentPage(endPage + 1)} className="rounded border px-3 py-1">
+                <button onClick={() => setCurrentPage(endPage + 1)} className="rounded border px-3 py-1 dark:border-slate-700">
                   »
                 </button>
               )}
