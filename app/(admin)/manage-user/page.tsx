@@ -200,10 +200,10 @@ export default function ManageUser() {
   const isSelected = (id: number) => selectedIds.includes(id);
 
   return (
-    <div className="flex-1 bg-[#F5F7FA] min-h-screen">
+    <div className="flex-1 bg-[#F5F7FA] min-h-screen dark:bg-slate-950 dark:text-slate-100">
       {/* HEADER */}
-      <header className="px-8 py-4 flex items-center justify-between border-b border-gray-200 bg-white">
-        <h1 className="text-2xl font-bold text-[#161A21]">Admin Management</h1>
+      <header className="px-8 py-4 flex items-center justify-between border-b border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+        <h1 className="text-2xl font-bold text-[#161A21] dark:text-slate-100">Admin Management</h1>
 
         <div className="flex items-center gap-4">
           {/* Search bar inside header */}
@@ -212,18 +212,18 @@ export default function ManageUser() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search"
-              className="pl-4 pr-10 h-10 border border-gray-200 rounded-lg text-sm w-[260px] focus:outline-none focus:border-[#3C87E9] focus:ring-1 focus:ring-[#3C87E9] transition-all text-[#161A21]"
+              className="pl-4 pr-10 h-10 border border-gray-200 rounded-lg text-sm w-[260px] focus:outline-none focus:border-[#3C87E9] focus:ring-1 focus:ring-[#3C87E9] transition-all text-[#161A21] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
-            <Search size={16} className="absolute right-3 top-3 text-gray-400" />
+            <Search size={16} className="absolute right-3 top-3 text-gray-400 dark:text-slate-400" />
           </div>
 
           {/* Notification */}
-          <button className="relative flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 bg-white hover:bg-gray-50 transition">
-            <Bell className="w-5 h-5 text-gray-600" />
+          <button className="relative flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 bg-white hover:bg-gray-50 transition dark:border-slate-700 dark:bg-slate-800">
+            <Bell className="w-5 h-5 text-gray-600 dark:text-slate-300" />
           </button>
 
           {/* Profile */}
-          <button className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-3 py-1.5 hover:bg-gray-50 transition">
+          <button className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-3 py-1.5 hover:bg-gray-50 transition dark:border-slate-700 dark:bg-slate-800">
             <Image
               src="/pic1.png"
               alt="Profile"
@@ -233,15 +233,14 @@ export default function ManageUser() {
             />
 
             <div className="text-left leading-tight">
-              <h3 className="text-[13px] font-semibold text-[#161A21]">
+              <h3 className="text-[13px] font-semibold text-[#161A21] dark:text-slate-100">
                 John Doe
               </h3>
-              <p className="text-[11px] text-gray-400">
+              <p className="text-[11px] text-gray-400 dark:text-slate-400">
                 Admin
               </p>
             </div>
-
-            <ChevronDown className="w-4 h-4 text-gray-450" />
+            <ChevronDown className="w-4 h-4 text-gray-450 dark:text-slate-400" />
           </button>
         </div>
       </header>
@@ -325,12 +324,12 @@ export default function ManageUser() {
           <Skeleton />
         ) : error ? (
           /* ===== ERROR STATE ===== */
-          <div className="bg-white rounded-2xl border border-gray-200 py-24 flex flex-col items-center justify-center text-center px-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl border border-gray-200 py-24 flex flex-col items-center justify-center text-center px-4 animate-in fade-in duration-200 dark:bg-slate-900 dark:border-slate-700">
             <div className="w-16 h-16 rounded-full bg-rose-50 flex items-center justify-center mb-4">
               <AlertCircle className="w-8 h-8 text-rose-600" />
             </div>
-            <h2 className="text-lg font-bold text-[#161A21] mb-2">We could not load admin users</h2>
-            <p className="text-gray-500 text-sm max-w-sm mb-6">
+            <h2 className="text-lg font-bold text-[#161A21] mb-2 dark:text-slate-100">We could not load admin users</h2>
+            <p className="text-gray-500 text-sm max-w-sm mb-6 dark:text-slate-400">
               There was a problem communicating with the server. Please check your connection and try again.
             </p>
             <button
@@ -342,7 +341,7 @@ export default function ManageUser() {
           </div>
         ) : filtered.length === 0 ? (
           /* ===== NO ADMIN FOUND UI ===== */
-          <div className="bg-white rounded-2xl border border-gray-200 py-24 flex flex-col items-center justify-center text-center px-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl border border-gray-200 py-24 flex flex-col items-center justify-center text-center px-4 animate-in fade-in duration-200 dark:bg-slate-900 dark:border-slate-700">
             <div className="w-16 h-16 rounded-full bg-gray-50 flex items-center justify-center mb-4">
               <svg width="24" height="24" fill="none" stroke="#3C87E9" strokeWidth="2">
                 <circle cx="12" cy="8" r="4" />
@@ -350,8 +349,8 @@ export default function ManageUser() {
               </svg>
             </div>
 
-            <h2 className="text-lg font-bold text-[#161A21] mb-2">No admins found</h2>
-            <p className="text-gray-500 text-sm max-w-sm mb-6">
+            <h2 className="text-lg font-bold text-[#161A21] mb-2 dark:text-slate-100">No admins found</h2>
+            <p className="text-gray-500 text-sm max-w-sm mb-6 dark:text-slate-400">
               There are currently no admins matching these filters in the system. Add a new admin to get started.
             </p>
 
@@ -376,7 +375,7 @@ export default function ManageUser() {
                       isSelected(user.id)
                         ? 'border-[#3C87E9] border-2 shadow-md ring-1 ring-[#3C87E9]'
                         : 'border-gray-200 hover:shadow-sm'
-                    }`}
+                    } dark:border-slate-700 dark:bg-slate-900`}
                     onClick={isSelectMode ? () => toggleSelect(user.id) : undefined}
                   >
                     <div>
@@ -405,27 +404,27 @@ export default function ManageUser() {
                           className="rounded-full object-cover shrink-0"
                         />
                         <div className="min-w-0">
-                          <p className="font-bold text-[14px] text-[#161A21] truncate">{user.name}</p>
-                          <p className="text-[12px] text-gray-500 truncate">{user.email}</p>
+                          <p className="font-bold text-[14px] text-[#161A21] dark:text-slate-100 truncate">{user.name}</p>
+                          <p className="text-[12px] text-gray-500 dark:text-slate-400 truncate">{user.email}</p>
                         </div>
                       </div>
 
                       <div className="flex justify-between items-center mt-6">
-                        <span className="font-semibold text-sm text-gray-700">{user.role}</span>
+                        <span className="font-semibold text-sm text-gray-700 dark:text-slate-100">{user.role}</span>
                         <span className={`px-3 py-0.5 rounded-full text-xs font-semibold ${getStatusColor(user.status)}`}>
                           {user.status}
                         </span>
                       </div>
                     </div>
 
-                    <div className="border-t border-gray-150 mt-5 pt-4 flex justify-end gap-2">
+                    <div className="border-t border-gray-150 mt-5 pt-4 flex justify-end gap-2 dark:border-slate-700">
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
                           setSelectedUser(user);
                           setOpenEdit(true);
                         }}
-                        className="bg-[#fafbfd] hover:bg-gray-100 text-gray-600 p-2 rounded-lg border border-gray-205 transition"
+                        className="bg-[#fafbfd] hover:bg-gray-100 text-gray-600 p-2 rounded-lg border border-gray-205 transition dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100 dark:hover:bg-slate-700"
                       >
                         <Pencil size={15} className="cursor-pointer" />
                       </button>
@@ -441,7 +440,7 @@ export default function ManageUser() {
                           });
                           setOpenDelete(true);
                         }}
-                        className="bg-[#fafbfd] hover:bg-red-50 text-red-500 p-2 rounded-lg border border-gray-205 transition"
+                        className="bg-[#fafbfd] hover:bg-red-50 text-red-500 p-2 rounded-lg border border-gray-205 transition dark:bg-slate-800 dark:border-slate-700 dark:text-red-400 dark:hover:bg-slate-700"
                       >
                         <Trash2 size={15} className="cursor-pointer" />
                       </button>
@@ -453,10 +452,10 @@ export default function ManageUser() {
 
             {/* LIST VIEW */}
             {view === "list" && (
-              <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+              <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm dark:bg-slate-900 dark:border-slate-700">
                 <table className="w-full text-sm">
-                  <thead className="bg-gray-50 border-b border-gray-200">
-                    <tr className="text-left text-[#697586] font-semibold text-[13px]">
+                  <thead className="bg-gray-50 border-b border-gray-200 dark:bg-slate-900 dark:border-slate-700">
+                    <tr className="text-left text-[#697586] font-semibold text-[13px] dark:text-slate-400">
                       {isSelectMode && <th className="p-4 w-12 text-center"></th>}
                       <th className={`py-3.5 ${isSelectMode ? "" : "pl-6"}`}>Name</th>
                       <th className="py-3.5">Role</th>
@@ -466,13 +465,13 @@ export default function ManageUser() {
                     </tr>
                   </thead>
 
-                  <tbody className="divide-y divide-gray-100">
+                  <tbody className="divide-y divide-gray-100 dark:divide-slate-700">
                     {filtered.map((u) => (
                       <tr
                         key={u.id}
                         className={`transition-colors text-[#161A21] ${
-                          isSelectMode ? 'cursor-pointer hover:bg-gray-50' : ''
-                        } ${isSelected(u.id) ? 'bg-[#EAF3FF]' : ''}`}
+                          isSelectMode ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-slate-800' : ''
+                        } ${isSelected(u.id) ? 'bg-[#EAF3FF] dark:bg-slate-800' : ''}`}
                         onClick={isSelectMode ? () => toggleSelect(u.id) : undefined}
                       >
                         {isSelectMode && (
@@ -498,10 +497,10 @@ export default function ManageUser() {
                             height={32}
                             className="rounded-full object-cover shrink-0"
                           />
-                          <span className="font-semibold text-sm">{u.name}</span>
+                          <span className="font-semibold text-sm dark:text-slate-100">{u.name}</span>
                         </td>
-                        <td className="py-3.5 text-sm text-gray-700">{u.role}</td>
-                        <td className="py-3.5 text-sm text-gray-500">{u.email}</td>
+                        <td className="py-3.5 text-sm text-gray-700 dark:text-slate-100">{u.role}</td>
+                        <td className="py-3.5 text-sm text-gray-500 dark:text-slate-400">{u.email}</td>
                         <td className="py-3.5">
                           <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${getStatusColor(u.status)}`}>
                             {u.status}
@@ -515,7 +514,7 @@ export default function ManageUser() {
                                 setSelectedUser(u);
                                 setOpenEdit(true);
                               }}
-                              className="text-gray-500 hover:text-gray-900 transition p-1 hover:bg-gray-100 rounded"
+                              className="text-gray-500 hover:text-gray-900 transition p-1 hover:bg-gray-100 rounded dark:text-slate-300 dark:hover:bg-slate-700"
                             >
                               <Pencil size={15} />
                             </button>
@@ -531,7 +530,7 @@ export default function ManageUser() {
                                 });
                                 setOpenDelete(true);
                               }}
-                              className="text-red-500 hover:text-red-700 transition p-1 hover:bg-red-50 rounded"
+                              className="text-red-500 hover:text-red-700 transition p-1 hover:bg-red-50 rounded dark:text-red-400 dark:hover:bg-slate-700"
                             >
                               <Trash2 size={15} />
                             </button>
@@ -550,7 +549,7 @@ export default function ManageUser() {
       {/* PAGINATION */}
       {filtered.length > 0 && (
         <div className="flex justify-center gap-2 mt-4 pb-12">
-          <button className="w-9 h-9 border border-[#B8C4D4] hover:bg-gray-50 text-gray-600 rounded-lg flex items-center justify-center transition">
+          <button className="w-9 h-9 border border-[#B8C4D4] hover:bg-gray-50 text-gray-600 rounded-lg flex items-center justify-center transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
             <ChevronLeft size={16} />
           </button>
 
@@ -562,13 +561,13 @@ export default function ManageUser() {
                 page === n
                   ? "bg-[#3C87E9] text-white border border-[#3C87E9] font-bold"
                   : "border border-[#B8C4D4] text-gray-700 hover:bg-gray-50 font-medium"
-              }`}
+              } dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300`}
             >
               {n}
             </button>
           ))}
 
-          <button className="w-9 h-9 border border-[#B8C4D4] hover:bg-gray-50 text-gray-600 rounded-lg flex items-center justify-center transition">
+          <button className="w-9 h-9 border border-[#B8C4D4] hover:bg-gray-50 text-gray-600 rounded-lg flex items-center justify-center transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
             <ChevronRight size={16} />
           </button>
         </div>
