@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { BellRing, CheckCircle2, Lock, RefreshCw, Save, ShieldCheck, UserRound } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
+import { useTheme } from "@/components/context/ThemeContext";
 
 type SettingsForm = {
   fullName: string;
@@ -37,13 +38,15 @@ const initialSettings: SettingsForm = {
 };
 
 export default function SettingsPage() {
+  const { isDark, setDark } = useTheme();
+
   const [form, setForm] = useState<SettingsForm>(() => ({
     ...initialSettings,
-    darkMode: typeof window !== "undefined" && window.localStorage.getItem("sonny-admin-dark-mode") === "true",
+    darkMode: false,
   }));
   const [initialValues, setInitialValues] = useState<SettingsForm>(() => ({
     ...initialSettings,
-    darkMode: typeof window !== "undefined" && window.localStorage.getItem("sonny-admin-dark-mode") === "true",
+    darkMode: false,
   }));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -58,7 +61,7 @@ export default function SettingsPage() {
       await new Promise((resolve) => setTimeout(resolve, 700));
       const nextSettings = {
         ...initialSettings,
-        darkMode: typeof window !== "undefined" && window.localStorage.getItem("sonny-admin-dark-mode") === "true",
+        darkMode: isDark,
       };
       setForm(nextSettings);
       setInitialValues(nextSettings);
@@ -69,20 +72,14 @@ export default function SettingsPage() {
     }
   };
 
-  useEffect(() => {
-    void loadSettings();
-  }, []);
+    useEffect(() => {
+      void loadSettings();
+    }, []);
 
-  useEffect(() => {
-    const root = document.documentElement;
-
-    root.classList.toggle("dark", form.darkMode);
-    root.style.colorScheme = form.darkMode ? "dark" : "light";
-
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem("sonny-admin-dark-mode", String(form.darkMode));
-    }
-  }, [form.darkMode]);
+    useEffect(() => {
+      // keep the form checkbox in sync with global theme state
+      setForm((prev) => ({ ...prev, darkMode: isDark }));
+    }, [isDark]);
 
   const hasChanges = useMemo(() => JSON.stringify(form) !== JSON.stringify(initialValues), [form, initialValues]);
   const enabledNotifications = [form.weeklyDigest, form.productAlerts, form.securityAlerts].filter(Boolean).length;
@@ -333,7 +330,17 @@ export default function SettingsPage() {
                     <p className={isDarkMode ? "font-medium text-slate-100" : "font-medium text-[#161A21]"}>Dark mode</p>
                     <p className={`mt-1 text-sm ${mutedTextClass}`}>Switch the interface to a calmer nighttime palette.</p>
                   </div>
-                  <input type="checkbox" checked={form.darkMode} onChange={(event) => handleFieldChange("darkMode", event.target.checked)} className="h-4 w-4 rounded border-[#D9E2EC] text-[#3C87E9] focus:ring-[#3C87E9]" />
+                  <input
+                    type="checkbox"
+                    checked={form.darkMode}
+                    onChange={(event) => {
+                      const next = event.target.checked;
+                      // update global theme and local form state
+                      setDark(next);
+                      handleFieldChange("darkMode", next);
+                    }}
+                    className="h-4 w-4 rounded border-[#D9E2EC] text-[#3C87E9] focus:ring-[#3C87E9]"
+                  />
                 </label>
               </div>
             </div>
