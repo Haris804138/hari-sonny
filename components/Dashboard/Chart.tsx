@@ -11,7 +11,7 @@ import {
   Pie,
   CartesianGrid,
 } from "recharts";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ArrowUpRight } from "lucide-react";
 
 const revenueData = [
   { year: "2018", oneTime: 5000, recurring: 8000 },
@@ -25,17 +25,17 @@ const revenueData = [
 ];
 
 const categoryData = [
-  { id: "category-1", name: "Label", value: 25000, fill: "#4F7CF3" },
-  { id: "category-2", name: "Label", value: 25000, fill: "#FF4D4F" },
-  { id: "category-3", name: "Label", value: 25000, fill: "#3DD6F5" },
-  { id: "category-4", name: "Label", value: 25000, fill: "#FDBA4D" },
+  { id: "category-1", name: "Electronics", value: 25000, fill: "#2563EB" },
+  { id: "category-2", name: "Home", value: 25000, fill: "#8B5CF6" },
+  { id: "category-3", name: "Beauty", value: 25000, fill: "#36CFC9" },
+  { id: "category-4", name: "Accessories", value: 25000, fill: "#F59E0B" },
 ];
 
 const Chart = () => {
   return (
-    <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
-      <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_10px_30px_rgba(15,23,42,0.05)] md:p-6">
-        <div className="flex items-start justify-between gap-4">
+    <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+      <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-[0_18px_55px_rgba(15,23,42,0.06)] md:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h3 className="text-[18px] font-semibold text-slate-900">Sales Revenue Overview</h3>
             <p className="mt-1 text-sm text-slate-500">One-time vs recurring revenue by period</p>
@@ -46,30 +46,39 @@ const Chart = () => {
           </button>
         </div>
 
-        <p className="mt-4 text-sm font-medium text-slate-700">Growth</p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <div className="rounded-2xl bg-sky-50 px-3 py-2 text-sm font-semibold text-sky-700">
+            <span className="mr-2 inline-flex h-2.5 w-2.5 rounded-full bg-sky-500" />
+            One-time Revenue
+          </div>
+          <div className="rounded-2xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700">
+            <span className="mr-2 inline-flex h-2.5 w-2.5 rounded-full bg-amber-500" />
+            Recurring Revenue
+          </div>
+        </div>
 
-        <div className="mt-3 h-62.5">
+        <div className="mt-4 h-[300px]">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={revenueData} margin={{ top: 10, right: 4, left: -18, bottom: 0 }}>
               <defs>
                 <linearGradient id="blueGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#4F7CF3" stopOpacity={0.35} />
-                  <stop offset="100%" stopColor="#4F7CF3" stopOpacity={0} />
+                  <stop offset="0%" stopColor="#2563EB" stopOpacity={0.35} />
+                  <stop offset="100%" stopColor="#2563EB" stopOpacity={0} />
                 </linearGradient>
               </defs>
 
-              <CartesianGrid vertical={false} stroke="#EEF2F7" strokeDasharray="3 3" />
-              <XAxis dataKey="year" axisLine={false} tickLine={false} tick={{ fill: "#98A2B3", fontSize: 11 }} />
-              <YAxis axisLine={false} tickLine={false} tick={{ fill: "#98A2B3", fontSize: 11 }} />
+              <CartesianGrid vertical={false} stroke="#E6EEF8" strokeDasharray="3 3" />
+              <XAxis dataKey="year" axisLine={false} tickLine={false} tick={{ fill: "#94A3B8", fontSize: 11 }} />
+              <YAxis axisLine={false} tickLine={false} tick={{ fill: "#94A3B8", fontSize: 11 }} />
               <Tooltip />
-              <Area type="monotone" dataKey="oneTime" stroke="#4F7CF3" strokeWidth={2} fill="url(#blueGradient)" />
-              <Area type="monotone" dataKey="recurring" stroke="#FDBA4D" strokeWidth={2} fill="none" strokeDasharray="3 3" />
+              <Area type="monotone" dataKey="oneTime" stroke="#2563EB" strokeWidth={3} fill="url(#blueGradient)" />
+              <Area type="monotone" dataKey="recurring" stroke="#F59E0B" strokeWidth={3} fill="none" strokeDasharray="4 4" />
             </AreaChart>
           </ResponsiveContainer>
         </div>
       </div>
 
-      <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_10px_30px_rgba(15,23,42,0.05)] md:p-6">
+      <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-[0_18px_55px_rgba(15,23,42,0.06)] md:p-6">
         <div className="mb-6 flex items-start justify-between gap-4">
           <div>
             <h3 className="text-[18px] font-semibold text-slate-900">Top Categories</h3>
@@ -82,7 +91,7 @@ const Chart = () => {
         </div>
 
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="relative mx-auto h-55 w-55">
+          <div className="relative mx-auto h-56 w-56">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -112,7 +121,10 @@ const Chart = () => {
                 <span className="w-20 text-sm font-semibold text-slate-700">{item.name}</span>
                 <span className="ml-auto text-sm font-medium text-slate-700">${item.value.toLocaleString()}</span>
                 <span className="text-slate-300">·</span>
-                <span className="text-sm font-medium text-slate-700">20%</span>
+                <span className="flex items-center gap-1 text-sm font-medium text-emerald-600">
+                  <ArrowUpRight size={13} />
+                  20%
+                </span>
               </div>
             ))}
           </div>
