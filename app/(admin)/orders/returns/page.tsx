@@ -86,6 +86,7 @@ export default function ReturnsPage() {
     from: "",
     to: "",
   });
+  const [searchQuery, setSearchQuery] = useState("");
   const [confirmModal, setConfirmModal] = useState<ConfirmModalState>({
     request: null,
     action: null,
@@ -95,7 +96,14 @@ export default function ReturnsPage() {
   const itemsPerPage = 6;
 
   const filteredReturns = useMemo(() => {
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+
     return returns.filter((item) => {
+      const matchesSearch =
+        normalizedQuery.length === 0 ||
+        item.id.toLowerCase().includes(normalizedQuery) ||
+        item.customer.toLowerCase().includes(normalizedQuery) ||
+        item.product.toLowerCase().includes(normalizedQuery);
       const matchesStatus = filters.status === "All" || item.status === filters.status;
       const from = filters.from ? new Date(filters.from) : null;
       const to = filters.to ? new Date(filters.to) : null;
@@ -104,9 +112,9 @@ export default function ReturnsPage() {
       const matchesFrom = !from || itemDate >= from;
       const matchesTo = !to || itemDate <= to;
 
-      return matchesStatus && matchesFrom && matchesTo;
+      return matchesSearch && matchesStatus && matchesFrom && matchesTo;
     });
-  }, [filters, returns]);
+  }, [filters, returns, searchQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filteredReturns.length / itemsPerPage));
   const startIndex = (currentPage - 1) * itemsPerPage;
@@ -131,27 +139,32 @@ export default function ReturnsPage() {
   const statusOptions: ReturnStatusFilter[] = ["All", "Pending", "Approved", "Rejected"];
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 sm:p-6">
-      <header className="flex flex-col gap-4 rounded-2xl border border-[#D3DCE3] bg-white/90 px-4 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-5">
+    <div className="min-h-screen bg-gray-50 dark:bg-slate-950 dark:text-slate-100 p-4 sm:p-6">
+      <header className="flex flex-col gap-4 rounded-2xl border border-[#D3DCE3] bg-white/90 px-4 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-5 dark:border-slate-700 dark:bg-slate-900/90">
         <div>
-          <h1 className="text-xl font-semibold text-[#161A21]">Returns Management</h1>
-          <p className="text-sm text-[#697586]">Review and action return requests for customer orders.</p>
+          <h1 className="text-xl font-semibold text-[#161A21] dark:text-slate-100">Returns Management</h1>
+          <p className="text-sm text-[#697586] dark:text-slate-400">Review and action return requests for customer orders.</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           <div className="relative w-full sm:w-72">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
             <input
-              placeholder="Search"
-              className="w-full rounded-lg border border-[#D3DCE3] bg-white py-2 pl-10 pr-4 text-sm outline-none"
+              value={searchQuery}
+              onChange={(event) => {
+                setSearchQuery(event.target.value);
+                setCurrentPage(1);
+              }}
+              placeholder="Search by return, customer, or product"
+              className="w-full rounded-lg border border-[#D3DCE3] bg-white py-2 pl-10 pr-4 text-sm outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
           </div>
 
-          <button className="rounded-lg border border-[#D3DCE3] bg-white p-2">
+          <button className="rounded-lg border border-[#D3DCE3] bg-white p-2 dark:border-slate-700 dark:bg-slate-800">
             <Bell className="h-5 w-5 text-gray-500" />
           </button>
 
-          <div className="flex items-center gap-3 rounded-lg border border-[#D3DCE3] bg-white px-3 py-2">
+          <div className="flex items-center gap-3 rounded-lg border border-[#D3DCE3] bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-800">
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-300">
               <Image src="/pic1.png" alt="avatar" width={32} height={32} className="rounded-full" />
             </div>
@@ -165,18 +178,18 @@ export default function ReturnsPage() {
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <button className="flex items-center gap-2 rounded-lg border border-[#D3DCE3] bg-white px-4 py-2 text-sm text-[#161A21]">
+          <button className="flex items-center gap-2 rounded-lg border border-[#D3DCE3] bg-white px-4 py-2 text-sm text-[#161A21] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
             <Filter size={14} />
             Filter
           </button>
-          <button className="flex items-center gap-2 rounded-lg border border-[#D3DCE3] bg-white px-4 py-2 text-sm text-[#161A21]">
+          <button className="flex items-center gap-2 rounded-lg border border-[#D3DCE3] bg-white px-4 py-2 text-sm text-[#161A21] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
             <ArrowUpDown size={14} />
             Sort By
           </button>
         </div>
       </div>
 
-      <div className="mt-4 rounded-xl border border-[#D3DCE3] bg-white p-4">
+      <div className="mt-4 rounded-xl border border-[#D3DCE3] bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
         <FilterBar
           statusOptions={statusOptions}
           values={filters}
@@ -187,7 +200,7 @@ export default function ReturnsPage() {
         />
       </div>
 
-      <div className="mt-6 overflow-x-auto rounded-2xl border border-[#D3DCE3] bg-white">
+      <div className="mt-6 overflow-x-auto rounded-2xl border border-[#D3DCE3] bg-white dark:border-slate-700 dark:bg-slate-900">
         <table className="min-w-[760px] w-full text-sm">
           <thead className="bg-gray-100 text-left text-gray-600">
             <tr>
@@ -202,8 +215,8 @@ export default function ReturnsPage() {
           </thead>
           <tbody>
             {currentReturns.map((item) => (
-              <tr key={item.id} className="border-t border-[#D3DCE3] hover:bg-gray-50">
-                <td className="p-4 font-medium text-[#161A21]">{item.id}</td>
+              <tr key={item.id} className="border-t border-[#D3DCE3] hover:bg-gray-50 dark:border-slate-700 dark:hover:bg-slate-800">
+                <td className="p-4 font-medium text-[#161A21] dark:text-slate-100">{item.id}</td>
                 <td>{item.customer}</td>
                 <td>{item.product}</td>
                 <td>{item.reason}</td>
@@ -216,7 +229,7 @@ export default function ReturnsPage() {
                     <div className="flex flex-wrap justify-center gap-2">
                       <button
                         onClick={() => setConfirmModal({ request: item, action: "Approve" })}
-                        className="rounded-lg border border-green-200 bg-green-50 px-3 py-1 text-xs font-medium text-green-700"
+                        className="rounded-lg border border-green-200 bg-green-50 px-3 py-1 text-xs font-medium text-green-700 dark:bg-green-900"
                       >
                         Approve
                       </button>

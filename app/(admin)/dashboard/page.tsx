@@ -8,7 +8,7 @@ import React from 'react';
 
 const page = () => {
     return (
-        <div>
+        <div className="bg-gray-50 dark:bg-slate-950 dark:text-slate-100">
             <Header />
 
             <StoreHeader

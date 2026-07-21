@@ -156,13 +156,13 @@ export default function OrdersPage() {
   };
 
   return (
-    <div className="p-6 bg-gray-50 min-h-screen">
+    <div className="p-6 bg-gray-50 dark:bg-slate-950 dark:text-slate-100 min-h-screen">
 
       {/* HEADER */}
       <header className=" px-6 py-4 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[#161A21]">Orders</h1>
-          <p className="text-sm text-gray-500">Business performance overview</p>
+          <h1 className="text-2xl font-bold text-[#161A21] dark:text-slate-100">Orders</h1>
+          <p className="text-sm text-gray-500 dark:text-slate-400">Business performance overview</p>
         </div>
 
         {/* Header Actions */}
@@ -197,7 +197,7 @@ export default function OrdersPage() {
 
             <div
               key={i}
-              className="border border-[#D3DCE3] rounded-lg px-4 py-6 flex flex-col gap-4 w-43.5 h-40"
+              className="border border-[#D3DCE3] rounded-lg px-4 py-6 flex flex-col gap-4 w-43.5 h-40 dark:border-slate-700 dark:bg-slate-900"
             >
 
               {/* TOP */}
@@ -216,12 +216,12 @@ export default function OrdersPage() {
               </div>
 
               {/* TITLE */}
-              <p className="text-[#697586] text-sm">
+              <p className="text-[#697586] text-sm dark:text-slate-400">
                 {s.title}
               </p>
 
               {/* VALUE */}
-              <h2 className="text-2xl font-bold text-[#161A21]">
+              <h2 className="text-2xl font-bold text-[#161A21] dark:text-slate-100">
                 {s.value}
               </h2>
 
@@ -235,8 +235,8 @@ export default function OrdersPage() {
 
 
       {/* 2 btns */}
-      <div className="flex flex-wrap justify-end gap-2 p-4 text-gray-600">
-        <div className="border border-[#D3DCE3] rounded-lg px-3 py-1 text-sm flex items-center gap-2">
+      <div className="flex flex-wrap justify-end gap-2 p-4 text-gray-600 dark:text-slate-300">
+        <div className="border border-[#D3DCE3] rounded-lg px-3 py-1 text-sm flex items-center gap-2 dark:border-slate-700 dark:text-slate-300">
           <Filter size={14} />
           <input
             value={searchQuery}
@@ -249,7 +249,7 @@ export default function OrdersPage() {
           />
         </div>
 
-        <div className="border border-[#D3DCE3] rounded-lg px-3 py-1 text-sm flex items-center gap-2">
+        <div className="border border-[#D3DCE3] rounded-lg px-3 py-1 text-sm flex items-center gap-2 dark:border-slate-700 dark:text-slate-300">
           <label className="text-xs text-gray-500">Status:</label>
           <select
             value={filterStatus}
@@ -266,7 +266,7 @@ export default function OrdersPage() {
           </select>
         </div>
 
-        <div className="border border-[#D3DCE3] rounded-lg px-3 py-1 text-sm flex items-center gap-2">
+        <div className="border border-[#D3DCE3] rounded-lg px-3 py-1 text-sm flex items-center gap-2 dark:border-slate-700 dark:text-slate-300">
           <label className="text-xs text-gray-500">Type:</label>
           <select
             value={filterType}
@@ -301,14 +301,14 @@ export default function OrdersPage() {
       </div>
 
       {/* TABLE  -----------------------ok asae*/}
-      <div className="bg-white border border-[#D3DCE3] rounded-2xl ">
+      <div className="bg-white border border-[#D3DCE3] rounded-2xl dark:bg-slate-900 dark:border-slate-700">
         {loading && <div className="p-4 text-sm text-gray-500">Loading orders...</div>}
         {error && <div className="p-4 text-sm text-red-500">{error}</div>}
 
-        <table className="w-full text-sm rounded-2xl text-[#161A21]">
+        <table className="w-full text-sm rounded-2xl text-[#161A21] dark:text-slate-100">
 
           <thead className=" ">
-            <tr className="text-left rounded-2xl">
+            <tr className="text-left rounded-2xl bg-gray-50 dark:bg-slate-800">
               <th className="p-4">Order ID</th>
               <th>Customer</th>
               <th>Item</th>
@@ -323,7 +323,7 @@ export default function OrdersPage() {
 
             {currentOrders.map((o, i) => (
 
-              <tr key={i} className="border border-[#D3DCE3] hover:bg-gray-50">
+              <tr key={i} className="border border-[#D3DCE3] hover:bg-gray-50 dark:border-slate-700 dark:hover:bg-slate-800">
 
                 <td className="p-4">{o.id}</td>
                 <td>{o.customer}</td>
@@ -343,7 +343,7 @@ export default function OrdersPage() {
 <select
                     value={o.status}
                     onChange={(event) => handleStatusChange(o.id, event.target.value as Order["status"])}
-                    className="border border-[#D3DCE3] rounded px-2 py-1 text-xs"
+                    className="border border-[#D3DCE3] rounded px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                   >
                     <option value="Processed">Processed</option>
                     <option value="Shipped">Shipped</option>

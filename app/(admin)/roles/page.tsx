@@ -33,12 +33,12 @@ export default function RolesPage() {
   };
 
   return (
-    <div className="p-8  min-h-screen">
+    <div className="p-8  min-h-screen dark:bg-slate-950 dark:text-slate-100">
 
        <header className=" px-6 py-4 flex items-center justify-between">
                   <div>
-                    <h1 className="text-2xl font-bold text-[#161A21]">Roles</h1>
-                    <p className="text-sm text-[#697586]">Roles Permission and Details </p>
+                    <h1 className="text-2xl font-bold text-[#161A21] dark:text-slate-100">Roles</h1>
+                    <p className="text-sm text-[#697586] dark:text-slate-400">Roles Permission and Details </p>
                   </div>
             
                   <div className="flex items-center gap-4">
@@ -46,14 +46,14 @@ export default function RolesPage() {
                     
             
                     {/* Notification */}
-                          <button className="relative flex h-11.5 w-11.5 items-center justify-center rounded-full border border-gray-300 bg-white hover:bg-gray-100 transition">
-                            <Bell className="w-5 h-5 text-gray-700" />
+                          <button className="relative flex h-11.5 w-11.5 items-center justify-center rounded-full border border-gray-300 bg-white hover:bg-gray-100 transition dark:border-slate-700 dark:bg-slate-800">
+                            <Bell className="w-5 h-5 text-gray-700 dark:text-slate-300" />
                     
                             <span className="absolute top-3 right-3 h-2 w-2 rounded-full bg-red-500" />
                           </button>
                     
                           {/* Profile */}
-                          <button className="flex items-center gap-3 rounded-xl border border-gray-300 bg-white px-4 py-2 hover:bg-gray-50 transition">
+                          <button className="flex items-center gap-3 rounded-xl border border-gray-300 bg-white px-4 py-2 hover:bg-gray-50 transition dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700">
                             <Image
                               src="/pic1.png"
                               alt="Profile"
@@ -63,11 +63,11 @@ export default function RolesPage() {
                             />
                     
                             <div className="text-left leading-tight">
-                              <h3 className="text-[15px] font-semibold text-[#161A21]">
+                              <h3 className="text-[15px] font-semibold text-[#161A21] dark:text-slate-100">
                                 John Doe
                               </h3>
                     
-                              <p className="text-[13px] text-gray-500">
+                              <p className="text-[13px] text-gray-500 dark:text-slate-400">
                                 Admin
                               </p>
                             </div>
@@ -82,28 +82,28 @@ export default function RolesPage() {
 
         {/* Role Name */}
         <div className="mb-4">
-           <h1 className="text-xl font-bold text-[#161A21]">Role Name</h1>
+           <h1 className="text-xl font-bold text-[#161A21] dark:text-slate-100">Role Name</h1>
           <input
             value={roleName}
             onChange={(e) => setRoleName(e.target.value)}
             placeholder="eg Manager"
-            className="w-full  border border-[#D3DCE3] rounded-lg px-3 py-2 mt-1 placeholder:text-[#697586]"
+            className="w-full  border border-[#D3DCE3] rounded-lg px-3 py-2 mt-1 placeholder:text-[#697586] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400"
           />
         </div>
 
         {/* Description */}
         <div className="mb-6">
-           <h1 className="text-xl font-bold text-[#161A21]">Description</h1>
+           <h1 className="text-xl font-bold text-[#161A21] dark:text-slate-100">Description</h1>
           <input
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Enter your description here..."
-            className="w-full  border border-[#D3DCE3] rounded-lg px-3 py-2 mt-1 placeholder:text-[#697586]"
+            className="w-full  border border-[#D3DCE3] rounded-lg px-3 py-2 mt-1 placeholder:text-[#697586] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400"
           />
         </div>
 
         {/* Permission Table */}
-        <div className=" border border-[#D3DCE3] rounded-lg overflow-hidden">
+        <div className=" border border-[#D3DCE3] rounded-lg overflow-hidden dark:border-slate-700">
           <table className="w-full text-sm">
 
             <thead className="bg-gray-100 text-gray-600">
@@ -117,10 +117,10 @@ export default function RolesPage() {
               </tr>
             </thead>
 
-            <tbody className="text-[#161A21]">
+            <tbody className="text-[#161A21] dark:text-slate-100">
 
               {permissions.map((perm, index) => (
-                <tr key={perm.name} className="border-t border-[#D3DCE3]">
+                <tr key={perm.name} className="border-t border-[#D3DCE3] dark:border-slate-700">
 
                   <td className="p-3">{perm.name}</td>
 
@@ -173,14 +173,14 @@ export default function RolesPage() {
         </div>
 
         {/* Buttons */}
-        <div className="flex justify-between items-center mt-6">
+          <div className="flex justify-between items-center mt-6">
 
           <button className="text-red-500 text-sm">
             Delete Changes
           </button>
 
           <div className="flex gap-3">
-            <button className="px-4 py-2  border border-[#D3DCE3] rounded-lg">
+            <button className="px-4 py-2  border border-[#D3DCE3] rounded-lg dark:border-slate-700 dark:text-slate-100">
               Cancel
             </button>
 
