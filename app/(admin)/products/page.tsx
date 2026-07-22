@@ -14,30 +14,7 @@ import HeaderActions from "@/components/Dashboard/HeaderActions";
 
 
 
-type Product = {
-  id: number;
-  name: string;
-  category: string;
-  price: string;
-  piece: number;
-  status: "Pending" | "Approved";
-  sku: string;
-};
-
-const products: Product[] = [
-  { id: 1, name: "Watch", category: "Digital Product", price: "$300.00", piece: 12, status: "Pending", sku: "sku1" },
-  { id: 2, name: "Watch", category: "Digital Product", price: "$300.00", piece: 12, status: "Approved", sku: "sku2" },
-  { id: 3, name: "Watch", category: "Digital Product", price: "$300.00", piece: 12, status: "Pending", sku: "sku3" },
-  { id: 4, name: "Watch", category: "Digital Product", price: "$300.00", piece: 12, status: "Pending", sku: "sku4" },
-  { id: 5, name: "Watch", category: "Digital Product", price: "$300.00", piece: 12, status: "Pending", sku: "sku5" },
-  { id: 6, name: "Watch", category: "Digital Product", price: "$300.00", piece: 12, status: "Pending", sku: "sku6" },
-  { id: 7, name: "Watch", category: "Digital Product", price: "$300.00", piece: 12, status: "Pending", sku: "sku7" },
-  { id: 8, name: "Watch", category: "Digital Product", price: "$300.00", piece: 12, status: "Pending", sku: "sku8" },
-  { id: 9, name: "Watch", category: "Digital Product", price: "$300.00", piece: 12, status: "Pending", sku: "sku9" },
-  { id: 10, name: "Watch", category: "Digital Product", price: "$300.00", piece: 12, status: "Pending", sku: "sku10" },
-  { id: 11, name: "Watch", category: "Digital Product", price: "$300.00", piece: 12, status: "Pending", sku: "sku11" },
-  { id: 12, name: "Watch", category: "Digital Product", price: "$300.00", piece: 12, status: "Pending", sku: "sku12" },
-];
+import { productsData, type Product } from "@/data/dummyProducts";
 
 export default function ProductsPage() {
   const router = useRouter()
@@ -50,7 +27,7 @@ export default function ProductsPage() {
   const { role } = useRole();
   const [openMenu, setOpenMenu] = useState(false);
   const [openBulkModal, setOpenBulkModal] = useState(false);
-  const [productList, setProductList] = useState<Product[]>(products);
+  const [productList, setProductList] = useState<Product[]>(productsData);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
