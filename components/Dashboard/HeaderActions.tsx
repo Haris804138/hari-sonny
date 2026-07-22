@@ -2,7 +2,9 @@
 
 import { Search, Bell, ChevronDown } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { productsData, Product } from "@/data/dummyProducts";
 
 interface HeaderActionsProps {
   searchPlaceholder?: string;
@@ -18,20 +20,100 @@ export default function HeaderActions({
   onSearchChange,
 }: HeaderActionsProps) {
   const [showNotificationToast, setShowNotificationToast] = useState(false);
+  
+  const [internalQuery, setInternalQuery] = useState("");
+  const [showDropdown, setShowDropdown] = useState(false);
+  const [searchResults, setSearchResults] = useState<Product[]>([]);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+
+  const currentQuery = searchValue !== undefined ? searchValue : internalQuery;
+
+  const handleSearch = () => {
+    const q = currentQuery.trim().toLowerCase();
+    if (!q) {
+      setShowDropdown(false);
+      return;
+    }
+    
+    const results = productsData.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.sku.toLowerCase().includes(q) ||
+        p.id.toString().includes(q)
+    );
+    setSearchResults(results);
+    setShowDropdown(true);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      handleSearch();
+    }
+  };
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setShowDropdown(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   return (
     <div className="flex items-center gap-4">
       {/* Search */}
-      <div className="relative">
+      <div className="relative" ref={dropdownRef}>
         <input
           type="text"
           placeholder={searchPlaceholder}
-          value={searchValue}
-          onChange={(e) => onSearchChange?.(e.target.value)}
+          value={currentQuery}
+          onChange={(e) => {
+            setInternalQuery(e.target.value);
+            onSearchChange?.(e.target.value);
+            // Hide dropdown if input becomes empty
+            if (!e.target.value.trim()) setShowDropdown(false);
+          }}
+          onKeyDown={handleKeyDown}
           className="w-85 h-11.5 rounded-xl border border-gray-300 pl-5 pr-12 text-sm outline-none focus:border-[#3B82F6] focus:ring-2 focus:ring-blue-200 transition placeholder:text-gray-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400"
         />
 
-        <Search className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-slate-400" />
+        <Search 
+          className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-slate-400 cursor-pointer hover:text-blue-500 transition-colors" 
+          onClick={handleSearch}
+        />
+
+        {/* Search Results Dropdown */}
+        {showDropdown && (
+          <div className="absolute top-full mt-2 w-full bg-white border border-gray-200 rounded-xl shadow-lg z-50 overflow-hidden dark:bg-slate-900 dark:border-slate-700">
+            {searchResults.length > 0 ? (
+              <ul className="max-h-64 overflow-y-auto py-2">
+                {searchResults.map((product) => (
+                  <li 
+                    key={product.id}
+                    onClick={() => {
+                      setShowDropdown(false);
+                      router.push(`/products/${product.id}`);
+                    }}
+                    className="px-4 py-2 hover:bg-gray-50 cursor-pointer flex items-center justify-between dark:hover:bg-slate-800"
+                  >
+                    <div className="flex flex-col">
+                      <span className="text-sm font-medium text-[#161A21] dark:text-slate-100">{product.name}</span>
+                      <span className="text-xs text-gray-500 dark:text-slate-400">SKU: {product.sku}</span>
+                    </div>
+                    <span className="text-sm font-semibold text-[#3B82F6]">{product.price}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="p-4 text-center text-sm text-gray-500 dark:text-slate-400">
+                No results found
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Notification */}
