@@ -16,6 +16,7 @@ import {
   Star,
   Lock,
   ChevronRight,
+  Store,
 } from "lucide-react";
 
 import Image from "next/image";
@@ -36,6 +37,7 @@ const getActiveMenu = (path: string) => {
   }
   if (path.startsWith("/orders")) return "orders";
   if (path.startsWith("/customers")) return "customers";
+  if (path.startsWith("/vendors")) return "vendors";
   if (path.startsWith("/review")) return "review";
   if (path.startsWith("/payment")) return "payment";
   if (path.startsWith("/reports")) return "reports";
@@ -308,6 +310,23 @@ export default function Sidebar() {
           {!collapsed && (
             <span className={activeMenu === "customers" ? "text-[#3C87E9]" : "text-[#161A21]"}>
               Customers
+            </span>
+          )}
+        </Link>
+
+        {/* Vendors */}
+        <Link
+          href="/vendors"
+          onClick={() => setActiveMenu("vendors")}
+          className={`flex items-center gap-3 px-3 py-2 font-semibold rounded-lg ${activeMenu === "vendors"
+            ? "bg-[#D8E6F4] text-[#3C87E9]"
+            : "hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-300"
+            }`}
+        >
+          <Store className="w-5 h-5" />
+          {!collapsed && (
+            <span className={activeMenu === "vendors" ? "text-[#3C87E9]" : "text-[#161A21]"}>
+              Vendors
             </span>
           )}
         </Link>
