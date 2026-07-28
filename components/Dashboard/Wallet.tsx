@@ -5,19 +5,19 @@ import { ChevronDown, Filter } from "lucide-react";
 type Product = {
   name: string;
   price: string;
-  returnTime: string;
+  returnRate: string;
 };
 
 const returnProducts: Product[] = [
   {
     name: "Bed Lamp",
     price: "$45",
-    returnTime: "45",
+    returnRate: "8.2%",
   },
   {
     name: "Laptop Cleaner",
     price: "$150",
-    returnTime: "27",
+    returnRate: "6.7%",
   },
 ];
 
@@ -41,20 +41,20 @@ export default function Wallet() {
         </div>
 
         <table className="w-full table-fixed">
-          <thead>
+          <thead className="bg-slate-50">
             <tr className="text-[15px] font-semibold text-slate-800">
-              <th className="w-[45%] pb-4 text-center">Name</th>
-              <th className="w-20 pb-4 text-center">Price</th>
-              <th className="w-[35%] pb-4 text-center">Time Return</th>
+              <th className="w-[45%] border-b border-slate-200 px-4 py-4 text-center">Name</th>
+              <th className="w-20 border-b border-slate-200 px-4 py-4 text-center">Price</th>
+              <th className="w-[35%] border-b border-slate-200 px-4 py-4 text-center">Return rate</th>
             </tr>
           </thead>
 
           <tbody>
             {returnProducts.map((item) => (
-              <tr key={item.name} className="text-[15px] text-slate-600">
-                <td className="py-3 text-center leading-6">{item.name}</td>
-                <td className="py-3 text-center">{item.price}</td>
-                <td className="py-3 text-center">{item.returnTime}</td>
+              <tr key={item.name} className="text-[15px] text-slate-600 transition hover:bg-slate-50">
+                <td className="border-b border-slate-100 px-4 py-4 text-center leading-6">{item.name}</td>
+                <td className="border-b border-slate-100 px-4 py-4 text-center">{item.price}</td>
+                <td className="border-b border-slate-100 px-4 py-4 text-center">{item.returnRate}</td>
               </tr>
             ))}
           </tbody>
@@ -62,8 +62,8 @@ export default function Wallet() {
       </div>
 
       <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_10px_30px_rgba(15,23,42,0.05)] md:p-6">
-        <h3 className="text-[18px] font-semibold text-slate-900">Wallet</h3>
-        <p className="mt-1 mb-5 text-sm text-slate-500">To ensure Financial Transparency</p>
+        <h3 className="text-[18px] font-semibold text-slate-900">Wallet summary</h3>
+        <p className="mt-1 mb-5 text-sm text-slate-500">A concise view of payouts and pending balance.</p>
 
         <div className="space-y-3">
           <div className="flex h-8 items-center justify-between rounded-2xl border border-emerald-300 bg-emerald-50 px-4 text-sm font-medium text-slate-700">

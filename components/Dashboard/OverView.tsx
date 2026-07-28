@@ -67,24 +67,24 @@ function ProductTable({
         </button>
       </div>
 
-      <div className="mt-4">
+      <div className="mt-4 overflow-hidden rounded-[24px] border border-slate-200">
         <table className="w-full table-fixed">
-          <thead>
+          <thead className="bg-slate-50">
             <tr className="text-[15px] font-semibold text-slate-800">
-              <th className="w-[42%] pb-3 text-center">Name</th>
-              <th className="w-[18%] pb-3 text-center">Price</th>
-              <th className="w-[22%] pb-3 text-center">Revenue</th>
-              <th className="w-[18%] pb-3 text-right">Earnings</th>
+              <th className="w-[42%] border-b border-slate-200 px-4 py-4 text-center">Name</th>
+              <th className="w-[18%] border-b border-slate-200 px-4 py-4 text-center">Price</th>
+              <th className="w-[22%] border-b border-slate-200 px-4 py-4 text-center">Revenue</th>
+              <th className="w-[18%] border-b border-slate-200 px-4 py-4 text-right">Earnings</th>
             </tr>
           </thead>
 
           <tbody>
             {data.map((item) => (
-              <tr key={item.name} className="text-[15px] text-slate-600">
-                <td className="whitespace-pre-line py-3 text-center leading-6">{item.name}</td>
-                <td className="py-3 text-center">{item.price}</td>
-                <td className="py-3 text-center">{item.revenue}</td>
-                <td className="py-3 text-right">{item.earnings}</td>
+              <tr key={item.name} className="text-[15px] text-slate-600 transition hover:bg-slate-50">
+                <td className="whitespace-pre-line border-b border-slate-100 px-4 py-4 text-center leading-6">{item.name}</td>
+                <td className="border-b border-slate-100 px-4 py-4 text-center">{item.price}</td>
+                <td className="border-b border-slate-100 px-4 py-4 text-center">{item.revenue}</td>
+                <td className="border-b border-slate-100 px-4 py-4 text-right">{item.earnings}</td>
               </tr>
             ))}
           </tbody>
