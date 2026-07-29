@@ -45,70 +45,70 @@ function ProductTable({
   title,
   subtitle,
   data,
+  positive,
 }: {
   title: string;
   subtitle: string;
   data: Product[];
+  positive: boolean;
 }) {
   return (
-    <div className="w-full bg-white border border-[#D3DCE3] rounded-lg px-4 py-6">
+    <div className="w-full rounded-xl border border-slate-200 bg-white px-4 py-6 shadow-sm">
       {/* Header */}
-      <div>
-        <h3 className="text-[18px] font-medium text-[#20252D]">
-          {title}
-        </h3>
-
-        <p className="text-[14px] text-[#697586] mt-1">
-          {subtitle}
-        </p>
+      <div className="flex items-center gap-2">
+        <span
+          className={`h-2 w-2 rounded-full ${
+            positive ? "bg-emerald-500" : "bg-rose-500"
+          }`}
+        />
+        <h3 className="text-[18px] font-medium text-slate-900">{title}</h3>
       </div>
 
-      {/* Buttons */}
-      <div className="flex gap-4 mt-4 mb-5">
+      <p className="mt-1 text-[14px] text-slate-500">{subtitle}</p>
 
-        <button className="w-36 h-10 rounded-full border border-[#3B82F6] text-[#3B82F6] flex items-center justify-center gap-2 text-[15px] font-medium">
+      {/* Buttons */}
+      <div className="mb-5 mt-4 flex gap-4">
+        <button className="flex h-10 w-36 items-center justify-center gap-2 rounded-full border border-blue-300 text-[15px] font-medium text-blue-600 transition-colors hover:bg-blue-50">
           Sort By
           <ChevronDown size={16} />
         </button>
 
-        <button className="w-36 h-10 rounded-full border border-[#20252D] flex items-center justify-center gap-2 text-[15px] font-medium text-[#161A21]">
+        <button className="flex h-10 w-36 items-center justify-center gap-2 rounded-full border border-slate-200 text-[15px] font-medium text-slate-600 transition-colors hover:border-slate-400">
           Filter
           <Filter size={15} />
         </button>
-
       </div>
 
       {/* Table */}
       <div className="mt-5">
-        <table className="w-full table-fixed ">
+        <table className="w-full table-fixed">
           <thead>
-            <tr className="text-[15px] font-semibold text-center text-[#20252D]">
-              <th className="text-center w-[42%] pb-3 ">Name</th>
-              <th className="text-center w-[18%] pb-3">Price</th>
-              <th className="text-center w-[22%] pb-3">Revenue</th>
-              <th className="text-right w-[18%] pb-3">Earnings</th>
+            <tr className="text-[15px] font-semibold text-slate-500">
+              <th className="w-[42%] pb-3 text-left">Name</th>
+              <th className="w-[18%] pb-3 text-center">Price</th>
+              <th className="w-[22%] pb-3 text-center">Revenue</th>
+              <th className="w-[18%] pb-3 text-right">Earnings</th>
             </tr>
           </thead>
 
-          <tbody className="text-center">
+          <tbody>
             {data.map((item, index) => (
               <tr
                 key={index}
-                className="h-13 text-[15px] text-[#344054]"
+                className="h-13 rounded-lg text-[15px] text-slate-700 transition-colors hover:bg-slate-50"
               >
-                <td className="whitespace-pre-line leading-6 ">
-                  {item.name}
-                </td>
-
-                <td className="text-center">
+                <td className="whitespace-pre-line leading-6">{item.name}</td>
+                <td className="text-center font-mono-nums text-slate-500">
                   {item.price}
                 </td>
-
-                <td className="text-center">
+                <td className="text-center font-mono-nums text-slate-500">
                   {item.revenue}
                 </td>
-
-                <td className="text-right">
+                <td
+                  className={`text-right font-mono-nums ${
+                    positive ? "text-emerald-600" : "text-slate-500"
+                  }`}
+                >
                   {item.earnings}
                 </td>
               </tr>
@@ -122,17 +122,19 @@ function ProductTable({
 
 export default function OverviewProducts() {
   return (
-    <div className="flex gap-4 w-full mt-6">
+    <div className="mt-6 flex w-full gap-4">
       <ProductTable
         title="Top Products"
         subtitle="Best selling products this period"
         data={topProducts}
+        positive={true}
       />
 
       <ProductTable
         title="Low Performing Products"
         subtitle="Worst selling products this period"
         data={lowProducts}
+        positive={false}
       />
     </div>
   );

@@ -23,28 +23,27 @@ const returnProducts: Product[] = [
 
 export default function Wallet() {
   return (
-    <div className="grid grid-cols-[360px_1fr] gap-6 mt-6">
+    <div className="mt-6 grid grid-cols-[360px_1fr] gap-6">
       {/* LEFT */}
-      <div className="bg-white border border-[#D3DCE3] rounded-lg h-69 p-4">
+      <div className="h-69 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         {/* Header */}
         <div>
-          <h3 className="text-[18px] font-medium text-[#20252D]">
+          <h3 className="text-[18px] font-medium text-slate-900">
             High Returning Products
           </h3>
-
-          <p className="text-[14px] text-[#697586] mt-1">
+          <p className="mt-1 text-[14px] text-slate-500">
             Products with Most Returns
           </p>
         </div>
 
         {/* Buttons */}
-        <div className="flex gap-4 mt-4 mb-5">
-          <button className="w-[146px] h-10 rounded-full border border-[#3B82F6] text-[#3B82F6] text-[15px] font-medium flex items-center justify-center gap-2">
+        <div className="mb-5 mt-4 flex gap-4">
+          <button className="flex h-10 w-[146px] items-center justify-center gap-2 rounded-full border border-blue-300 text-[15px] font-medium text-blue-600 transition-colors hover:bg-blue-50">
             Sort By
             <ChevronDown size={16} strokeWidth={2.2} />
           </button>
 
-          <button className="w-[146px] h-10 rounded-full border border-[#20252D] text-[#20252D] text-[15px] font-medium flex items-center justify-center gap-2">
+          <button className="flex h-10 w-[146px] items-center justify-center gap-2 rounded-full border border-slate-200 text-[15px] font-medium text-slate-600 transition-colors hover:border-slate-400">
             Filter
             <Filter size={15} strokeWidth={2.2} />
           </button>
@@ -53,12 +52,10 @@ export default function Wallet() {
         {/* Table */}
         <table className="w-full table-fixed">
           <thead>
-            <tr className="text-[15px] font-semibold text-[#20252D]">
-              <th className="w-[45%] text-center pb-4">Name</th>
-              <th className="w-[20%] text-center pb-4">Price</th>
-              <th className="w-[35%] text-center pb-4">
-                Time Return
-              </th>
+            <tr className="text-[15px] font-semibold text-slate-500">
+              <th className="w-[45%] pb-4 text-center">Name</th>
+              <th className="w-[20%] pb-4 text-center">Price</th>
+              <th className="w-[35%] pb-4 text-center">Time Return</th>
             </tr>
           </thead>
 
@@ -66,17 +63,13 @@ export default function Wallet() {
             {returnProducts.map((item, index) => (
               <tr
                 key={index}
-                className="h-[32px] text-[15px] text-[#344054]"
+                className="h-[32px] text-[15px] text-slate-700 transition-colors hover:bg-slate-50"
               >
-                <td className="text-center leading-6">
-                  {item.name}
-                </td>
-
-                <td className="text-center">
+                <td className="text-center leading-6">{item.name}</td>
+                <td className="text-center font-mono-nums text-slate-500">
                   {item.price}
                 </td>
-
-                <td className="text-center">
+                <td className="text-center font-mono-nums text-rose-600">
                   {item.returnTime}
                 </td>
               </tr>
@@ -86,45 +79,34 @@ export default function Wallet() {
       </div>
 
       {/* RIGHT */}
-      <div className="bg-white border border-[#D3DCE3] rounded-lg p-4 h-58.75">
-        <h3 className="text-[18px] font-medium text-[#20252D]">
-          Wallet
-        </h3>
+      <div className="h-58.75 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <h3 className="text-[18px] font-medium text-slate-900">Wallet</h3>
 
-        <p className="text-[14px] text-[#697586] mt-1 mb-5">
+        <p className="mb-5 mt-1 text-[14px] text-slate-500">
           To ensure Financial Transparency
         </p>
 
         <div className="space-y-3">
           {/* Available */}
-          <div className="h-9 rounded-md border border-[#8FD28F] bg-[#EAF9EA] flex items-center justify-between px-3">
-            <span className="text-[14px] text-[#344054]">
-              Available Balance
-            </span>
-
-            <span className="text-[13px] text-[#344054]">
+          <div className="flex h-9 items-center justify-between rounded-md border border-emerald-200 bg-emerald-50 px-3">
+            <span className="text-[14px] text-slate-700">Available Balance</span>
+            <span className="font-mono-nums text-[13px] text-emerald-600">
               $3567.49
             </span>
           </div>
 
           {/* Pending */}
-          <div className="h-9 rounded-md border border-[#F3D14C] bg-[#FFF8D7] flex items-center justify-between px-3">
-            <span className="text-[14px] text-[#344054]">
-              Pending Balance
-            </span>
-
-            <span className="text-[13px] text-[#344054]">
+          <div className="flex h-9 items-center justify-between rounded-md border border-amber-200 bg-amber-50 px-3">
+            <span className="text-[14px] text-slate-700">Pending Balance</span>
+            <span className="font-mono-nums text-[13px] text-amber-600">
               $456.17
             </span>
           </div>
 
           {/* Withdrawn */}
-          <div className="h-9 rounded-md border border-[#E85D75] bg-[#F7C6D0] flex items-center justify-between px-3">
-            <span className="text-[14px] text-[#344054]">
-              Total Withdrawn
-            </span>
-
-            <span className="text-[13px] text-[#344054]">
+          <div className="flex h-9 items-center justify-between rounded-md border border-rose-200 bg-rose-50 px-3">
+            <span className="text-[14px] text-slate-700">Total Withdrawn</span>
+            <span className="font-mono-nums text-[13px] text-rose-600">
               $234.90
             </span>
           </div>
