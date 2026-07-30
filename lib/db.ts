@@ -29,9 +29,30 @@ export type VendorRecord = {
   status: "Active" | "Inactive";
 };
 
+export type OrderRecord = {
+  id: string;
+  customer: string;
+  item: string;
+  date: string;
+  status: "Processed" | "Delivered" | "Shipped";
+  type: "Shipping" | "Pickup";
+};
+
+export type InventoryRecord = {
+  id: number;
+  productName: string;
+  sku: string;
+  quantity: number;
+  reorderLevel: number;
+  status: "In Stock" | "Low Stock" | "Out of Stock";
+  lastUpdated: string;
+};
+
 const dataDir = path.join(process.cwd(), "data");
 const adminStore = path.join(dataDir, "admins.json");
 const vendorStore = path.join(dataDir, "vendors.json");
+const orderStore = path.join(dataDir, "orders.json");
+const inventoryStore = path.join(dataDir, "inventory.json");
 
 async function ensureDataDir() {
   try {
@@ -116,6 +137,71 @@ const defaultVendors: VendorRecord[] = [
   },
 ];
 
+const defaultOrders: OrderRecord[] = [
+  {
+    id: "GH57RW",
+    customer: "Bob Johns",
+    item: "AirPods",
+    date: "1/5/26",
+    status: "Processed",
+    type: "Shipping",
+  },
+  {
+    id: "LFR3ER",
+    customer: "John Doe",
+    item: "Scissors",
+    date: "11/26/25",
+    status: "Delivered",
+    type: "Shipping",
+  },
+  {
+    id: "PQIUIR",
+    customer: "Don Jones",
+    item: "Blanket",
+    date: "12/16/25",
+    status: "Shipped",
+    type: "Pickup",
+  },
+  {
+    id: "BEW4RM",
+    customer: "Betty Jones",
+    item: "Pillows",
+    date: "12/6/25",
+    status: "Delivered",
+    type: "Pickup",
+  },
+];
+
+const defaultInventory: InventoryRecord[] = [
+  {
+    id: 1,
+    productName: "AirPods",
+    sku: "AP-1001",
+    quantity: 24,
+    reorderLevel: 10,
+    status: "In Stock",
+    lastUpdated: "2026-07-07",
+  },
+  {
+    id: 2,
+    productName: "Scissors",
+    sku: "SC-2002",
+    quantity: 6,
+    reorderLevel: 8,
+    status: "Low Stock",
+    lastUpdated: "2026-07-06",
+  },
+  {
+    id: 3,
+    productName: "Blanket",
+    sku: "BL-3003",
+    quantity: 0,
+    reorderLevel: 5,
+    status: "Out of Stock",
+    lastUpdated: "2026-07-05",
+  },
+];
+
 export async function getAdmins() {
   return readStore<AdminRecord>(adminStore, defaultAdmins);
 }
@@ -130,6 +216,22 @@ export async function getVendors() {
 
 export async function saveVendors(vendors: VendorRecord[]) {
   return writeStore(vendorStore, vendors);
+}
+
+export async function getOrders() {
+  return readStore<OrderRecord>(orderStore, defaultOrders);
+}
+
+export async function saveOrders(orders: OrderRecord[]) {
+  return writeStore(orderStore, orders);
+}
+
+export async function getInventory() {
+  return readStore<InventoryRecord>(inventoryStore, defaultInventory);
+}
+
+export async function saveInventory(inventory: InventoryRecord[]) {
+  return writeStore(inventoryStore, inventory);
 }
 
 export function createAdmin(input: Omit<AdminRecord, "id">): AdminRecord {

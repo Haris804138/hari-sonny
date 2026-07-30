@@ -30,11 +30,11 @@ export default function ProductDetailsPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-slate-950 dark:text-slate-100">
       {/* Header */}
       <header className=" px-6 py-4 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[#161A21]">Product Details</h1>
+          <h1 className="text-2xl font-bold text-[#161A21] dark:text-slate-100">Product Details</h1>
         </div>
 
         <HeaderActions />
@@ -53,7 +53,7 @@ export default function ProductDetailsPage() {
         <div className="flex gap-14">
           {/* Left Column - Main Product Image */}
           <div className="w-114.5">
-            <div className="bg-[#F2F2F2] rounded-lg h-173 relative">
+            <div className="bg-[#F2F2F2] rounded-lg h-173 relative dark:bg-slate-800">
               <Image
                 src='/s.png'
                 alt="Product"
@@ -64,7 +64,7 @@ export default function ProductDetailsPage() {
             </div>
             {/* Delivery T&C */}
             <div className="mt-9">
-              <p className="text-base text-[#7A7A7A] font-urbanist">
+              <p className="text-base text-[#7A7A7A] font-urbanist dark:text-slate-400">
                 Delivery T&amp;C
               </p>
             </div>
@@ -77,10 +77,10 @@ export default function ProductDetailsPage() {
               <div className="flex flex-col gap-7">
                 {/* Brand and Name */}
                 <div className="flex flex-col gap-3">
-                  <span className="text-[#8F8F8F] text-base font-urbanist">
+                  <span className="text-[#8F8F8F] text-base font-urbanist dark:text-slate-400">
                     John Lewis ANYDAY
                   </span>
-                  <h2 className="text-[32px] font-bold text-[#292929] font-urbanist leading-13">
+                  <h2 className="text-[32px] font-bold text-[#292929] font-urbanist leading-13 dark:text-slate-100">
                     Long Sleeve Overshirt
                   </h2>
                 </div>
@@ -88,15 +88,15 @@ export default function ProductDetailsPage() {
                 {/* Price and Rating */}
                 <div className="flex items-center gap-4">
                   <div className="flex items-center gap-4">
-                    <span className="text-[#666666] text-lg line-through font-semibold">
+                    <span className="text-[#666666] text-lg line-through font-semibold dark:text-slate-400">
                       $40.00
                     </span>
-                    <span className="text-2xl font-bold text-[#141414]">
+                    <span className="text-2xl font-bold text-[#141414] dark:text-slate-100">
                       $28.00
                     </span>
                   </div>
                   <div className="flex items-center gap-2 flex-1">
-                    <span className="text-[#666666] text-lg font-semibold">
+                    <span className="text-[#666666] text-lg font-semibold dark:text-slate-400">
                       1,238 Sold
                     </span>
                     <div className="w-1.5 h-1.5 bg-[#E0E0E0] rounded-full"></div>
@@ -105,28 +105,28 @@ export default function ProductDetailsPage() {
                         size={24}
                         className="fill-yellow-400 text-yellow-400"
                       />
-                      <span className="text-lg font-bold text-[#141414]">
+                      <span className="text-lg font-bold text-[#141414] dark:text-slate-100">
                         4.5
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <hr className="border-t border-gray-200" />
+                <hr className="border-t border-gray-200 dark:border-slate-700" />
               </div>
 
               {/* Description */}
               <div className="flex flex-col gap-2.5">
-                <h3 className="text-lg font-bold text-[#292929]">
+                <h3 className="text-lg font-bold text-[#292929] dark:text-slate-100">
                   Description:
                 </h3>
-                <p className="text-base text-[#666666] font-urbanist leading-[140%]">
+                <p className="text-base text-[#666666] font-urbanist leading-[140%] dark:text-slate-400">
                   Boba etiam ut bulla tea est potus dilectus singulari
                   compositione saporum et textuum, quae in Taiwan annis 1980
                   orta sunt. Boba refert ad pilas masticas tapiocas in fundo
                   potus inventas, quae typice lacte tea nigro sapiuntur. Boba
                   phaenomenon.
-                  <span className="text-black font-medium ml-1">
+                  <span className="text-black font-medium ml-1 dark:text-slate-100">
                     See More....
                   </span>
                 </p>
@@ -136,8 +136,8 @@ export default function ProductDetailsPage() {
               <div className="flex flex-col gap-4.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xl font-bold font-urbanist">
-                    <span className="text-[#8F8F8F]">Color:</span>{" "}
-                    <span className="text-[#292929]">Royal Brown</span>
+                    <span className="text-[#8F8F8F] dark:text-slate-400">Color:</span>{" "}
+                    <span className="text-[#292929] dark:text-slate-100">Royal Brown</span>
                   </span>
                 </div>
                 <div className="flex gap-3">
@@ -146,7 +146,7 @@ export default function ProductDetailsPage() {
                       key={index}
                       onClick={() => setSelectedColor(color.name)}
                       className={`w-29.25 h-10 rounded-lg border ${selectedColor === color.name
-                          ? "border-black"
+                          ? "border-black dark:border-slate-200"
                           : "border-transparent"
                         } ${color.class}`}
                     />
@@ -158,8 +158,8 @@ export default function ProductDetailsPage() {
               <div className="flex flex-col gap-4.5">
                 <div className="flex items-center justify-between w-130">
                   <span className="text-xl font-bold font-urbanist">
-                    <span className="text-[#8F8F8F]">Size:</span>{" "}
-                    <span className="text-[#292929]">8</span>
+                    <span className="text-[#8F8F8F] dark:text-slate-400">Size:</span>{" "}
+                    <span className="text-[#292929] dark:text-slate-100">8</span>
                   </span>
                   <button className="text-xl font-bold text-[#525252] font-urbanist">
                     View Size Chart
@@ -171,9 +171,9 @@ export default function ProductDetailsPage() {
                       key={size}
                       onClick={() => setSelectedSize(size)}
                       className={`w-18.75 h-10 rounded-lg border text-lg font-bold ${selectedSize === size
-                          ? "bg-[#EBEBEB] border-black text-[#141414]"
-                          : "border-[#E6E6E6] text-[#525252]"
-                        }`}
+                            ? "bg-[#EBEBEB] border-black text-[#141414] dark:bg-slate-800 dark:border-slate-200 dark:text-slate-100"
+                            : "border-[#E6E6E6] text-[#525252] dark:border-slate-700 dark:text-slate-300"
+                          }`}
                     >
                       {size}
                     </button>
@@ -191,7 +191,7 @@ export default function ProductDetailsPage() {
                       } ${selectedImage === index
                         ? "ring-2 ring-blue-600"
                         : ""
-                      }`}
+                      } dark:bg-slate-800`}
                   >
                     <Image
                       src={img}

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Filter,
   ArrowUpDown,
@@ -20,20 +20,9 @@ type Order = {
 };
 
 export default function OrdersPage() {
-  const orders: Order[] = [
-    { id: "GH57RW", customer: "Bob Johns", item: "AirPods", date: "1/5/26", status: "Processed", type: "Shipping" },
-    { id: "GH57RW", customer: "John Smith", item: "Tape", date: "1/2/26", status: "Processed", type: "Pickup" },
-    { id: "LFR3ER", customer: "John Doe", item: "Scissors", date: "11/26/25", status: "Delivered", type: "Shipping" },
-    { id: "PQIUIR", customer: "Don Jones", item: "Blanket", date: "12/16/25", status: "Shipped", type: "Pickup" },
-    { id: "BEW4RM", customer: "Betty Jones", item: "Pillows", date: "12/6/25", status: "Delivered", type: "Pickup" },
-    { id: "LQ9URP", customer: "Jane Doe", item: "Apple Watch", date: "11/30/25", status: "Delivered", type: "Shipping" },
-    { id: "QWIU6F", customer: "Jane Doe", item: "Macbook Air", date: "12/27/25", status: "Shipped", type: "Shipping" },
-    { id: "MZEXC1", customer: "Jane Doe", item: "Desk Lamp", date: "11/18/25", status: "Delivered", type: "Pickup" },
-    { id: "AA1234", customer: "Sam", item: "Keyboard", date: "10/10/25", status: "Processed", type: "Shipping" },
-    { id: "BB1234", customer: "Tom", item: "Mouse", date: "10/12/25", status: "Delivered", type: "Pickup" },
-    { id: "CC1234", customer: "Alex", item: "Monitor", date: "10/15/25", status: "Shipped", type: "Shipping" },
-  ];
-
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const stats = [
     { title: "All Products", value: 576, change: "+12.4%", color: "green" },
     { title: "Pending", value: 256, change: "+5.6%", color: "green" },
@@ -46,10 +35,69 @@ export default function OrdersPage() {
   const pagesPerGroup = 3;
 
   const [currentPage, setCurrentPage] = useState(1);
+  const [sortOption, setSortOption] = useState<"date" | "customer" | "status" | "type">("date");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterStatus, setFilterStatus] = useState<"All" | Order["status"]>("All");
+  const [filterType, setFilterType] = useState<"All" | Order["type"]>("All");
 
-  const totalPages = Math.ceil(orders.length / itemsPerPage);
+  useEffect(() => {
+    const fetchOrders = async () => {
+      try {
+        setLoading(true);
+        const response = await fetch("/api/orders");
+
+        if (!response.ok) {
+          throw new Error("Failed to load orders");
+        }
+
+        const data = (await response.json()) as Order[];
+        setOrders(data);
+        setError(null);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to load orders");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchOrders();
+  }, []);
+
+  const filteredOrders = useMemo(() => {
+    return orders.filter((order) => {
+      const matchesSearch =
+        order.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        order.customer.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        order.item.toLowerCase().includes(searchQuery.toLowerCase());
+
+      const matchesStatus = filterStatus === "All" || order.status === filterStatus;
+      const matchesType = filterType === "All" || order.type === filterType;
+
+      return matchesSearch && matchesStatus && matchesType;
+    });
+  }, [orders, searchQuery, filterStatus, filterType]);
+
+  const sortedOrders = useMemo(() => {
+    return [...filteredOrders].sort((a, b) => {
+      if (sortOption === "date") {
+        return new Date(b.date).getTime() - new Date(a.date).getTime();
+      }
+      if (sortOption === "customer") {
+        return a.customer.localeCompare(b.customer);
+      }
+      if (sortOption === "status") {
+        return a.status.localeCompare(b.status);
+      }
+      if (sortOption === "type") {
+        return a.type.localeCompare(b.type);
+      }
+      return 0;
+    });
+  }, [filteredOrders, sortOption]);
+
+  const totalPages = Math.ceil(sortedOrders.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
-  const currentOrders = orders.slice(startIndex, startIndex + itemsPerPage);
+  const currentOrders = sortedOrders.slice(startIndex, startIndex + itemsPerPage);
 
   const currentGroup = Math.floor((currentPage - 1) / pagesPerGroup);
   const startPage = currentGroup * pagesPerGroup + 1;
@@ -64,14 +112,57 @@ export default function OrdersPage() {
     if (status === "Shipped") return "bg-orange-100 text-orange-700";
   };
 
+  const exportOrdersToCSV = (ordersToExport: Order[]) => {
+    if (!ordersToExport || ordersToExport.length === 0) return;
+
+    const headers = ["Order ID", "Customer", "Item", "Order Date", "Status", "Type"];
+    const rows = ordersToExport.map((o) => [o.id, o.customer, o.item, o.date, o.status, o.type]);
+
+    const csvContent = [headers, ...rows]
+      .map((r) => r.map((c) => `${String(c).replace(/"/g, '""')}`).join(","))
+      .join("\r\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `orders-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleStatusChange = async (id: string, status: Order["status"]) => {
+    try {
+      const response = await fetch("/api/orders", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, status }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to update order status");
+      }
+
+      const updatedOrder = (await response.json()) as Order;
+      setOrders((prevOrders) =>
+        prevOrders.map((order) => (order.id === updatedOrder.id ? updatedOrder : order))
+      );
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update order status");
+    }
+  };
+
   return (
-    <div className="p-6 bg-gray-50 min-h-screen">
+    <div className="p-6 bg-gray-50 dark:bg-slate-950 dark:text-slate-100 min-h-screen">
 
       {/* HEADER */}
       <header className=" px-6 py-4 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[#161A21]">Orders</h1>
-          <p className="text-sm text-gray-500">Business performance overview</p>
+          <h1 className="text-2xl font-bold text-[#161A21] dark:text-slate-100">Orders</h1>
+          <p className="text-sm text-gray-500 dark:text-slate-400">Business performance overview</p>
         </div>
 
         {/* Header Actions */}
@@ -80,16 +171,13 @@ export default function OrdersPage() {
 
       {/* export btn */}
       <div className="flex my-5">
-        <div className="ml-auto bg-[#3C87E9] rounded-lg px-5 py-3 flex items-center gap-2 h-12 cursor-pointer">
-          <Image
-            src='/export.png'
-            alt="export icon"
-            width={20}
-            height={20}
-          />
-
-          <span className="text-[#FEFBF6] text-[20px] font-bold"> Export</span>
-        </div>
+        <button
+          onClick={() => exportOrdersToCSV(currentOrders)}
+          className="ml-auto bg-[#3C87E9] rounded-lg px-5 py-3 flex items-center gap-2 h-12 text-white"
+        >
+          <Image src="/export.png" alt="export icon" width={20} height={20} />
+          <span className="text-[20px] font-bold"> Export</span>
+        </button>
       </div>
 
 
@@ -109,7 +197,7 @@ export default function OrdersPage() {
 
             <div
               key={i}
-              className="border border-[#D3DCE3] rounded-lg px-4 py-6 flex flex-col gap-4 w-43.5 h-40"
+              className="border border-[#D3DCE3] rounded-lg px-4 py-6 flex flex-col gap-4 w-43.5 h-40 dark:border-slate-700 dark:bg-slate-900"
             >
 
               {/* TOP */}
@@ -128,12 +216,12 @@ export default function OrdersPage() {
               </div>
 
               {/* TITLE */}
-              <p className="text-[#697586] text-sm">
+              <p className="text-[#697586] text-sm dark:text-slate-400">
                 {s.title}
               </p>
 
               {/* VALUE */}
-              <h2 className="text-2xl font-bold text-[#161A21]">
+              <h2 className="text-2xl font-bold text-[#161A21] dark:text-slate-100">
                 {s.value}
               </h2>
 
@@ -147,23 +235,80 @@ export default function OrdersPage() {
 
 
       {/* 2 btns */}
-      <div className="flex justify-end gap-2 p-4 text-gray-600 ">
-        <button className="border border-[#D3DCE3] px-3 py-1 rounded-lg flex items-center gap-2 text-sm">
-          <Filter size={14} /> Filter
-        </button>
+      <div className="flex flex-wrap justify-end gap-2 p-4 text-gray-600 dark:text-slate-300">
+        <div className="border border-[#D3DCE3] rounded-lg px-3 py-1 text-sm flex items-center gap-2 dark:border-slate-700 dark:text-slate-300">
+          <Filter size={14} />
+          <input
+            value={searchQuery}
+            onChange={(event) => {
+              setSearchQuery(event.target.value);
+              setCurrentPage(1);
+            }}
+            placeholder="Search orders"
+            className="bg-transparent outline-none text-sm"
+          />
+        </div>
 
-        <button className="border border-[#D3DCE3] px-3 py-1 rounded-lg flex items-center gap-2 text-sm">
-          <ArrowUpDown size={14} /> Sort By
-        </button>
+        <div className="border border-[#D3DCE3] rounded-lg px-3 py-1 text-sm flex items-center gap-2 dark:border-slate-700 dark:text-slate-300">
+          <label className="text-xs text-gray-500">Status:</label>
+          <select
+            value={filterStatus}
+            onChange={(event) => {
+              setFilterStatus(event.target.value as "All" | Order["status"]);
+              setCurrentPage(1);
+            }}
+            className="bg-transparent outline-none text-sm"
+          >
+            <option value="All">All</option>
+            <option value="Processed">Processed</option>
+            <option value="Shipped">Shipped</option>
+            <option value="Delivered">Delivered</option>
+          </select>
+        </div>
+
+        <div className="border border-[#D3DCE3] rounded-lg px-3 py-1 text-sm flex items-center gap-2 dark:border-slate-700 dark:text-slate-300">
+          <label className="text-xs text-gray-500">Type:</label>
+          <select
+            value={filterType}
+            onChange={(event) => {
+              setFilterType(event.target.value as "All" | Order["type"]);
+              setCurrentPage(1);
+            }}
+            className="bg-transparent outline-none text-sm"
+          >
+            <option value="All">All</option>
+            <option value="Shipping">Shipping</option>
+            <option value="Pickup">Pickup</option>
+          </select>
+        </div>
+
+        <div className="border border-[#D3DCE3] rounded-lg flex items-center gap-2 px-3 py-1 text-sm">
+          <ArrowUpDown size={14} />
+          <select
+            value={sortOption}
+            onChange={(event) => {
+              setSortOption(event.target.value as "date" | "customer" | "status" | "type");
+              setCurrentPage(1);
+            }}
+            className="bg-transparent outline-none text-sm"
+          >
+            <option value="date">Newest Date</option>
+            <option value="customer">Customer</option>
+            <option value="status">Status</option>
+            <option value="type">Type</option>
+          </select>
+        </div>
       </div>
 
       {/* TABLE  -----------------------ok asae*/}
-      <div className="bg-white border border-[#D3DCE3] rounded-2xl ">
+      <div className="bg-white border border-[#D3DCE3] rounded-2xl dark:bg-slate-900 dark:border-slate-700">
+        {loading && <div className="p-4 text-sm text-gray-500">Loading orders...</div>}
+        {error && <div className="p-4 text-sm text-red-500">{error}</div>}
 
-        <table className="w-full text-sm rounded-2xl text-[#161A21]">
+        <table className="w-full text-sm rounded-2xl text-[#161A21] dark:text-slate-100">
 
           <thead className=" ">
-            <tr className="text-left rounded-2xl">
+            <tr className="text-left rounded-2xl bg-gray-50 dark:bg-slate-800">
               <th className="p-4">Order ID</th>
               <th>Customer</th>
               <th>Item</th>
@@ -178,7 +323,7 @@ export default function OrdersPage() {
 
             {currentOrders.map((o, i) => (
 
-              <tr key={i} className="border border-[#D3DCE3] hover:bg-gray-50">
+              <tr key={i} className="border border-[#D3DCE3] hover:bg-gray-50 dark:border-slate-700 dark:hover:bg-slate-800">
 
                 <td className="p-4">{o.id}</td>
                 <td>{o.customer}</td>
@@ -194,6 +339,16 @@ export default function OrdersPage() {
                 <td>{o.type}</td>
 
                 <td className="flex justify-center gap-3 py-4">
+
+<select
+                    value={o.status}
+                    onChange={(event) => handleStatusChange(o.id, event.target.value as Order["status"])}
+                    className="border border-[#D3DCE3] rounded px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  >
+                    <option value="Processed">Processed</option>
+                    <option value="Shipped">Shipped</option>
+                    <option value="Delivered">Delivered</option>
+                  </select>
 
                   <Link href={`/orders/${o.id}`}>
                     <Image

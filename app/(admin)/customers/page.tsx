@@ -202,14 +202,14 @@ export default function CustomersPage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 dark:text-slate-100">
       <PageHeader
         title="Customers"
         description="Monitor customer lifetime value, order activity, and account health in one place."
         action={
           <button
             onClick={() => void loadCustomers()}
-            className="flex items-center gap-2 rounded-lg border border-[#D9E2EC] bg-white px-3 py-2 text-sm font-medium text-[#161A21] transition hover:bg-[#F5F8FC]"
+            className="flex items-center gap-2 rounded-lg border border-[#D9E2EC] bg-white px-3 py-2 text-sm font-medium text-[#161A21] transition hover:bg-[#F5F8FC] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
           >
             <RefreshCw className="h-4 w-4" />
             Refresh
@@ -220,24 +220,24 @@ export default function CustomersPage() {
       <div className="grid gap-4 xl:grid-cols-[1.75fr_0.95fr]">
         <div className="space-y-4">
           <div className="grid gap-3 md:grid-cols-3">
-            <div className="rounded-2xl border border-[#D9E2EC] bg-white p-4 shadow-sm">
-              <p className="text-sm text-[#697586]">Active customers</p>
-              <p className="mt-2 text-2xl font-semibold text-[#161A21]">{customers.filter((customer) => customer.status === "Active").length}</p>
+            <div className="rounded-2xl border border-[#D9E2EC] bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+              <p className="text-sm text-[#697586] dark:text-slate-400">Active customers</p>
+              <p className="mt-2 text-2xl font-semibold text-[#161A21] dark:text-slate-100">{customers.filter((customer) => customer.status === "Active").length}</p>
             </div>
-            <div className="rounded-2xl border border-[#D9E2EC] bg-white p-4 shadow-sm">
-              <p className="text-sm text-[#697586]">Avg. order value</p>
-              <p className="mt-2 text-2xl font-semibold text-[#161A21]">${Math.round(customers.reduce((sum, item) => sum + item.spend, 0) / Math.max(customers.length, 1) / 100)}k</p>
+            <div className="rounded-2xl border border-[#D9E2EC] bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+              <p className="text-sm text-[#697586] dark:text-slate-400">Avg. order value</p>
+              <p className="mt-2 text-2xl font-semibold text-[#161A21] dark:text-slate-100">${Math.round(customers.reduce((sum, item) => sum + item.spend, 0) / Math.max(customers.length, 1) / 100)}k</p>
             </div>
-            <div className="rounded-2xl border border-[#D9E2EC] bg-white p-4 shadow-sm">
-              <p className="text-sm text-[#697586]">Pending accounts</p>
-              <p className="mt-2 text-2xl font-semibold text-[#161A21]">{customers.filter((customer) => customer.status === "Pending").length}</p>
+            <div className="rounded-2xl border border-[#D9E2EC] bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+              <p className="text-sm text-[#697586] dark:text-slate-400">Pending accounts</p>
+              <p className="mt-2 text-2xl font-semibold text-[#161A21] dark:text-slate-100">{customers.filter((customer) => customer.status === "Pending").length}</p>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#D9E2EC] bg-white p-4 shadow-sm">
+          <div className="rounded-2xl border border-[#D9E2EC] bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="relative w-full lg:max-w-sm">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#697586]" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#697586] dark:text-slate-400" />
                 <input
                   value={search}
                   onChange={(event) => {
@@ -245,12 +245,12 @@ export default function CustomersPage() {
                     setCurrentPage(1);
                   }}
                   placeholder="Search by name, email, or location"
-                  className="w-full rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] py-2.5 pl-10 pr-3 text-sm outline-none ring-0 focus:border-[#3C87E9]"
+                  className="w-full rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] py-2.5 pl-10 pr-3 text-sm outline-none ring-0 focus:border-[#3C87E9] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
 
               <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                <label className="flex items-center gap-2 rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2 text-sm text-[#697586]">
+                <label className="flex items-center gap-2 rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2 text-sm text-[#697586] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
                   <ArrowUpDown className="h-4 w-4" />
                   <select
                     value={sortBy}
@@ -266,7 +266,7 @@ export default function CustomersPage() {
                   </select>
                 </label>
 
-                <label className="flex items-center gap-2 rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2 text-sm text-[#697586]">
+                <label className="flex items-center gap-2 rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2 text-sm text-[#697586] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
                   <Filter className="h-4 w-4" />
                   <select
                     value={statusFilter}
@@ -283,7 +283,7 @@ export default function CustomersPage() {
                   </select>
                 </label>
 
-                <label className="flex items-center gap-2 rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2 text-sm text-[#697586]">
+                <label className="flex items-center gap-2 rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2 text-sm text-[#697586] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
                   <Filter className="h-4 w-4" />
                   <select
                     value={segmentFilter}
@@ -302,14 +302,14 @@ export default function CustomersPage() {
               </div>
             </div>
 
-            {loading ? (
+              {loading ? (
               <div className="mt-4 space-y-3">
                 {Array.from({ length: 4 }).map((_, index) => (
-                  <div key={index} className="flex items-center gap-3 rounded-xl border border-[#D9E2EC] p-3 animate-pulse">
-                    <div className="h-10 w-10 rounded-full bg-gray-200" />
+                  <div key={index} className="flex items-center gap-3 rounded-xl border border-[#D9E2EC] p-3 animate-pulse dark:border-slate-700">
+                    <div className="h-10 w-10 rounded-full bg-gray-200 dark:bg-slate-700" />
                     <div className="flex-1 space-y-2">
-                      <div className="h-3 w-24 rounded bg-gray-200" />
-                      <div className="h-3 w-32 rounded bg-gray-200" />
+                      <div className="h-3 w-24 rounded bg-gray-200 dark:bg-slate-700" />
+                      <div className="h-3 w-32 rounded bg-gray-200 dark:bg-slate-700" />
                     </div>
                   </div>
                 ))}
@@ -336,18 +336,18 @@ export default function CustomersPage() {
                   <button
                     key={customer.id}
                     onClick={() => setSelectedCustomer(customer)}
-                    className={`flex w-full flex-col gap-3 rounded-2xl border p-4 text-left transition sm:flex-row sm:items-center sm:justify-between ${selectedCustomer?.id === customer.id ? "border-[#3C87E9] bg-[#F5F9FF]" : "border-[#D9E2EC] bg-white hover:border-[#3C87E9]"}`}
+                    className={`flex w-full flex-col gap-3 rounded-2xl border p-4 text-left transition sm:flex-row sm:items-center sm:justify-between ${selectedCustomer?.id === customer.id ? "border-[#3C87E9] bg-[#F5F9FF] dark:border-slate-700 dark:bg-slate-800" : "border-[#D9E2EC] bg-white hover:border-[#3C87E9] dark:border-slate-700 dark:bg-slate-900 dark:hover:border-[#3C87E9]"}`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#EAF4FF] font-semibold text-[#3C87E9]">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#EAF4FF] font-semibold text-[#3C87E9] dark:bg-slate-800 dark:text-slate-100">
                         {customer.name
                           .split(" ")
                           .map((part) => part[0])
                           .join("")}
                       </div>
                       <div>
-                        <p className="font-semibold text-[#161A21]">{customer.name}</p>
-                        <p className="text-sm text-[#697586]">{customer.email}</p>
+                        <p className="font-semibold text-[#161A21] dark:text-slate-100">{customer.name}</p>
+                        <p className="text-sm text-[#697586] dark:text-slate-400">{customer.email}</p>
                       </div>
                     </div>
 
@@ -365,22 +365,22 @@ export default function CustomersPage() {
             )}
 
             {!loading && !error && filteredCustomers.length > 0 && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-3">
-                <p className="text-sm text-[#697586]">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-3 dark:border-slate-700 dark:bg-slate-800">
+                <p className="text-sm text-[#697586] dark:text-slate-400">
                   Showing {startIndex + 1}-{Math.min(startIndex + itemsPerPage, filteredCustomers.length)} of {filteredCustomers.length} customers
                 </p>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
                     disabled={currentPage === 1}
-                    className="rounded-lg border border-[#D9E2EC] p-2 text-[#161A21] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-lg border border-[#D9E2EC] p-2 text-[#161A21] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-100"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
                   <button
                     onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
                     disabled={currentPage === totalPages}
-                    className="rounded-lg border border-[#D9E2EC] p-2 text-[#161A21] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-lg border border-[#D9E2EC] p-2 text-[#161A21] disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-100"
                   >
                     <ChevronRight className="h-4 w-4" />
                   </button>
@@ -390,41 +390,41 @@ export default function CustomersPage() {
           </div>
         </div>
 
-        <aside className="rounded-2xl border border-[#D9E2EC] bg-white p-5 shadow-sm">
+        <aside className="rounded-2xl border border-[#D9E2EC] bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-[#697586]">Customer details</p>
-              <h2 className="text-lg font-semibold text-[#161A21]">{selectedCustomer?.name ?? "No selection"}</h2>
+              <h2 className="text-lg font-semibold text-[#161A21] dark:text-slate-100">{selectedCustomer?.name ?? "No selection"}</h2>
             </div>
-            <button className="rounded-lg border border-[#D9E2EC] p-2.5 text-[#3C87E9] transition hover:bg-[#EAF4FF]">
+            <button className="rounded-lg border border-[#D9E2EC] p-2.5 text-[#3C87E9] transition hover:bg-[#EAF4FF] dark:border-slate-700 dark:hover:bg-slate-800">
               <Eye className="h-4 w-4" />
             </button>
           </div>
 
-          {selectedCustomer ? (
+            {selectedCustomer ? (
             <div className="mt-5 space-y-4">
-              <div className="rounded-2xl bg-[#F7FAFD] p-4">
-                <p className="text-sm text-[#697586]">Lifetime spend</p>
-                <p className="mt-1 text-2xl font-semibold text-[#161A21]">${selectedCustomer.spend.toLocaleString()}</p>
+              <div className="rounded-2xl bg-[#F7FAFD] p-4 dark:bg-slate-800">
+                <p className="text-sm text-[#697586] dark:text-slate-400">Lifetime spend</p>
+                <p className="mt-1 text-2xl font-semibold text-[#161A21] dark:text-slate-100">${selectedCustomer.spend.toLocaleString()}</p>
                 <p className="mt-2 text-sm text-[#3C87E9] font-medium">{selectedCustomer.orders} orders placed</p>
               </div>
 
-              <div className="space-y-2 text-sm text-[#697586]">
-                <div className="flex items-center justify-between border-b border-[#EAF0F6] pb-2.5">
+              <div className="space-y-2 text-sm text-[#697586] dark:text-slate-400">
+                <div className="flex items-center justify-between border-b border-[#EAF0F6] pb-2.5 dark:border-slate-700">
                   <span>Email</span>
-                  <span className="font-medium text-[#161A21]">{selectedCustomer.email}</span>
+                  <span className="font-medium text-[#161A21] dark:text-slate-100">{selectedCustomer.email}</span>
                 </div>
-                <div className="flex items-center justify-between border-b border-[#EAF0F6] pb-2.5">
+                <div className="flex items-center justify-between border-b border-[#EAF0F6] pb-2.5 dark:border-slate-700">
                   <span>Location</span>
-                  <span className="font-medium text-[#161A21]">{selectedCustomer.location}</span>
+                  <span className="font-medium text-[#161A21] dark:text-slate-100">{selectedCustomer.location}</span>
                 </div>
-                <div className="flex items-center justify-between border-b border-[#EAF0F6] pb-2.5">
+                <div className="flex items-center justify-between border-b border-[#EAF0F6] pb-2.5 dark:border-slate-700">
                   <span>Joined</span>
-                  <span className="font-medium text-[#161A21]">{selectedCustomer.joinDate}</span>
+                  <span className="font-medium text-[#161A21] dark:text-slate-100">{selectedCustomer.joinDate}</span>
                 </div>
-                <div className="flex items-center justify-between border-b border-[#EAF0F6] pb-2.5">
+                <div className="flex items-center justify-between border-b border-[#EAF0F6] pb-2.5 dark:border-slate-700">
                   <span>Last order</span>
-                  <span className="font-medium text-[#161A21]">{selectedCustomer.lastOrder}</span>
+                  <span className="font-medium text-[#161A21] dark:text-slate-100">{selectedCustomer.lastOrder}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span>Segment</span>
@@ -438,13 +438,13 @@ export default function CustomersPage() {
                 <button className="flex-1 rounded-lg bg-[#3C87E9] px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700">
                   Message
                 </button>
-                <button className="flex-1 rounded-lg border border-[#D9E2EC] px-3 py-2 text-sm font-medium text-[#161A21] transition hover:bg-[#F5F8FC]">
+                <button className="flex-1 rounded-lg border border-[#D9E2EC] px-3 py-2 text-sm font-medium text-[#161A21] transition hover:bg-[#F5F8FC] dark:border-slate-700 dark:text-slate-100 dark:hover:bg-slate-800">
                   Edit
                 </button>
               </div>
             </div>
           ) : (
-            <div className="mt-5 rounded-2xl border border-dashed border-[#D9E2EC] bg-[#F7FAFD] p-6 text-center text-sm text-[#697586]">
+            <div className="mt-5 rounded-2xl border border-dashed border-[#D9E2EC] bg-[#F7FAFD] p-6 text-center text-sm text-[#697586] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
               Select a customer to view their account summary.
             </div>
           )}

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { BellRing, CheckCircle2, Lock, RefreshCw, Save, ShieldCheck, UserRound } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
+import { useTheme } from "@/components/context/ThemeContext";
 
 type SettingsForm = {
   fullName: string;
@@ -37,8 +38,16 @@ const initialSettings: SettingsForm = {
 };
 
 export default function SettingsPage() {
-  const [form, setForm] = useState<SettingsForm>(initialSettings);
-  const [initialValues, setInitialValues] = useState<SettingsForm>(initialSettings);
+  const { isDark, setDark } = useTheme();
+
+  const [form, setForm] = useState<SettingsForm>(() => ({
+    ...initialSettings,
+    darkMode: false,
+  }));
+  const [initialValues, setInitialValues] = useState<SettingsForm>(() => ({
+    ...initialSettings,
+    darkMode: false,
+  }));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -50,8 +59,12 @@ export default function SettingsPage() {
     setSuccess("");
     try {
       await new Promise((resolve) => setTimeout(resolve, 700));
-      setForm(initialSettings);
-      setInitialValues(initialSettings);
+      const nextSettings = {
+        ...initialSettings,
+        darkMode: isDark,
+      };
+      setForm(nextSettings);
+      setInitialValues(nextSettings);
     } catch {
       setError("We could not load your settings. Please retry in a moment.");
     } finally {
@@ -59,9 +72,14 @@ export default function SettingsPage() {
     }
   };
 
-  useEffect(() => {
-    void loadSettings();
-  }, []);
+    useEffect(() => {
+      void loadSettings();
+    }, []);
+
+    useEffect(() => {
+      // keep the form checkbox in sync with global theme state
+      setForm((prev) => ({ ...prev, darkMode: isDark }));
+    }, [isDark]);
 
   const hasChanges = useMemo(() => JSON.stringify(form) !== JSON.stringify(initialValues), [form, initialValues]);
   const enabledNotifications = [form.weeklyDigest, form.productAlerts, form.securityAlerts].filter(Boolean).length;
@@ -108,8 +126,44 @@ export default function SettingsPage() {
     setSuccess("");
   };
 
+  const timezoneOptions = [
+    "UTC-12:00 (Baker Island)",
+    "UTC-11:00 (Niue)",
+    "UTC-10:00 (Hawaii)",
+    "UTC-9:00 (Alaska)",
+    "UTC-8:00 (Pacific Time)",
+    "UTC-7:00 (Mountain Time)",
+    "UTC-6:00 (Central Time)",
+    "UTC-5:00 (New York)",
+    "UTC-4:00 (Santiago)",
+    "UTC-3:00 (Buenos Aires)",
+    "UTC-2:00 (South Georgia)",
+    "UTC-1:00 (Azores)",
+    "UTC+0:00 (London)",
+    "UTC+1:00 (Berlin)",
+    "UTC+2:00 (Athens)",
+    "UTC+3:00 (Nairobi)",
+    "UTC+4:00 (Dubai)",
+    "UTC+5:00 (Karachi)",
+    "UTC+5:30 (Mumbai)",
+    "UTC+6:00 (Dhaka)",
+    "UTC+7:00 (Bangkok)",
+    "UTC+8:00 (Singapore)",
+    "UTC+9:00 (Tokyo)",
+    "UTC+10:00 (Sydney)",
+    "UTC+11:00 (Solomon Is.)",
+    "UTC+12:00 (Auckland)",
+  ];
+
+  const pageShellClass = "space-y-5 bg-transparent dark:bg-slate-950 p-1 text-[#161A21] dark:text-slate-100";
+  const cardClass = "rounded-2xl border border-[#D9E2EC] dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-sm";
+  const mutedTextClass = "text-[#697586] dark:text-slate-400";
+  const headingTextClass = "font-semibold text-[#161A21] dark:text-slate-100";
+  const fieldClass = "w-full rounded-lg border border-[#D9E2EC] dark:border-slate-700 bg-[#F7FAFD] dark:bg-slate-800 px-3 py-2.5 text-sm text-[#161A21] dark:text-slate-100 outline-none focus:border-[#3C87E9]";
+  const rowClass = "rounded-xl border border-[#D9E2EC] dark:border-slate-700 bg-[#F7FAFD] dark:bg-slate-800/80 p-3";
+
   return (
-    <div className="space-y-5">
+    <div className={pageShellClass}>
       <PageHeader
         title="Settings"
         description="Manage your profile, security, and preferences from one polished workspace."
@@ -128,56 +182,62 @@ export default function SettingsPage() {
       />
 
       {loading ? (
-        <div className="rounded-2xl border border-[#D9E2EC] bg-white p-6 shadow-sm">
+        <div className="rounded-2xl border border-[#D9E2EC] dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-sm">
           <div className="animate-pulse space-y-4">
-            <div className="h-4 w-40 rounded bg-gray-200" />
-            <div className="h-10 rounded-lg bg-gray-200" />
-            <div className="h-10 rounded-lg bg-gray-200" />
-            <div className="h-10 rounded-lg bg-gray-200" />
+            <div className="h-4 w-40 rounded bg-gray-200 dark:bg-slate-700" />
+            <div className="h-10 rounded-lg bg-gray-200 dark:bg-slate-700" />
+            <div className="h-10 rounded-lg bg-gray-200 dark:bg-slate-700" />
+            <div className="h-10 rounded-lg bg-gray-200 dark:bg-slate-700" />
           </div>
         </div>
       ) : (
         <div className="grid gap-4 xl:grid-cols-[1.1fr_0.9fr]">
           <div className="space-y-4">
-            <div className="rounded-2xl border border-[#D9E2EC] bg-white p-5 shadow-sm">
+            <div className={cardClass}>
               <div className="flex items-center gap-3">
-                <div className="rounded-full bg-[#EAF4FF] p-2.5 text-[#3C87E9]">
+                <div className="rounded-full bg-[#EAF4FF] dark:bg-slate-800 p-2.5 text-[#3C87E9] dark:text-slate-100">
                   <UserRound className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="font-semibold text-[#161A21]">Profile settings</p>
-                  <p className="text-sm text-[#697586]">Keep your account information current.</p>
+                  <p className={headingTextClass}>Profile settings</p>
+                  <p className={mutedTextClass}>Keep your account information current.</p>
                 </div>
               </div>
 
               <div className="mt-4 grid gap-3 md:grid-cols-2">
-                <label className="text-sm text-[#697586]">
-                  <span className="mb-1.5 block font-medium text-[#161A21]">Full name</span>
-                  <input value={form.fullName} onChange={(event) => handleFieldChange("fullName", event.target.value)} className="w-full rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2.5 text-sm outline-none focus:border-[#3C87E9]" />
+                <label className={mutedTextClass}>
+                  <span className="mb-1.5 block font-medium text-[#161A21] dark:text-slate-100">Full name</span>
+                  <input value={form.fullName} onChange={(event) => handleFieldChange("fullName", event.target.value)} className={fieldClass} />
                 </label>
-                <label className="text-sm text-[#697586]">
-                  <span className="mb-1.5 block font-medium text-[#161A21]">Email</span>
-                  <input value={form.email} onChange={(event) => handleFieldChange("email", event.target.value)} className="w-full rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2.5 text-sm outline-none focus:border-[#3C87E9]" />
+                <label className={mutedTextClass}>
+                  <span className="mb-1.5 block font-medium text-[#161A21] dark:text-slate-100">Email</span>
+                  <input value={form.email} onChange={(event) => handleFieldChange("email", event.target.value)} className={fieldClass} />
                 </label>
-                <label className="text-sm text-[#697586]">
-                  <span className="mb-1.5 block font-medium text-[#161A21]">Phone</span>
-                  <input value={form.phone} onChange={(event) => handleFieldChange("phone", event.target.value)} className="w-full rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2.5 text-sm outline-none focus:border-[#3C87E9]" />
+                <label className={mutedTextClass}>
+                  <span className="mb-1.5 block font-medium text-[#161A21] dark:text-slate-100">Phone</span>
+                  <input value={form.phone} onChange={(event) => handleFieldChange("phone", event.target.value)} className={fieldClass} />
                 </label>
-                <label className="text-sm text-[#697586]">
-                  <span className="mb-1.5 block font-medium text-[#161A21]">Timezone</span>
-                  <input value={form.timezone} onChange={(event) => handleFieldChange("timezone", event.target.value)} className="w-full rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2.5 text-sm outline-none focus:border-[#3C87E9]" />
+                <label className={mutedTextClass}>
+                  <span className="mb-1.5 block font-medium text-[#161A21] dark:text-slate-100">Timezone</span>
+                  <select value={form.timezone} onChange={(event) => handleFieldChange("timezone", event.target.value)} className={fieldClass}>
+                    {timezoneOptions.map((timezone) => (
+                      <option key={timezone} value={timezone}>
+                        {timezone}
+                      </option>
+                    ))}
+                  </select>
                 </label>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[#D9E2EC] bg-white p-5 shadow-sm">
+            <div className={cardClass}>
               <div className="flex items-center gap-3">
-                <div className="rounded-full bg-[#EAF4FF] p-2.5 text-[#3C87E9]">
+                <div className="rounded-full bg-[#EAF4FF] dark:bg-slate-800 p-2.5 text-[#3C87E9] dark:text-slate-100">
                   <BellRing className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="font-semibold text-[#161A21]">Notifications</p>
-                  <p className="text-sm text-[#697586]">Choose what matters most to your team.</p>
+                  <p className={headingTextClass}>Notifications</p>
+                  <p className={mutedTextClass}>Choose what matters most to your team.</p>
                 </div>
               </div>
 
@@ -187,81 +247,91 @@ export default function SettingsPage() {
                   { key: "productAlerts" as const, label: "Product updates", checked: form.productAlerts, description: "Stay alerted about inventory or pricing changes" },
                   { key: "securityAlerts" as const, label: "Security alerts", checked: form.securityAlerts, description: "Get instant updates about account activity" },
                 ].map((item) => (
-                  <label key={item.key} className="flex items-start justify-between gap-3 rounded-xl border border-[#D9E2EC] bg-[#F7FAFD] p-3">
+                  <label key={item.key} className={rowClass + " flex items-start justify-between gap-3"}>
                     <div>
-                      <p className="font-medium text-[#161A21]">{item.label}</p>
-                      <p className="mt-1 text-sm text-[#697586]">{item.description}</p>
+                      <p className="font-medium text-[#161A21] dark:text-slate-100">{item.label}</p>
+                      <p className={`mt-1 text-sm ${mutedTextClass}`}>{item.description}</p>
                     </div>
                     <input type="checkbox" checked={item.checked} onChange={(event) => handleFieldChange(item.key, event.target.checked)} className="mt-1 h-4 w-4 rounded border-[#D9E2EC] text-[#3C87E9] focus:ring-[#3C87E9]" />
                   </label>
                 ))}
               </div>
 
-              {enabledNotifications === 0 ? <div className="mt-3 rounded-xl border border-dashed border-[#D9E2EC] bg-[#F7FAFD] p-3 text-sm text-[#697586]">No notification channels are enabled yet.</div> : null}
+              {enabledNotifications === 0 ? <div className="mt-3 rounded-xl border border-dashed p-3 text-sm border-[#D9E2EC] dark:border-slate-700 bg-[#F7FAFD] dark:bg-slate-800/70 text-[#697586] dark:text-slate-400">No notification channels are enabled yet.</div> : null}
             </div>
           </div>
 
           <div className="space-y-4">
-            <div className="rounded-2xl border border-[#D9E2EC] bg-white p-5 shadow-sm">
+            <div className={cardClass}>
               <div className="flex items-center gap-3">
-                <div className="rounded-full bg-[#EAF4FF] p-2.5 text-[#3C87E9]">
+                <div className="rounded-full bg-[#EAF4FF] dark:bg-slate-800 p-2.5 text-[#3C87E9] dark:text-slate-100">
                   <ShieldCheck className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="font-semibold text-[#161A21]">Security & preferences</p>
-                  <p className="text-sm text-[#697586]">Protect access and personalize the workspace.</p>
+                  <p className={headingTextClass}>Security & preferences</p>
+                  <p className={mutedTextClass}>Protect access and personalize the workspace.</p>
                 </div>
               </div>
 
               <div className="mt-4 space-y-3">
-                <label className="text-sm text-[#697586]">
-                  <span className="mb-1.5 block font-medium text-[#161A21]">Role</span>
-                  <input value={form.role} onChange={(event) => handleFieldChange("role", event.target.value)} className="w-full rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2.5 text-sm outline-none focus:border-[#3C87E9]" />
+                <label className={mutedTextClass}>
+                  <span className="mb-1.5 block font-medium text-[#161A21] dark:text-slate-100">Role</span>
+                  <input value={form.role} onChange={(event) => handleFieldChange("role", event.target.value)} className={fieldClass} />
                 </label>
-                <label className="text-sm text-[#697586]">
-                  <span className="mb-1.5 block font-medium text-[#161A21]">Preferred language</span>
-                  <select value={form.language} onChange={(event) => handleFieldChange("language", event.target.value)} className="w-full rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2.5 text-sm outline-none focus:border-[#3C87E9]">
+                <label className={mutedTextClass}>
+                  <span className="mb-1.5 block font-medium text-[#161A21] dark:text-slate-100">Preferred language</span>
+                  <select value={form.language} onChange={(event) => handleFieldChange("language", event.target.value)} className={fieldClass}>
                     <option value="English">English</option>
                     <option value="Spanish">Spanish</option>
                     <option value="German">German</option>
                   </select>
                 </label>
-                <label className="text-sm text-[#697586]">
-                  <span className="mb-1.5 block font-medium text-[#161A21]">New password</span>
-                  <input type="password" value={form.newPassword} onChange={(event) => handleFieldChange("newPassword", event.target.value)} className="w-full rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2.5 text-sm outline-none focus:border-[#3C87E9]" placeholder="Leave blank to keep current" />
+                <label className={mutedTextClass}>
+                  <span className="mb-1.5 block font-medium text-[#161A21] dark:text-slate-100">New password</span>
+                  <input type="password" value={form.newPassword} onChange={(event) => handleFieldChange("newPassword", event.target.value)} className={fieldClass} placeholder="Leave blank to keep current" />
                 </label>
-                <label className="text-sm text-[#697586]">
-                  <span className="mb-1.5 block font-medium text-[#161A21]">Confirm password</span>
-                  <input type="password" value={form.confirmPassword} onChange={(event) => handleFieldChange("confirmPassword", event.target.value)} className="w-full rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2.5 text-sm outline-none focus:border-[#3C87E9]" />
+                <label className={mutedTextClass}>
+                  <span className="mb-1.5 block font-medium text-[#161A21] dark:text-slate-100">Confirm password</span>
+                  <input type="password" value={form.confirmPassword} onChange={(event) => handleFieldChange("confirmPassword", event.target.value)} className={fieldClass} />
                 </label>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[#D9E2EC] bg-white p-5 shadow-sm">
+            <div className={cardClass}>
               <div className="flex items-center gap-3">
-                <div className="rounded-full bg-[#EAF4FF] p-2.5 text-[#3C87E9]">
+                <div className="rounded-full bg-[#EAF4FF] dark:bg-slate-800 p-2.5 text-[#3C87E9] dark:text-slate-100">
                   <Lock className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="font-semibold text-[#161A21]">Account controls</p>
-                  <p className="text-sm text-[#697586]">Enable security features and personalize the interface.</p>
+                  <p className={headingTextClass}>Account controls</p>
+                  <p className={mutedTextClass}>Enable security features and personalize the interface.</p>
                 </div>
               </div>
 
               <div className="mt-4 space-y-3">
-                <label className="flex items-center justify-between rounded-xl border border-[#D9E2EC] bg-[#F7FAFD] p-3">
+                <label className={`${rowClass} flex items-center justify-between`}>
                   <div>
-                    <p className="font-medium text-[#161A21]">Two-factor authentication</p>
-                    <p className="mt-1 text-sm text-[#697586]">Require a second sign-in step for extra protection.</p>
+                    <p className="font-medium text-[#161A21] dark:text-slate-100">Two-factor authentication</p>
+                    <p className={`mt-1 text-sm ${mutedTextClass}`}>Require a second sign-in step for extra protection.</p>
                   </div>
                   <input type="checkbox" checked={form.twoFactor} onChange={(event) => handleFieldChange("twoFactor", event.target.checked)} className="h-4 w-4 rounded border-[#D9E2EC] text-[#3C87E9] focus:ring-[#3C87E9]" />
                 </label>
-                <label className="flex items-center justify-between rounded-xl border border-[#D9E2EC] bg-[#F7FAFD] p-3">
+                <label className={`${rowClass} flex items-center justify-between`}>
                   <div>
-                    <p className="font-medium text-[#161A21]">Dark mode</p>
-                    <p className="mt-1 text-sm text-[#697586]">Switch the interface to a calmer nighttime palette.</p>
+                    <p className="font-medium text-[#161A21] dark:text-slate-100">Dark mode</p>
+                    <p className={`mt-1 text-sm ${mutedTextClass}`}>Switch the interface to a calmer nighttime palette.</p>
                   </div>
-                  <input type="checkbox" checked={form.darkMode} onChange={(event) => handleFieldChange("darkMode", event.target.checked)} className="h-4 w-4 rounded border-[#D9E2EC] text-[#3C87E9] focus:ring-[#3C87E9]" />
+                  <input
+                    type="checkbox"
+                    checked={form.darkMode}
+                    onChange={(event) => {
+                      const next = event.target.checked;
+                      // update global theme and local form state
+                      setDark(next);
+                      handleFieldChange("darkMode", next);
+                    }}
+                    className="h-4 w-4 rounded border-[#D9E2EC] text-[#3C87E9] focus:ring-[#3C87E9]"
+                  />
                 </label>
               </div>
             </div>
