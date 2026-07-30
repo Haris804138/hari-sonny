@@ -38,3 +38,14 @@ body {
 ::selection {
   background: rgba(59, 130, 246, 0.2);
 }
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
