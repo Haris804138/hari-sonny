@@ -14,14 +14,10 @@
   --font-mono: var(--font-geist-mono);
 }
 
-<<<<<<< HEAD
-=======
 .dark {
   --background: #0a0a0a;
   --foreground: #ededed;
 }
-
->>>>>>> origin/Main
 * {
   box-sizing: border-box;
 }
