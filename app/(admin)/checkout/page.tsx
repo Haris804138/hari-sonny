@@ -105,7 +105,7 @@ export default function CheckoutPage() {
                 <ShieldCheck className="h-4 w-4 text-[#3C87E9]" />
                 Your payment is encrypted and protected.
               </div>
-              <Link href="/payment" className="inline-flex items-center gap-2 rounded-xl bg-[#3C87E9] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#2d72c7]">
+              <Link href="/checkout" className="inline-flex items-center gap-2 rounded-xl bg-[#3C87E9] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#2d72c7]">
                 Pay now
                 <ArrowRight className="h-4 w-4" />
               </Link>
