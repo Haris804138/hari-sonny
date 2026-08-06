@@ -20,15 +20,13 @@ export default function AdminLayout({
   return (
     <RoleProvider>
       <ThemeProvider>
-        <div className="flex min-h-screen bg-gray-50 dark:bg-slate-950 dark:text-slate-100">
+        <div className="flex h-screen bg-gray-50 dark:bg-slate-950 dark:text-slate-100">
 
           {/* Sidebar */}
-          <div className="p-6">
-            <Sidebar />
-          </div>
+          <Sidebar />
 
           {/* Main Content */}
-          <main className="flex-1 overflow-y-auto px-3 py-6 pb-8">
+          <main className="flex-1 h-screen overflow-y-auto px-6 py-6 pb-8">
             {children}
           </main>
 

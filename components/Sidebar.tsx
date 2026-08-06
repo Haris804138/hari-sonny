@@ -101,7 +101,7 @@ export default function Sidebar() {
 
   return (
     <div
-      className={`flex flex-col h-full bg-[#F7F7F7] border-r border-gray-200 dark:border-slate-800 transition-all duration-300 ease-in-out overflow-hidden
+      className={`flex flex-col flex-shrink-0 h-screen max-h-screen bg-[#F7F7F7] border-r border-gray-200 dark:border-slate-800 transition-all duration-300 ease-in-out overflow-hidden
     ${collapsed ? "w-18" : "w-70"}
   `}
     >
@@ -132,7 +132,7 @@ export default function Sidebar() {
       </div>
 
       {/* MENU */}
-      <nav className="flex-1 px-3 py-4 space-y-1">
+      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
         {!collapsed && (
           <div className="text-xs text-gray-500 dark:text-slate-400 mb-1 font-semibold">Main</div>
         )}
