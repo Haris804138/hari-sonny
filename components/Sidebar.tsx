@@ -24,6 +24,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import logo from "../public/image 1.png";
 import { useRole } from "./context/RoleContext";
+import { clearSession } from "@/lib/api";
 
 
 export default function Sidebar() {
@@ -40,10 +41,7 @@ export default function Sidebar() {
 
   const handleLogout = () => {
     setRole("super-admin");
-    if (typeof window !== "undefined") {
-      window.localStorage.removeItem("adminSession");
-      window.sessionStorage.removeItem("adminSession");
-    }
+    clearSession();
     router.push("/logout");
   };
 

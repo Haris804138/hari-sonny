@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, MessageSquare, RefreshCw, Search, Star, ArrowUpDown } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
+import { getUser, reviewsApi, type ReviewResponse } from "@/lib/api";
 
 type ReviewStatus = "Approved" | "Pending" | "Rejected";
 type SortBy = "date" | "rating" | "status";
@@ -18,68 +19,19 @@ type Review = {
   comment: string;
 };
 
-const reviewSeed: Review[] = [
-  {
-    id: 1,
-    customer: "Ava Martinez",
-    product: "Aurora Lamp",
-    rating: 5,
+function mapReview(dto: ReviewResponse): Review {
+  const ts = dto.createdAt ? Date.parse(dto.createdAt) : Date.now();
+  return {
+    id: dto.id,
+    customer: dto.buyerUserName,
+    product: `Product #${dto.productId}`,
+    rating: dto.rating,
     status: "Approved",
-    date: "2h ago",
-    timestamp: Date.now() - 2 * 60 * 60 * 1000,
-    comment: "Beautiful finish and the setup was effortless."
-  },
-  {
-    id: 2,
-    customer: "Daniel Kim",
-    product: "Studio Desk",
-    rating: 4,
-    status: "Pending",
-    date: "Yesterday",
-    timestamp: Date.now() - 24 * 60 * 60 * 1000,
-    comment: "Solid build. I would love faster delivery options."
-  },
-  {
-    id: 3,
-    customer: "Mina Patel",
-    product: "Cloud Chair",
-    rating: 2,
-    status: "Rejected",
-    date: "3 days ago",
-    timestamp: Date.now() - 3 * 24 * 60 * 60 * 1000,
-    comment: "The packaging arrived damaged and the support reply was slow."
-  },
-  {
-    id: 4,
-    customer: "Leah Thomas",
-    product: "Nova Headphones",
-    rating: 5,
-    status: "Approved",
-    date: "4 days ago",
-    timestamp: Date.now() - 4 * 24 * 60 * 60 * 1000,
-    comment: "Exceptional sound and comfort for long sessions."
-  },
-  {
-    id: 5,
-    customer: "Chris Ortega",
-    product: "Lumen Speaker",
-    rating: 3,
-    status: "Pending",
-    date: "5 days ago",
-    timestamp: Date.now() - 5 * 24 * 60 * 60 * 1000,
-    comment: "Good audio but the app setup felt inconsistent."
-  },
-  {
-    id: 6,
-    customer: "Noah Brooks",
-    product: "Atlas Backpack",
-    rating: 1,
-    status: "Rejected",
-    date: "1 week ago",
-    timestamp: Date.now() - 7 * 24 * 60 * 60 * 1000,
-    comment: "The zipper broke after the first use."
-  },
-];
+    date: Number.isNaN(ts) ? dto.createdAt : new Date(ts).toLocaleDateString(),
+    timestamp: Number.isNaN(ts) ? Date.now() : ts,
+    comment: dto.description,
+  };
+}
 
 const itemsPerPage = 5;
 
@@ -100,9 +52,11 @@ export default function ReviewPage() {
     setError(false);
 
     try {
-      await new Promise((resolve) => setTimeout(resolve, 700));
-      setReviews(reviewSeed);
-      setSelectedReview(reviewSeed[0] ?? null);
+      const userName = getUser()?.userName ?? "";
+      const page = await reviewsApi.list({ userName, page: 0, size: 100 });
+      const mapped = (page.content || []).map(mapReview);
+      setReviews(mapped);
+      setSelectedReview(mapped[0] ?? null);
       setCurrentPage(1);
     } catch {
       setError(true);
@@ -167,6 +121,15 @@ export default function ReviewPage() {
 
   const updateReviewStatus = (id: number, nextStatus: ReviewStatus) => {
     setReviews((current) => current.map((review) => (review.id === id ? { ...review, status: nextStatus } : review)));
+  };
+
+  const handleDeleteReview = async (id: number) => {
+    try {
+      await reviewsApi.remove(id);
+      setReviews((current) => current.filter((review) => review.id !== id));
+    } catch (err) {
+      console.error("Failed to delete review", err);
+    }
   };
 
   const handleSort = (field: SortBy) => {
@@ -422,11 +385,10 @@ export default function ReviewPage() {
                   Approve
                 </button>
                 <button
-                  onClick={() => updateReviewStatus(selectedReview.id, "Rejected")}
-                  disabled={selectedReview.status === "Rejected"}
-                  className="flex-1 rounded-lg border border-[#D9E2EC] px-3 py-2 text-sm font-medium text-[#161A21] disabled:opacity-60 disabled:cursor-not-allowed transition hover:bg-[#F5F8FC]"
+                  onClick={() => void handleDeleteReview(selectedReview.id)}
+                  className="flex-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-100"
                 >
-                  Reject
+                  Delete
                 </button>
               </div>
             </div>

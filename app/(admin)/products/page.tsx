@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Filter, Pencil, Trash2 } from "lucide-react";
 import SuperAdminAddProduct from "@/components/addProducts/SuperAdminAddProduct";
@@ -10,44 +10,52 @@ import AdminAddProduct from "@/components/addProducts/AdminAddProducts";
 import BulkUploadProduct from "@/components/addProducts/BulkUpLoadProduct";
 import { useRouter } from "next/navigation";
 import HeaderActions from "@/components/Dashboard/HeaderActions";
+import { productsApi, type ProductDetails } from "@/lib/api";
 
-
-
-
-type Product = {
-  id: number;
-  name: string;
-  category: string;
-  price: string;
-  piece: number;
-  status: "Pending" | "Approved";
-  sku: string;
-};
-
-const products: Product[] = [
-  { id: 1, name: "Watch", category: "Digital Product", price: "$300.00", piece: 12, status: "Pending", sku: "sku1" },
-  { id: 2, name: "Watch", category: "Digital Product", price: "$300.00", piece: 12, status: "Approved", sku: "sku2" },
-  { id: 3, name: "Watch", category: "Digital Product", price: "$300.00", piece: 12, status: "Pending", sku: "sku3" },
-  { id: 4, name: "Watch", category: "Digital Product", price: "$300.00", piece: 12, status: "Pending", sku: "sku4" },
-  { id: 5, name: "Watch", category: "Digital Product", price: "$300.00", piece: 12, status: "Pending", sku: "sku5" },
-  { id: 6, name: "Watch", category: "Digital Product", price: "$300.00", piece: 12, status: "Pending", sku: "sku6" },
-  { id: 7, name: "Watch", category: "Digital Product", price: "$300.00", piece: 12, status: "Pending", sku: "sku7" },
-  { id: 8, name: "Watch", category: "Digital Product", price: "$300.00", piece: 12, status: "Pending", sku: "sku8" },
-  { id: 9, name: "Watch", category: "Digital Product", price: "$300.00", piece: 12, status: "Pending", sku: "sku9" },
-  { id: 10, name: "Watch", category: "Digital Product", price: "$300.00", piece: 12, status: "Pending", sku: "sku10" },
-  { id: 11, name: "Watch", category: "Digital Product", price: "$300.00", piece: 12, status: "Pending", sku: "sku11" },
-  { id: 12, name: "Watch", category: "Digital Product", price: "$300.00", piece: 12, status: "Pending", sku: "sku12" },
-];
+function stockStatus(count: number): { label: string; className: string } {
+  if (count <= 0) return { label: "Out of Stock", className: "bg-red-100 text-red-600" };
+  if (count < 10) return { label: "Low Stock", className: "bg-yellow-100 text-yellow-700" };
+  return { label: "In Stock", className: "bg-green-100 text-green-600" };
+}
 
 export default function ProductsPage() {
   const router = useRouter()
 
   const [currentPage, setCurrentPage] = useState(1);
-  //   const [role, setRole] = useState<"super-admin" | "admin">("super-admin");
   const [openModal, setOpenModal] = useState(false);
   const { role } = useRole();
   const [openMenu, setOpenMenu] = useState(false);
   const [openBulkModal, setOpenBulkModal] = useState(false);
+
+  const [products, setProducts] = useState<ProductDetails[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadProducts = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await productsApi.search();
+      setProducts(data || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load products");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadProducts();
+  }, []);
+
+  const handleDelete = async (productId: number) => {
+    try {
+      await productsApi.remove(productId);
+      setProducts((prev) => prev.filter((p) => p.productId !== productId));
+    } catch (err) {
+      console.error("Failed to delete product", err);
+    }
+  };
 
   const itemsPerPage = 8;
 
@@ -56,7 +64,7 @@ export default function ProductsPage() {
 
   const currentProducts = products.slice(indexOfFirstItem, indexOfLastItem);
 
-  const totalPages = Math.ceil(products.length / itemsPerPage);
+  const totalPages = Math.max(1, Math.ceil(products.length / itemsPerPage));
 
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
@@ -131,71 +139,96 @@ export default function ProductsPage() {
             <tr>
               <th className="p-3 text-left">Image</th>
               <th className="text-left">Product Name</th>
-              <th>Category</th>
               <th>Price</th>
-              <th>Piece</th>
+              <th>Inventory</th>
               <th>Status</th>
-              <th>Sku</th>
+              <th>ID</th>
               <th>Action</th>
             </tr>
           </thead>
 
           <tbody>
 
-            {currentProducts.map((product) => (
-
-              <tr
-                key={product.id}
-                onClick={() => router.push(`/products/${product.id}`)}
-                className="border-t  border-[#D3DCE3] cursor-pointer text-[#161A21] hover:bg-gray-50"
-              >
-
-                {/* Image */}
-                <td className="p-3">
-                  <Image
-                    src="/apple.png"
-                    alt="product"
-                    width={40}
-                    height={40}
-                    className="rounded"
-                  />
+            {loading ? (
+              <tr>
+                <td colSpan={7} className="py-16 text-center text-gray-500">
+                  Loading products…
                 </td>
-
-                <td>{product.name}</td>
-
-                <td className="text-center">{product.category}</td>
-
-                <td className="text-center">{product.price}</td>
-
-                <td className="text-center">{product.piece}</td>
-
-                <td className="text-center">
-                  <span
-                    className={`px-3 py-1 text-xs rounded-full ${product.status === "Approved"
-                        ? "bg-green-100 text-green-600"
-                        : "bg-yellow-100 text-yellow-700"
-                      }`}
-                  >
-                    {product.status}
-                  </span>
-                </td>
-
-                <td className="text-center text-xs">
-                  {product.sku}
-                </td>
-
-                {/* Action */}
-                <td className="flex justify-center gap-3 py-3">
-
-                  <Pencil size={16} className="text-gray-500 cursor-pointer" />
-
-                  <Trash2 size={16} className="text-red-500 cursor-pointer" />
-
-                </td>
-
               </tr>
+            ) : error ? (
+              <tr>
+                <td colSpan={7} className="py-16 text-center text-red-500">
+                  {error}{" "}
+                  <button onClick={() => void loadProducts()} className="ml-2 underline">
+                    Retry
+                  </button>
+                </td>
+              </tr>
+            ) : currentProducts.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="py-16 text-center text-gray-500">
+                  No products found.
+                </td>
+              </tr>
+            ) : (
+              currentProducts.map((product) => {
+                const stock = stockStatus(product.inventoryCount);
+                const firstImage = product.productImages?.split(",")[0]?.trim();
+                return (
+                  <tr
+                    key={product.productId}
+                    onClick={() => router.push(`/products/${product.productId}`)}
+                    className="border-t  border-[#D3DCE3] cursor-pointer text-[#161A21] hover:bg-gray-50"
+                  >
+                    {/* Image */}
+                    <td className="p-3">
+                      <Image
+                        src={firstImage && firstImage.startsWith("http") ? firstImage : "/apple.png"}
+                        alt={product.productName}
+                        width={40}
+                        height={40}
+                        className="rounded object-cover h-10 w-10"
+                        unoptimized
+                      />
+                    </td>
 
-            ))}
+                    <td>{product.productName}</td>
+
+                    <td className="text-center">${product.productPrice?.toFixed(2)}</td>
+
+                    <td className="text-center">{product.inventoryCount}</td>
+
+                    <td className="text-center">
+                      <span className={`px-3 py-1 text-xs rounded-full ${stock.className}`}>
+                        {stock.label}
+                      </span>
+                    </td>
+
+                    <td className="text-center text-xs">{product.productId}</td>
+
+                    {/* Action */}
+                    <td className="flex justify-center gap-3 py-3">
+                      <Pencil
+                        size={16}
+                        className="text-gray-500 cursor-pointer"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          router.push(`/products/${product.productId}`);
+                        }}
+                      />
+                      <Trash2
+                        size={16}
+                        className="text-red-500 cursor-pointer"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleDelete(product.productId);
+                        }}
+                      />
+                    </td>
+                  </tr>
+                );
+              })
+            )}
 
           </tbody>
 

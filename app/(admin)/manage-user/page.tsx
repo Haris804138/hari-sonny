@@ -21,6 +21,7 @@ import Modal from "@/components/ManageUsers/AddAdminModal/AddModal";
 import EditModal, { AdminUser } from "@/components/ManageUsers/AddAdminModal/EditModal";
 import DeleteModal, { DeleteUser } from "@/components/ManageUsers/AddAdminModal/DeleteModal";
 import FilterPanel from "@/components/ManageUsers/Filters/FilterPanel";
+import { adminUsersApi, type AdminUserDto } from "@/lib/api";
 
 type Status = "Active" | "Suspended" | "Deactivated";
 
@@ -33,6 +34,7 @@ type Permissions = {
 
 interface User {
   id: number;
+  userName: string;
   name: string;
   email: string;
   role: string;
@@ -44,11 +46,35 @@ interface User {
 type NewAdminPayload = {
   name: string;
   email: string;
+  phone: string;
+  password: string;
   role: string;
   status: Status;
   avatar: string;
   permissions: Permissions;
 };
+
+const DEFAULT_PERMISSIONS: Permissions = {
+  active: true,
+  reports: false,
+  edit: false,
+  orders: false,
+};
+
+// The Java AdminDto has no per-user status/permissions/avatar fields, so we
+// derive display-only values from the data the backend does return.
+function mapAdmin(dto: AdminUserDto, index: number): User {
+  return {
+    id: index + 1,
+    userName: dto.userName,
+    name: dto.userName,
+    email: dto.email,
+    role: dto.role,
+    status: dto.verified ? "Active" : "Suspended",
+    avatar: "/pic4.png",
+    permissions: { ...DEFAULT_PERMISSIONS },
+  };
+}
 
 export default function ManageUser() {
   const [view, setView] = useState<"grid" | "list">("grid");
@@ -77,15 +103,11 @@ export default function ManageUser() {
     setError(null);
 
     try {
-      const response = await fetch("/api/admin");
-      if (!response.ok) {
-        throw new Error("Failed to load admin data");
-      }
-      const data = await response.json();
-      setUsers(data || []);
-    } catch (error: any) {
+      const page = await adminUsersApi.list({ page: 0, size: 100 });
+      setUsers((page.content || []).map(mapAdmin));
+    } catch (error) {
       console.error("Failed to load admins", error);
-      setError(error.message || "Failed to load admins");
+      setError(error instanceof Error ? error.message : "Failed to load admins");
     } finally {
       setLoading(false);
     }
@@ -117,20 +139,15 @@ export default function ManageUser() {
 
   const handleCreateAdmin = async (payload: NewAdminPayload) => {
     try {
-      const response = await fetch("/api/admin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+      await adminUsersApi.create({
+        userName: payload.name,
+        email: payload.email,
+        phone: payload.phone,
+        password: payload.password,
+        role: payload.role,
       });
-
-      const data = await response.json();
-      if (!response.ok) {
-        console.error(data.error || "Failed to create admin");
-        return;
-      }
-
-      setUsers((prev) => [...prev, data]);
       setOpenModal(false);
+      await loadAdmins();
     } catch (error) {
       console.error("Failed to create admin", error);
     }
@@ -138,19 +155,22 @@ export default function ManageUser() {
 
   const handleUpdateAdmin = async (updated: AdminUser) => {
     try {
-      const response = await fetch("/api/admin", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updated),
-      });
-
-      const data = await response.json();
-      if (!response.ok) {
-        console.error(data.error || "Failed to update admin");
-        return;
+      await adminUsersApi.update(updated.userName, { role: updated.role });
+      // Reactivating a suspended/deactivated admin.
+      if (updated.status === "Active") {
+        try {
+          await adminUsersApi.reactivate(updated.userName);
+        } catch {
+          /* ignore if already active */
+        }
       }
-
-      setUsers((prev) => prev.map((u) => (u.id === data.id ? data : u)));
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.userName === updated.userName
+            ? { ...u, role: updated.role, status: updated.status ?? u.status }
+            : u
+        )
+      );
       setOpenEdit(false);
     } catch (error) {
       console.error("Failed to update admin", error);
@@ -158,19 +178,10 @@ export default function ManageUser() {
   };
 
   const handleDeleteAdmin = async (id: number) => {
+    const target = users.find((u) => u.id === id);
+    if (!target) return;
     try {
-      const response = await fetch("/api/admin", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id }),
-      });
-
-      const data = await response.json();
-      if (!response.ok) {
-        console.error(data.error || "Failed to delete admin");
-        return;
-      }
-
+      await adminUsersApi.remove(target.userName);
       setUsers((prev) => prev.filter((u) => u.id !== id));
       setOpenDelete(false);
     } catch (error) {

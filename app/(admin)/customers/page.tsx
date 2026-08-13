@@ -11,6 +11,7 @@ import {
   Search,
 } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
+import { customersApi, type BuyerResponse } from "@/lib/api";
 
 type CustomerStatus = "Active" | "Pending" | "Blocked";
 type CustomerSegment = "VIP" | "Regular" | "New";
@@ -28,80 +29,41 @@ type Customer = {
   lastOrder: string;
 };
 
-const customerSeed: Customer[] = [
-  {
-    id: 1,
-    name: "Ava Martinez",
-    email: "ava@northstar.co",
-    location: "Brooklyn, NY",
-    joinDate: "Jan 14, 2024",
-    status: "Active",
-    segment: "VIP",
-    spend: 4380,
-    orders: 14,
-    lastOrder: "2 days ago",
-  },
-  {
-    id: 2,
-    name: "Daniel Kim",
-    email: "dkim@urbanloop.io",
-    location: "Chicago, IL",
-    joinDate: "Mar 02, 2024",
-    status: "Pending",
-    segment: "New",
-    spend: 1180,
-    orders: 3,
-    lastOrder: "1 week ago",
-  },
-  {
-    id: 3,
-    name: "Mina Patel",
-    email: "mina@brightlane.com",
-    location: "Austin, TX",
-    joinDate: "Nov 29, 2023",
-    status: "Active",
-    segment: "Regular",
-    spend: 2890,
-    orders: 9,
-    lastOrder: "4 days ago",
-  },
-  {
-    id: 4,
-    name: "Noah Brooks",
-    email: "nbrooks@loopwest.com",
-    location: "Denver, CO",
-    joinDate: "May 17, 2024",
-    status: "Blocked",
-    segment: "Regular",
-    spend: 540,
-    orders: 2,
-    lastOrder: "3 weeks ago",
-  },
-  {
-    id: 5,
-    name: "Leah Thomas",
-    email: "leah@lumenmart.com",
-    location: "San Diego, CA",
-    joinDate: "Jun 08, 2024",
-    status: "Active",
-    segment: "VIP",
-    spend: 6210,
-    orders: 18,
-    lastOrder: "Today",
-  },
-  {
-    id: 6,
-    name: "Chris Ortega",
-    email: "chris@pineworks.dev",
-    location: "Seattle, WA",
-    joinDate: "Feb 01, 2024",
-    status: "Pending",
-    segment: "New",
-    spend: 920,
-    orders: 2,
-    lastOrder: "6 days ago",
-  },
-];
+function formatDate(value?: string) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "2-digit" });
+}
+
+function mapStatus(status: string): CustomerStatus {
+  const s = status?.toLowerCase() ?? "";
+  if (s.includes("active")) return "Active";
+  if (s.includes("block") || s.includes("suspend") || s.includes("inactive")) return "Blocked";
+  return "Pending";
+}
+
+function mapSegment(buyer: BuyerResponse): CustomerSegment {
+  if (buyer.totalSpending >= 3000) return "VIP";
+  if (buyer.numberOfOrders <= 1) return "New";
+  return "Regular";
+}
+
+function mapBuyer(buyer: BuyerResponse, index: number): Customer {
+  return {
+    id: index + 1,
+    name: buyer.userName,
+    email: buyer.email,
+    location: buyer.phone || "—",
+    joinDate: formatDate(buyer.createdAt),
+    status: mapStatus(buyer.status),
+    segment: mapSegment(buyer),
+    spend: buyer.totalSpending ?? 0,
+    orders: buyer.numberOfOrders ?? 0,
+    lastOrder: formatDate(buyer.lastPurchaseDate),
+  };
+}
 
 const itemsPerPage = 5;
 
@@ -122,9 +84,10 @@ export default function CustomersPage() {
     setError(false);
 
     try {
-      await new Promise((resolve) => setTimeout(resolve, 700));
-      setCustomers(customerSeed);
-      setSelectedCustomer(customerSeed[0] ?? null);
+      const page = await customersApi.list({ page: 0, size: 100 });
+      const mapped = (page.content || []).map(mapBuyer);
+      setCustomers(mapped);
+      setSelectedCustomer(mapped[0] ?? null);
       setCurrentPage(1);
     } catch {
       setError(true);
@@ -415,7 +378,7 @@ export default function CustomersPage() {
                   <span className="font-medium text-[#161A21]">{selectedCustomer.email}</span>
                 </div>
                 <div className="flex items-center justify-between border-b border-[#EAF0F6] pb-2.5">
-                  <span>Location</span>
+                  <span>Phone</span>
                   <span className="font-medium text-[#161A21]">{selectedCustomer.location}</span>
                 </div>
                 <div className="flex items-center justify-between border-b border-[#EAF0F6] pb-2.5">

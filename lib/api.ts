@@ -1,0 +1,451 @@
+// Central client for the Java (Spring Boot) e-commerce backend.
+// All admin dashboard data now flows through these helpers instead of the
+// old local JSON API routes. Requests are made directly from the browser to
+// the backend (CORS is enabled for this origin) with a JWT Bearer token.
+
+export const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ||
+  "http://3.218.7.19:8080";
+
+const TOKEN_KEY = "sonny_admin_token";
+const USER_KEY = "sonny_admin_user";
+// Legacy flag still read by the login redirect guard.
+const SESSION_KEY = "adminSession";
+
+export type MyUser = {
+  id: string;
+  userName: string;
+  email: string;
+  phone: string;
+  role: string;
+  profilePicture?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  token: string;
+};
+
+// ---- Session helpers -------------------------------------------------------
+
+export function getToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(TOKEN_KEY);
+}
+
+export function getUser(): MyUser | null {
+  if (typeof window === "undefined") return null;
+  const raw = window.localStorage.getItem(USER_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as MyUser;
+  } catch {
+    return null;
+  }
+}
+
+export function saveSession(user: MyUser) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(TOKEN_KEY, user.token);
+  window.localStorage.setItem(USER_KEY, JSON.stringify(user));
+  window.localStorage.setItem(SESSION_KEY, "active");
+}
+
+export function clearSession() {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(TOKEN_KEY);
+  window.localStorage.removeItem(USER_KEY);
+  window.localStorage.removeItem(SESSION_KEY);
+  window.sessionStorage.removeItem(SESSION_KEY);
+}
+
+export function isAuthenticated(): boolean {
+  return Boolean(getToken());
+}
+
+// ---- Core fetch ------------------------------------------------------------
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+    this.name = "ApiError";
+  }
+}
+
+type QueryValue = string | number | boolean | undefined | null;
+
+type FetchOptions = {
+  method?: string;
+  body?: unknown;
+  query?: Record<string, QueryValue>;
+  auth?: boolean;
+};
+
+function buildUrl(path: string, query?: Record<string, QueryValue>): string {
+  const url = new URL(
+    path.startsWith("http") ? path : `${API_BASE_URL}${path}`
+  );
+  if (query) {
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined && value !== null && value !== "") {
+        url.searchParams.set(key, String(value));
+      }
+    }
+  }
+  return url.toString();
+}
+
+// Generic request. Auto-unwraps the backend's ApiResponseDto envelope
+// ({ success, statusCode, data, message }) and returns `data` when present.
+export async function apiFetch<T>(
+  path: string,
+  options: FetchOptions = {}
+): Promise<T> {
+  const { method = "GET", body, query, auth = true } = options;
+
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+
+  if (auth) {
+    const token = getToken();
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+  }
+
+  const response = await fetch(buildUrl(path, query), {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+
+  const text = await response.text();
+  let payload: unknown = null;
+  if (text) {
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      payload = text;
+    }
+  }
+
+  const envelope =
+    payload && typeof payload === "object" && "success" in payload
+      ? (payload as { success: boolean; message?: string; data?: unknown })
+      : null;
+
+  if (!response.ok || (envelope && envelope.success === false)) {
+    const message =
+      (envelope && envelope.message) ||
+      (typeof payload === "string" && payload) ||
+      `Request failed (${response.status})`;
+    throw new ApiError(message, response.status);
+  }
+
+  if (envelope && "data" in envelope) {
+    return envelope.data as T;
+  }
+  return payload as T;
+}
+
+// ---- Shared types ----------------------------------------------------------
+
+export type Page<T> = {
+  totalElements: number;
+  totalPages: number;
+  size: number;
+  number: number;
+  numberOfElements: number;
+  first: boolean;
+  last: boolean;
+  empty: boolean;
+  content: T[];
+};
+
+export type ProductDetails = {
+  productId: number;
+  productName: string;
+  productDescription: string;
+  productSpecifications: string;
+  productPrice: number;
+  productImages: string;
+  productKeyFeatures: string;
+  inventoryCount: number;
+  timesViewed: number;
+  totalPurchased: number;
+  averageRating: number;
+  reviewsCount: number;
+};
+
+export type AdminOrderListItem = {
+  orderId: number;
+  customerName: string;
+  itemSummary: string;
+  orderDate: string;
+  status: string;
+  orderType: string;
+};
+
+export type AdminOrderSummary = {
+  totalOrders: number;
+  pending: number;
+  processing: number;
+  shipped: number;
+  delivered: number;
+  pendingDelta: number;
+  processingDelta: number;
+  shippedDelta: number;
+  deliveredDelta: number;
+};
+
+export type AdminOrderDetail = {
+  orderId: number;
+  orderDate: string;
+  status: string;
+  paymentStatus: string;
+  totalAmount: number;
+  totals?: {
+    subtotal?: number;
+    tax?: number;
+    shipping?: number;
+    total?: number;
+  };
+  items?: Array<{
+    productName?: string;
+    quantity?: number;
+    price?: number;
+  }>;
+  timeline?: Array<{ status?: string }>;
+};
+
+export type AdminOrderCustomer = {
+  fullName: string;
+  email: string;
+  phone: string;
+  shippingAddress: string;
+};
+
+export type BuyerResponse = {
+  id: string;
+  userName: string;
+  email: string;
+  phone: string;
+  profilePicture?: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+  lastLogin?: string;
+  totalPayments: number;
+  numberOfOrders: number;
+  totalSpending: number;
+  averageOrderAmount: number;
+  firstPurchaseDate?: string;
+  lastPurchaseDate?: string;
+  totalAddresses: number;
+  verified: boolean;
+};
+
+export type AdminUserDto = {
+  id: string;
+  userName: string;
+  role: string;
+  createdAt: string;
+  lastLogin?: string;
+  email: string;
+  verified: boolean;
+};
+
+export type RoleResponse = {
+  id: number;
+  name: string;
+  description: string;
+  view: boolean;
+  create: boolean;
+  edit: boolean;
+  delete: boolean;
+  export: boolean;
+  approve: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+export type ReviewResponse = {
+  id: number;
+  buyerUserName: string;
+  productId: number;
+  description: string;
+  rating: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type UserRegister = {
+  userName: string;
+  password: string;
+  email: string;
+  phone: string;
+  role: string;
+};
+
+// ---- Endpoint groups -------------------------------------------------------
+
+export const authApi = {
+  login: (email: string, password: string) =>
+    apiFetch<MyUser>("/api/auth/login", {
+      method: "POST",
+      body: { email, password },
+      auth: false,
+    }),
+  register: (input: UserRegister) =>
+    apiFetch<MyUser>("/api/auth/register", {
+      method: "POST",
+      body: input,
+      auth: false,
+    }),
+};
+
+export const productsApi = {
+  search: (params?: {
+    productName?: string;
+    categoryName?: string;
+    sellerName?: string;
+    price1?: number;
+    price2?: number;
+  }) =>
+    apiFetch<ProductDetails[]>("/api/products/search", { query: params }),
+  get: (productId: number | string) =>
+    apiFetch<ProductDetails>(`/api/products/${productId}`),
+  create: (
+    input: {
+      productName: string;
+      inventoryCount: number;
+      productDescription: string;
+      productSpecifications: string;
+      productPrice: number;
+      productImages: string;
+      productKeyFeatures: string;
+    },
+    query: { categoryName: string; subCategoryName: string; userName: string }
+  ) => apiFetch<boolean>("/api/products", { method: "POST", body: input, query }),
+  update: (productId: number | string, input: Partial<ProductDetails>) =>
+    apiFetch<boolean>(`/api/products/${productId}`, {
+      method: "PUT",
+      body: input,
+    }),
+  remove: (productId: number | string) =>
+    apiFetch<boolean>(`/api/products/${productId}`, { method: "DELETE" }),
+};
+
+export const ordersApi = {
+  list: (params?: {
+    page?: number;
+    limit?: number;
+    status?: string;
+    orderType?: string;
+    search?: string;
+    sortBy?: string;
+    sortOrder?: string;
+  }) => apiFetch<Page<AdminOrderListItem>>("/api/admin/orders", { query: params }),
+  summary: (params?: { startDate?: string; endDate?: string }) =>
+    apiFetch<AdminOrderSummary>("/api/admin/orders/summary", { query: params }),
+  get: (orderId: number | string) =>
+    apiFetch<AdminOrderDetail>(`/api/admin/orders/${orderId}`),
+  customer: (orderId: number | string) =>
+    apiFetch<AdminOrderCustomer>(`/api/admin/orders/${orderId}/customer`),
+  updateStatus: (orderId: number | string, status: string) =>
+    apiFetch<unknown>(`/api/admin/orders/${orderId}/status`, {
+      method: "PATCH",
+      body: { status },
+    }),
+  remove: (orderId: number | string) =>
+    apiFetch<unknown>(`/api/admin/orders/${orderId}`, { method: "DELETE" }),
+};
+
+export const customersApi = {
+  list: (params?: {
+    search?: string;
+    status?: string;
+    page?: number;
+    size?: number;
+    sortBy?: string;
+    sortDir?: string;
+  }) =>
+    apiFetch<Page<BuyerResponse>>("/api/admin/customers", { query: params }),
+  get: (customerId: string) =>
+    apiFetch<BuyerResponse>(`/api/admin/customers/${customerId}`),
+  setStatus: (customerId: string, status: string) =>
+    apiFetch<unknown>(`/api/admin/customers/${customerId}/status`, {
+      method: "PATCH",
+      body: { status },
+    }),
+};
+
+export const adminUsersApi = {
+  list: (params?: {
+    search?: string;
+    role?: string;
+    status?: string;
+    page?: number;
+    size?: number;
+    sortBy?: string;
+    sortDir?: string;
+  }) => apiFetch<Page<AdminUserDto>>("/api/admin/users", { query: params }),
+  create: (input: UserRegister) =>
+    apiFetch<boolean>("/api/admin/users", { method: "POST", body: input }),
+  update: (userName: string, input: Partial<UserRegister>) =>
+    apiFetch<unknown>(`/api/admin/users/${userName}`, {
+      method: "PUT",
+      body: input,
+    }),
+  remove: (userName: string) =>
+    apiFetch<unknown>(`/api/admin/users/${userName}`, { method: "DELETE" }),
+  suspend: (userName: string) =>
+    apiFetch<unknown>(`/api/admin/users/${userName}/suspend`, {
+      method: "POST",
+    }),
+  reactivate: (userName: string) =>
+    apiFetch<unknown>(`/api/admin/users/${userName}/reactivate`, {
+      method: "POST",
+    }),
+};
+
+export const rolesApi = {
+  list: () => apiFetch<RoleResponse[]>("/api/admin/roles"),
+  get: (id: number | string) => apiFetch<RoleResponse>(`/api/admin/roles/${id}`),
+  create: (input: Omit<RoleResponse, "id" | "createdAt" | "updatedAt">) =>
+    apiFetch<RoleResponse>("/api/admin/roles", { method: "POST", body: input }),
+  update: (
+    id: number | string,
+    input: Omit<RoleResponse, "id" | "createdAt" | "updatedAt">
+  ) => apiFetch<RoleResponse>(`/api/admin/roles/${id}`, { method: "PUT", body: input }),
+  remove: (id: number | string) =>
+    apiFetch<unknown>(`/api/admin/roles/${id}`, { method: "DELETE" }),
+};
+
+export const reviewsApi = {
+  list: (params: {
+    userName: string;
+    page?: number;
+    size?: number;
+    buyerUserName?: string;
+    productId?: number;
+    rating?: number;
+  }) =>
+    apiFetch<Page<ReviewResponse>>("/api/admin/reviews/all", {
+      query: params,
+    }),
+  remove: (reviewId: number | string) =>
+    apiFetch<unknown>(`/api/admin/reviews/${reviewId}`, { method: "DELETE" }),
+};
+
+// The backend exposes seller create + lookups but no "list all sellers"
+// endpoint, so the vendor list is maintained per lookup / creation.
+export const sellersApi = {
+  create: (input: UserRegister) =>
+    apiFetch<unknown>("/api/sellers", { method: "POST", body: input }),
+  byEmail: (email: string) => apiFetch<unknown>(`/api/sellers/email/${email}`),
+  byBusiness: (businessName: string) =>
+    apiFetch<unknown>(`/api/sellers/business/${businessName}`),
+  update: (id: number | string, input: Partial<UserRegister>) =>
+    apiFetch<unknown>(`/api/sellers/${id}`, { method: "PUT", body: input }),
+  remove: (id: number | string) =>
+    apiFetch<unknown>(`/api/sellers/${id}`, { method: "DELETE" }),
+};

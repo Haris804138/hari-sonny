@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Plus, Pencil, Trash2, X } from "lucide-react";
+import { useState } from "react";
+import { Plus, Pencil, Trash2, X, Search, Info } from "lucide-react";
+import { sellersApi } from "@/lib/api";
 
 interface Vendor {
-  id: number;
+  // Local id for list bookkeeping (the backend has no "list sellers" endpoint).
+  localId: number;
   name: string;
   company: string;
   email: string;
@@ -12,24 +14,25 @@ interface Vendor {
   status: "Active" | "Inactive";
 }
 
+let nextLocalId = 1;
+
 export default function VendorsPage() {
   const [vendors, setVendors] = useState<Vendor[]>([]);
-  const [loading, setLoading] = useState(true);
   const [openModal, setOpenModal] = useState(false);
   const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null);
-  const [form, setForm] = useState({ name: "", company: "", email: "", phone: "", status: "Active" as "Active" | "Inactive" });
-
-  useEffect(() => {
-    fetch("/api/vendors")
-      .then((res) => res.json())
-      .then((data) => {
-        setVendors(data || []);
-      })
-      .finally(() => setLoading(false));
-  }, []);
+  const [message, setMessage] = useState<string | null>(null);
+  const [lookupEmail, setLookupEmail] = useState("");
+  const [form, setForm] = useState({
+    name: "",
+    company: "",
+    email: "",
+    phone: "",
+    password: "",
+    status: "Active" as "Active" | "Inactive",
+  });
 
   const resetForm = () => {
-    setForm({ name: "", company: "", email: "", phone: "", status: "Active" });
+    setForm({ name: "", company: "", email: "", phone: "", password: "", status: "Active" });
     setSelectedVendor(null);
   };
 
@@ -39,46 +42,73 @@ export default function VendorsPage() {
   };
 
   const openEdit = (vendor: Vendor) => {
-    setForm({ ...vendor });
+    setForm({ ...vendor, password: "" });
     setSelectedVendor(vendor);
     setOpenModal(true);
   };
 
   const handleSubmit = async () => {
-    const url = "/api/vendors";
-    const method = selectedVendor ? "PUT" : "POST";
-    const payload = selectedVendor ? { id: selectedVendor.id, ...form } : form;
+    setMessage(null);
+    try {
+      await sellersApi.create({
+        userName: form.name,
+        email: form.email,
+        phone: form.phone,
+        password: form.password,
+        role: "SELLER",
+      });
 
-    const response = await fetch(url, {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
+      setVendors((prev) => {
+        const next: Vendor = {
+          localId: selectedVendor?.localId ?? nextLocalId++,
+          name: form.name,
+          company: form.company,
+          email: form.email,
+          phone: form.phone,
+          status: form.status,
+        };
+        if (selectedVendor) {
+          return prev.map((item) => (item.localId === selectedVendor.localId ? next : item));
+        }
+        return [...prev, next];
+      });
 
-    const data = await response.json();
-    if (!response.ok) {
-      console.error(data.error || "Vendor save failed");
-      return;
+      setOpenModal(false);
+      resetForm();
+      setMessage("Seller saved successfully.");
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Failed to save seller.");
     }
-
-    setVendors((prev) => {
-      if (selectedVendor) {
-        return prev.map((item) => (item.id === data.id ? data : item));
-      }
-      return [...prev, data];
-    });
-
-    setOpenModal(false);
-    resetForm();
   };
 
-  const handleDelete = async (id: number) => {
-    await fetch("/api/vendors", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
-    });
-    setVendors((prev) => prev.filter((item) => item.id !== id));
+  const handleDelete = (localId: number) => {
+    setVendors((prev) => prev.filter((item) => item.localId !== localId));
+  };
+
+  const handleLookup = async () => {
+    if (!lookupEmail.trim()) return;
+    setMessage(null);
+    try {
+      const seller = (await sellersApi.byEmail(lookupEmail.trim())) as Record<string, unknown>;
+      const email = String(seller.email ?? lookupEmail);
+      setVendors((prev) => {
+        if (prev.some((v) => v.email === email)) return prev;
+        return [
+          ...prev,
+          {
+            localId: nextLocalId++,
+            name: String(seller.userName ?? seller.name ?? "—"),
+            company: String(seller.businessName ?? seller.company ?? "—"),
+            email,
+            phone: String(seller.phone ?? "—"),
+            status: "Active",
+          },
+        ];
+      });
+      setLookupEmail("");
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Seller not found.");
+    }
   };
 
   return (
@@ -86,7 +116,7 @@ export default function VendorsPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
         <div>
           <h1 className="text-2xl font-bold">Vendor Management</h1>
-          <p className="text-sm text-gray-500">Manage supplier contacts and vendor details from the backend API.</p>
+          <p className="text-sm text-gray-500">Register sellers and look them up via the Java backend.</p>
         </div>
 
         <button
@@ -97,17 +127,46 @@ export default function VendorsPage() {
         </button>
       </div>
 
+      {/* Backend limitation note */}
+      <div className="mb-4 flex items-start gap-2 rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm text-blue-800">
+        <Info size={16} className="mt-0.5 shrink-0" />
+        <span>
+          The backend exposes seller registration and lookup but no “list all sellers” endpoint,
+          so this list shows sellers you create or look up during this session.
+        </span>
+      </div>
+
+      {/* Lookup */}
+      <div className="mb-4 flex gap-2">
+        <div className="relative flex-1 max-w-md">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <input
+            value={lookupEmail}
+            onChange={(e) => setLookupEmail(e.target.value)}
+            placeholder="Look up seller by email"
+            className="w-full border border-gray-200 rounded-lg pl-9 pr-3 py-2 text-sm"
+          />
+        </div>
+        <button onClick={handleLookup} className="px-4 py-2 rounded-lg border border-gray-300 text-sm">
+          Look up
+        </button>
+      </div>
+
+      {message && (
+        <div className="mb-4 rounded-lg bg-gray-100 p-3 text-sm text-gray-700">{message}</div>
+      )}
+
       <div className="bg-white rounded-2xl shadow-sm p-4">
-        {loading ? (
-          <div className="py-20 text-center text-gray-500">Loading vendors...</div>
-        ) : vendors.length === 0 ? (
-          <div className="py-20 text-center text-gray-500">No vendors found.</div>
+        {vendors.length === 0 ? (
+          <div className="py-20 text-center text-gray-500">
+            No sellers yet. Add or look up a seller to get started.
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm border-collapse">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="p-4 text-left">Name</th>
+                  <th className="p-4 text-left">Username</th>
                   <th className="p-4 text-left">Company</th>
                   <th className="p-4 text-left">Email</th>
                   <th className="p-4 text-left">Phone</th>
@@ -117,7 +176,7 @@ export default function VendorsPage() {
               </thead>
               <tbody>
                 {vendors.map((vendor) => (
-                  <tr key={vendor.id} className="border-t border-gray-100 hover:bg-gray-50">
+                  <tr key={vendor.localId} className="border-t border-gray-100 hover:bg-gray-50">
                     <td className="p-4">{vendor.name}</td>
                     <td className="p-4">{vendor.company}</td>
                     <td className="p-4">{vendor.email}</td>
@@ -127,7 +186,7 @@ export default function VendorsPage() {
                       <button onClick={() => openEdit(vendor)} className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200">
                         <Pencil size={16} />
                       </button>
-                      <button onClick={() => handleDelete(vendor.id)} className="p-2 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700">
+                      <button onClick={() => handleDelete(vendor.localId)} className="p-2 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700">
                         <Trash2 size={16} />
                       </button>
                     </td>
@@ -145,7 +204,7 @@ export default function VendorsPage() {
             <div className="flex items-center justify-between gap-4 mb-4">
               <div>
                 <h2 className="text-xl font-semibold">{selectedVendor ? "Edit Vendor" : "Add Vendor"}</h2>
-                <p className="text-sm text-gray-500">Save vendor details to the backend API.</p>
+                <p className="text-sm text-gray-500">Register the seller with the Java backend.</p>
               </div>
               <button onClick={() => setOpenModal(false)} className="p-2 rounded-lg bg-gray-100">
                 <X size={18} />
@@ -154,7 +213,7 @@ export default function VendorsPage() {
 
             <div className="grid gap-4">
               <label className="block">
-                <span className="text-sm font-medium">Vendor Name</span>
+                <span className="text-sm font-medium">Username</span>
                 <input
                   value={form.name}
                   onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
@@ -182,6 +241,15 @@ export default function VendorsPage() {
                 <input
                   value={form.phone}
                   onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))}
+                  className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2"
+                />
+              </label>
+              <label className="block">
+                <span className="text-sm font-medium">Password</span>
+                <input
+                  type="password"
+                  value={form.password}
+                  onChange={(e) => setForm((prev) => ({ ...prev, password: e.target.value }))}
                   className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2"
                 />
               </label>

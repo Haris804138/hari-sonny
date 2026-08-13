@@ -1,68 +1,86 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import {
-  Filter,
-  ArrowUpDown,
-  Trash2,
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import { Filter, ArrowUpDown, Trash2 } from "lucide-react";
 import Image from "next/image";
 import HeaderActions from "@/components/Dashboard/HeaderActions";
+import {
+  ordersApi,
+  type AdminOrderListItem,
+  type AdminOrderSummary,
+} from "@/lib/api";
 
-type Order = {
-  id: string;
-  customer: string;
-  item: string;
-  date: string;
-  status: "Processed" | "Delivered" | "Shipped";
-  type: "Shipping" | "Pickup";
-};
+const itemsPerPage = 8;
+const pagesPerGroup = 3;
+
+function badge(status: string) {
+  const s = status?.toLowerCase() ?? "";
+  if (s.includes("deliver")) return "bg-green-100 text-green-700";
+  if (s.includes("ship")) return "bg-orange-100 text-orange-700";
+  if (s.includes("process")) return "bg-blue-100 text-blue-700";
+  return "bg-yellow-100 text-yellow-700";
+}
+
+function formatDate(value: string) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
+}
 
 export default function OrdersPage() {
-  const orders: Order[] = [
-    { id: "GH57RW", customer: "Bob Johns", item: "AirPods", date: "1/5/26", status: "Processed", type: "Shipping" },
-    { id: "GH57RW", customer: "John Smith", item: "Tape", date: "1/2/26", status: "Processed", type: "Pickup" },
-    { id: "LFR3ER", customer: "John Doe", item: "Scissors", date: "11/26/25", status: "Delivered", type: "Shipping" },
-    { id: "PQIUIR", customer: "Don Jones", item: "Blanket", date: "12/16/25", status: "Shipped", type: "Pickup" },
-    { id: "BEW4RM", customer: "Betty Jones", item: "Pillows", date: "12/6/25", status: "Delivered", type: "Pickup" },
-    { id: "LQ9URP", customer: "Jane Doe", item: "Apple Watch", date: "11/30/25", status: "Delivered", type: "Shipping" },
-    { id: "QWIU6F", customer: "Jane Doe", item: "Macbook Air", date: "12/27/25", status: "Shipped", type: "Shipping" },
-    { id: "MZEXC1", customer: "Jane Doe", item: "Desk Lamp", date: "11/18/25", status: "Delivered", type: "Pickup" },
-    { id: "AA1234", customer: "Sam", item: "Keyboard", date: "10/10/25", status: "Processed", type: "Shipping" },
-    { id: "BB1234", customer: "Tom", item: "Mouse", date: "10/12/25", status: "Delivered", type: "Pickup" },
-    { id: "CC1234", customer: "Alex", item: "Monitor", date: "10/15/25", status: "Shipped", type: "Shipping" },
-  ];
+  const [orders, setOrders] = useState<AdminOrderListItem[]>([]);
+  const [summary, setSummary] = useState<AdminOrderSummary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+
+  const loadOrders = async (page: number) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [pageData, summaryData] = await Promise.all([
+        ordersApi.list({ page, limit: itemsPerPage }),
+        summary ? Promise.resolve(summary) : ordersApi.summary(),
+      ]);
+      setOrders(pageData.content || []);
+      setTotalPages(Math.max(1, pageData.totalPages || 1));
+      setSummary(summaryData);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load orders");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadOrders(currentPage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage]);
+
+  const handleDelete = async (orderId: number) => {
+    try {
+      await ordersApi.remove(orderId);
+      setOrders((prev) => prev.filter((o) => o.orderId !== orderId));
+    } catch (err) {
+      console.error("Failed to delete order", err);
+    }
+  };
 
   const stats = [
-    { title: "All Products", value: 576, change: "+12.4%", color: "green" },
-    { title: "Pending", value: 256, change: "+5.6%", color: "green" },
-    { title: "Processing", value: 100, change: "+2.4%", color: "orange" },
-    { title: "Shipped", value: 110, change: "-5.6%", color: "red" },
-    { title: "Delivered", value: 110, change: "+12.4%", color: "green" },
+    { title: "All Orders", value: summary?.totalOrders ?? 0, delta: 0, color: "green" },
+    { title: "Pending", value: summary?.pending ?? 0, delta: summary?.pendingDelta ?? 0, color: "green" },
+    { title: "Processing", value: summary?.processing ?? 0, delta: summary?.processingDelta ?? 0, color: "orange" },
+    { title: "Shipped", value: summary?.shipped ?? 0, delta: summary?.shippedDelta ?? 0, color: "red" },
+    { title: "Delivered", value: summary?.delivered ?? 0, delta: summary?.deliveredDelta ?? 0, color: "green" },
   ];
-
-  const itemsPerPage = 8;
-  const pagesPerGroup = 3;
-
-  const [currentPage, setCurrentPage] = useState(1);
-
-  const totalPages = Math.ceil(orders.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const currentOrders = orders.slice(startIndex, startIndex + itemsPerPage);
 
   const currentGroup = Math.floor((currentPage - 1) / pagesPerGroup);
   const startPage = currentGroup * pagesPerGroup + 1;
   const endPage = Math.min(startPage + pagesPerGroup - 1, totalPages);
-
   const pages = [];
   for (let i = startPage; i <= endPage; i++) pages.push(i);
-
-  const badge = (status: string) => {
-    if (status === "Processed") return "bg-yellow-100 text-yellow-700";
-    if (status === "Delivered") return "bg-green-100 text-green-700";
-    if (status === "Shipped") return "bg-orange-100 text-orange-700";
-  };
 
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
@@ -74,94 +92,53 @@ export default function OrdersPage() {
           <p className="text-sm text-gray-500">Business performance overview</p>
         </div>
 
-        {/* Header Actions */}
         <HeaderActions />
       </header>
 
       {/* export btn */}
       <div className="flex my-5">
         <div className="ml-auto bg-[#3C87E9] rounded-lg px-5 py-3 flex items-center gap-2 h-12 cursor-pointer">
-          <Image
-            src='/export.png'
-            alt="export icon"
-            width={20}
-            height={20}
-          />
-
+          <Image src='/export.png' alt="export icon" width={20} height={20} />
           <span className="text-[#FEFBF6] text-[20px] font-bold"> Export</span>
         </div>
       </div>
 
-
       {/* STATS */}
       <div className="flex justify-between mb-6">
-
         {stats.map((s, i) => {
-
           const badgeColor =
-            s.color === "green"
-              ? "bg-green-600"
-              : s.color === "orange"
-                ? "bg-orange-500"
-                : "bg-red-600";
-
+            s.color === "green" ? "bg-green-600" : s.color === "orange" ? "bg-orange-500" : "bg-red-600";
           return (
-
             <div
               key={i}
               className="border border-[#D3DCE3] rounded-lg px-4 py-6 flex flex-col gap-4 w-43.5 h-40"
             >
-
-              {/* TOP */}
               <div className="flex items-center justify-between">
-
-                <div className="w-6 h-6">
-                  📦
+                <div className="w-6 h-6">📦</div>
+                <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-white text-xs ${badgeColor}`}>
+                  ↗ {s.delta > 0 ? "+" : ""}{s.delta}%
                 </div>
-
-                <div
-                  className={`flex items-center gap-1 px-2 py-1 rounded-full text-white text-xs ${badgeColor}`}
-                >
-                  ↗ {s.change}
-                </div>
-
               </div>
-
-              {/* TITLE */}
-              <p className="text-[#697586] text-sm">
-                {s.title}
-              </p>
-
-              {/* VALUE */}
-              <h2 className="text-2xl font-bold text-[#161A21]">
-                {s.value}
-              </h2>
-
+              <p className="text-[#697586] text-sm">{s.title}</p>
+              <h2 className="text-2xl font-bold text-[#161A21]">{s.value}</h2>
             </div>
-
           );
         })}
       </div>
-
-
-
 
       {/* 2 btns */}
       <div className="flex justify-end gap-2 p-4 text-gray-600 ">
         <button className="border border-[#D3DCE3] px-3 py-1 rounded-lg flex items-center gap-2 text-sm">
           <Filter size={14} /> Filter
         </button>
-
         <button className="border border-[#D3DCE3] px-3 py-1 rounded-lg flex items-center gap-2 text-sm">
           <ArrowUpDown size={14} /> Sort By
         </button>
       </div>
 
-      {/* TABLE  -----------------------ok asae*/}
+      {/* TABLE */}
       <div className="bg-white border border-[#D3DCE3] rounded-2xl ">
-
         <table className="w-full text-sm rounded-2xl text-[#161A21]">
-
           <thead className=" ">
             <tr className="text-left rounded-2xl">
               <th className="p-4">Order ID</th>
@@ -175,88 +152,75 @@ export default function OrdersPage() {
           </thead>
 
           <tbody>
-
-            {currentOrders.map((o, i) => (
-
-              <tr key={i} className="border border-[#D3DCE3] hover:bg-gray-50">
-
-                <td className="p-4">{o.id}</td>
-                <td>{o.customer}</td>
-                <td>{o.item}</td>
-                <td>{o.date}</td>
-
-                <td>
-                  <span className={`px-2 py-1 rounded-full text-xs ${badge(o.status)}`}>
-                    {o.status}
-                  </span>
-                </td>
-
-                <td>{o.type}</td>
-
-                <td className="flex justify-center gap-3 py-4">
-
-                  <Link href={`/orders/${o.id}`}>
-                    <Image
-                      src="/view.png"
-                      alt="view icon"
-                      width={20}
-                      height={20}
-                      className="cursor-pointer"
-                    />
-                  </Link>
-
-                  <Trash2 size={16} className="text-red-500 cursor-pointer" />
-
-                </td>
-
+            {loading ? (
+              <tr>
+                <td colSpan={7} className="py-16 text-center text-gray-500">Loading orders…</td>
               </tr>
-
-            ))}
-
+            ) : error ? (
+              <tr>
+                <td colSpan={7} className="py-16 text-center text-red-500">
+                  {error}{" "}
+                  <button onClick={() => void loadOrders(currentPage)} className="ml-2 underline">
+                    Retry
+                  </button>
+                </td>
+              </tr>
+            ) : orders.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="py-16 text-center text-gray-500">No orders found.</td>
+              </tr>
+            ) : (
+              orders.map((o) => (
+                <tr key={o.orderId} className="border border-[#D3DCE3] hover:bg-gray-50">
+                  <td className="p-4">{o.orderId}</td>
+                  <td>{o.customerName}</td>
+                  <td>{o.itemSummary}</td>
+                  <td>{formatDate(o.orderDate)}</td>
+                  <td>
+                    <span className={`px-2 py-1 rounded-full text-xs ${badge(o.status)}`}>
+                      {o.status}
+                    </span>
+                  </td>
+                  <td>{o.orderType}</td>
+                  <td className="flex justify-center gap-3 py-4">
+                    <Link href={`/orders/${o.orderId}`}>
+                      <Image src="/view.png" alt="view icon" width={20} height={20} className="cursor-pointer" />
+                    </Link>
+                    <Trash2
+                      size={16}
+                      className="text-red-500 cursor-pointer"
+                      onClick={() => void handleDelete(o.orderId)}
+                    />
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
-
         </table>
-
-
-
 
         {/* PAGINATION */}
         <div className="flex justify-center gap-2 p-4">
-
           {startPage > 1 && (
-            <button
-              onClick={() => setCurrentPage(startPage - 1)}
-              className="px-3 py-1 border rounded"
-            >
+            <button onClick={() => setCurrentPage(startPage - 1)} className="px-3 py-1 border rounded">
               «
             </button>
           )}
-
           {pages.map((p) => (
             <button
               key={p}
               onClick={() => setCurrentPage(p)}
-              className={`px-3 py-1 rounded ${currentPage === p ? "bg-blue-600 text-white" : "border"
-                }`}
+              className={`px-3 py-1 rounded ${currentPage === p ? "bg-blue-600 text-white" : "border"}`}
             >
               {p}
             </button>
           ))}
-
           {endPage < totalPages && (
-            <button
-              onClick={() => setCurrentPage(endPage + 1)}
-              className="px-3 py-1 border rounded"
-            >
+            <button onClick={() => setCurrentPage(endPage + 1)} className="px-3 py-1 border rounded">
               »
             </button>
           )}
-
         </div>
-
       </div>
-
-
     </div>
   );
 }

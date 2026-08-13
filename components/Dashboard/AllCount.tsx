@@ -21,7 +21,12 @@ type CardType = {
   button?: boolean;
 };
 
-const cards: CardType[] = [
+type AllCountProps = {
+  totalOrders?: number;
+  ordersWaiting?: number;
+};
+
+const baseCards: CardType[] = [
   {
     title: "Total Revenue",
     value: 1200,
@@ -79,7 +84,17 @@ function formatValue(card: CardType) {
   return `${card.prefix ?? ""}${num}${card.suffix ?? ""}`;
 }
 
-export default function AllCount() {
+export default function AllCount({ totalOrders, ordersWaiting }: AllCountProps = {}) {
+  const cards = baseCards.map((card) => {
+    if (card.title === "Total Orders" && totalOrders !== undefined) {
+      return { ...card, value: totalOrders };
+    }
+    if (card.title.startsWith("Orders waiting") && ordersWaiting !== undefined) {
+      return { ...card, value: ordersWaiting };
+    }
+    return card;
+  });
+
   return (
     <section className="grid grid-cols-6 gap-4 mt-5">
       {cards.map((card, index) => (
