@@ -5,10 +5,10 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import HeaderActions from "@/components/Dashboard/HeaderActions";
 import {
-  ordersApi,
   type AdminOrderDetail,
   type AdminOrderCustomer,
 } from "@/lib/api";
+import { getDummyOrderDetail, getDummyOrderCustomer } from "@/lib/dummyData";
 
 const STATUS_OPTIONS = ["PENDING", "PROCESSING", "SHIPPED", "DELIVERED"];
 
@@ -31,24 +31,15 @@ export default function OrderDetails() {
   const [status, setStatus] = useState("");
   const [savingStatus, setSavingStatus] = useState(false);
 
+  // DEMO MODE: build order + customer from hardcoded dummy data.
   const load = async () => {
     setLoading(true);
     setError(null);
-    try {
-      const detail = await ordersApi.get(id);
-      setOrder(detail);
-      setStatus(detail.status);
-      // Customer is a separate endpoint; failure here shouldn't block the page.
-      try {
-        setCustomer(await ordersApi.customer(id));
-      } catch {
-        setCustomer(null);
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load order");
-    } finally {
-      setLoading(false);
-    }
+    const detail = getDummyOrderDetail(id);
+    setOrder(detail);
+    setStatus(detail.status);
+    setCustomer(getDummyOrderCustomer(id));
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -57,16 +48,11 @@ export default function OrderDetails() {
   }, [id]);
 
   const handleStatusChange = async (next: string) => {
+    // Demo-only: update local state, no backend call.
     setStatus(next);
     setSavingStatus(true);
-    try {
-      await ordersApi.updateStatus(id, next);
-      setOrder((prev) => (prev ? { ...prev, status: next } : prev));
-    } catch (err) {
-      console.error("Failed to update status", err);
-    } finally {
-      setSavingStatus(false);
-    }
+    setOrder((prev) => (prev ? { ...prev, status: next } : prev));
+    setSavingStatus(false);
   };
 
   return (

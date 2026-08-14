@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Plus, Pencil, Trash2, X, Search, Info } from "lucide-react";
-import { sellersApi } from "@/lib/api";
 
 interface Vendor {
   // Local id for list bookkeeping (the backend has no "list sellers" endpoint).
@@ -14,10 +13,18 @@ interface Vendor {
   status: "Active" | "Inactive";
 }
 
-let nextLocalId = 1;
+// DEMO MODE: seed hardcoded vendors so the list is populated without a backend.
+const DUMMY_VENDORS: Vendor[] = [
+  { localId: 1, name: "acme_supply", company: "Acme Supply Co.", email: "sales@acmesupply.com", phone: "+1 (415) 555-0101", status: "Active" },
+  { localId: 2, name: "nordic_goods", company: "Nordic Goods AB", email: "hello@nordicgoods.se", phone: "+46 8 555 0142", status: "Active" },
+  { localId: 3, name: "peak_outfitters", company: "Peak Outfitters", email: "orders@peakoutfitters.com", phone: "+1 (720) 555-0177", status: "Inactive" },
+  { localId: 4, name: "lumen_electronics", company: "Lumen Electronics", email: "b2b@lumenelectronics.com", phone: "+1 (408) 555-0193", status: "Active" },
+];
+
+let nextLocalId = DUMMY_VENDORS.length + 1;
 
 export default function VendorsPage() {
-  const [vendors, setVendors] = useState<Vendor[]>([]);
+  const [vendors, setVendors] = useState<Vendor[]>(DUMMY_VENDORS);
   const [openModal, setOpenModal] = useState(false);
   const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -47,68 +54,46 @@ export default function VendorsPage() {
     setOpenModal(true);
   };
 
+  // Demo-only: save the vendor to local state, no backend call.
   const handleSubmit = async () => {
     setMessage(null);
-    try {
-      await sellersApi.create({
-        userName: form.name,
+    setVendors((prev) => {
+      const next: Vendor = {
+        localId: selectedVendor?.localId ?? nextLocalId++,
+        name: form.name,
+        company: form.company,
         email: form.email,
         phone: form.phone,
-        password: form.password,
-        role: "SELLER",
-      });
+        status: form.status,
+      };
+      if (selectedVendor) {
+        return prev.map((item) => (item.localId === selectedVendor.localId ? next : item));
+      }
+      return [...prev, next];
+    });
 
-      setVendors((prev) => {
-        const next: Vendor = {
-          localId: selectedVendor?.localId ?? nextLocalId++,
-          name: form.name,
-          company: form.company,
-          email: form.email,
-          phone: form.phone,
-          status: form.status,
-        };
-        if (selectedVendor) {
-          return prev.map((item) => (item.localId === selectedVendor.localId ? next : item));
-        }
-        return [...prev, next];
-      });
-
-      setOpenModal(false);
-      resetForm();
-      setMessage("Seller saved successfully.");
-    } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Failed to save seller.");
-    }
+    setOpenModal(false);
+    resetForm();
+    setMessage("Seller saved successfully.");
   };
 
   const handleDelete = (localId: number) => {
     setVendors((prev) => prev.filter((item) => item.localId !== localId));
   };
 
+  // Demo-only: filter the seeded list by email instead of calling the backend.
   const handleLookup = async () => {
     if (!lookupEmail.trim()) return;
     setMessage(null);
-    try {
-      const seller = (await sellersApi.byEmail(lookupEmail.trim())) as Record<string, unknown>;
-      const email = String(seller.email ?? lookupEmail);
-      setVendors((prev) => {
-        if (prev.some((v) => v.email === email)) return prev;
-        return [
-          ...prev,
-          {
-            localId: nextLocalId++,
-            name: String(seller.userName ?? seller.name ?? "—"),
-            company: String(seller.businessName ?? seller.company ?? "—"),
-            email,
-            phone: String(seller.phone ?? "—"),
-            status: "Active",
-          },
-        ];
-      });
-      setLookupEmail("");
-    } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Seller not found.");
-    }
+    const match = vendors.find((v) =>
+      v.email.toLowerCase().includes(lookupEmail.trim().toLowerCase())
+    );
+    setMessage(
+      match
+        ? `Found seller: ${match.name} (${match.company}).`
+        : "No seller found with that email."
+    );
+    setLookupEmail("");
   };
 
   return (

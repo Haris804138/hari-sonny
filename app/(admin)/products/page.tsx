@@ -10,7 +10,8 @@ import AdminAddProduct from "@/components/addProducts/AdminAddProducts";
 import BulkUploadProduct from "@/components/addProducts/BulkUpLoadProduct";
 import { useRouter } from "next/navigation";
 import HeaderActions from "@/components/Dashboard/HeaderActions";
-import { productsApi, type ProductDetails } from "@/lib/api";
+import { type ProductDetails } from "@/lib/api";
+import { DUMMY_PRODUCTS } from "@/lib/dummyData";
 
 function stockStatus(count: number): { label: string; className: string } {
   if (count <= 0) return { label: "Out of Stock", className: "bg-red-100 text-red-600" };
@@ -31,17 +32,12 @@ export default function ProductsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // DEMO MODE: load hardcoded dummy products instead of calling the backend.
   const loadProducts = async () => {
     setLoading(true);
     setError(null);
-    try {
-      const data = await productsApi.search();
-      setProducts(data || []);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load products");
-    } finally {
-      setLoading(false);
-    }
+    setProducts(DUMMY_PRODUCTS);
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -49,12 +45,8 @@ export default function ProductsPage() {
   }, []);
 
   const handleDelete = async (productId: number) => {
-    try {
-      await productsApi.remove(productId);
-      setProducts((prev) => prev.filter((p) => p.productId !== productId));
-    } catch (err) {
-      console.error("Failed to delete product", err);
-    }
+    // Demo-only: remove from local state, no backend call.
+    setProducts((prev) => prev.filter((p) => p.productId !== productId));
   };
 
   const itemsPerPage = 8;

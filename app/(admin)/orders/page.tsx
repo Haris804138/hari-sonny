@@ -6,10 +6,10 @@ import { Filter, ArrowUpDown, Trash2 } from "lucide-react";
 import Image from "next/image";
 import HeaderActions from "@/components/Dashboard/HeaderActions";
 import {
-  ordersApi,
   type AdminOrderListItem,
   type AdminOrderSummary,
 } from "@/lib/api";
+import { DUMMY_ORDERS, DUMMY_ORDER_SUMMARY } from "@/lib/dummyData";
 
 const itemsPerPage = 8;
 const pagesPerGroup = 3;
@@ -36,22 +36,15 @@ export default function OrdersPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
 
+  // DEMO MODE: page over the hardcoded dummy orders instead of the backend.
   const loadOrders = async (page: number) => {
     setLoading(true);
     setError(null);
-    try {
-      const [pageData, summaryData] = await Promise.all([
-        ordersApi.list({ page, limit: itemsPerPage }),
-        summary ? Promise.resolve(summary) : ordersApi.summary(),
-      ]);
-      setOrders(pageData.content || []);
-      setTotalPages(Math.max(1, pageData.totalPages || 1));
-      setSummary(summaryData);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load orders");
-    } finally {
-      setLoading(false);
-    }
+    const start = (page - 1) * itemsPerPage;
+    setOrders(DUMMY_ORDERS.slice(start, start + itemsPerPage));
+    setTotalPages(Math.max(1, Math.ceil(DUMMY_ORDERS.length / itemsPerPage)));
+    setSummary(DUMMY_ORDER_SUMMARY);
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -60,12 +53,8 @@ export default function OrdersPage() {
   }, [currentPage]);
 
   const handleDelete = async (orderId: number) => {
-    try {
-      await ordersApi.remove(orderId);
-      setOrders((prev) => prev.filter((o) => o.orderId !== orderId));
-    } catch (err) {
-      console.error("Failed to delete order", err);
-    }
+    // Demo-only: remove from local state, no backend call.
+    setOrders((prev) => prev.filter((o) => o.orderId !== orderId));
   };
 
   const stats = [

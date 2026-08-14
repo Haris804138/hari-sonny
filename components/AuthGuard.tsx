@@ -1,31 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
-import { isAuthenticated } from "@/lib/api";
-
-// Client-side gate for the admin area. Redirects to /login when there is no
-// JWT in storage. Kept lightweight so it can wrap the whole (admin) layout.
+// DEMO MODE: the login redirect is disabled so every admin page renders with
+// hardcoded dummy data even when no JWT is present. To restore real auth,
+// re-add the isAuthenticated() check that redirected to /login when missing.
 export default function AuthGuard({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    if (!isAuthenticated()) {
-      router.replace("/login");
-      return;
-    }
-    setReady(true);
-  }, [router, pathname]);
-
-  if (!ready) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-50 text-sm text-gray-500">
-        Loading…
-      </div>
-    );
-  }
-
   return <>{children}</>;
 }

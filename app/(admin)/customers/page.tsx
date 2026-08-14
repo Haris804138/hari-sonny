@@ -11,7 +11,8 @@ import {
   Search,
 } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
-import { customersApi, type BuyerResponse } from "@/lib/api";
+import { type BuyerResponse } from "@/lib/api";
+import { DUMMY_CUSTOMERS } from "@/lib/dummyData";
 
 type CustomerStatus = "Active" | "Pending" | "Blocked";
 type CustomerSegment = "VIP" | "Regular" | "New";
@@ -79,21 +80,15 @@ export default function CustomersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
+  // DEMO MODE: map hardcoded dummy buyers instead of calling the backend.
   const loadCustomers = async () => {
     setLoading(true);
     setError(false);
-
-    try {
-      const page = await customersApi.list({ page: 0, size: 100 });
-      const mapped = (page.content || []).map(mapBuyer);
-      setCustomers(mapped);
-      setSelectedCustomer(mapped[0] ?? null);
-      setCurrentPage(1);
-    } catch {
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
+    const mapped = DUMMY_CUSTOMERS.map(mapBuyer);
+    setCustomers(mapped);
+    setSelectedCustomer(mapped[0] ?? null);
+    setCurrentPage(1);
+    setLoading(false);
   };
 
   useEffect(() => {

@@ -3,7 +3,8 @@
 import { Bell, ChevronDown } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { rolesApi, type RoleResponse } from "@/lib/api";
+import { type RoleResponse } from "@/lib/api";
+import { DUMMY_ROLES } from "@/lib/dummyData";
 
 type PermissionKey = "view" | "approve" | "create" | "edit" | "delete" | "export";
 
@@ -36,16 +37,12 @@ export default function RolesPage() {
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
 
+  // DEMO MODE: load hardcoded dummy roles instead of calling the backend.
   const loadRoles = async () => {
     setLoading(true);
     setError(null);
-    try {
-      setRoles((await rolesApi.list()) || []);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load roles");
-    } finally {
-      setLoading(false);
-    }
+    setRoles(DUMMY_ROLES);
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -77,34 +74,33 @@ export default function RolesPage() {
     });
   };
 
+  // Demo-only: create/update roles in local state, no backend call.
   const handleSave = async () => {
     if (!roleName.trim()) return;
     setSaving(true);
     setError(null);
-    try {
-      const body = { name: roleName.trim(), description: description.trim(), ...perms };
-      if (editingId) {
-        await rolesApi.update(editingId, body);
-      } else {
-        await rolesApi.create(body);
-      }
-      resetForm();
-      await loadRoles();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save role");
-    } finally {
-      setSaving(false);
+    const body = { name: roleName.trim(), description: description.trim(), ...perms };
+    if (editingId) {
+      setRoles((prev) =>
+        prev.map((r) => (r.id === editingId ? { ...r, ...body } : r))
+      );
+    } else {
+      setRoles((prev) => [
+        ...prev,
+        {
+          id: prev.length > 0 ? Math.max(...prev.map((r) => r.id)) + 1 : 1,
+          ...body,
+        },
+      ]);
     }
+    resetForm();
+    setSaving(false);
   };
 
   const handleDelete = async (id: number) => {
-    try {
-      await rolesApi.remove(id);
-      setRoles((prev) => prev.filter((r) => r.id !== id));
-      if (editingId === id) resetForm();
-    } catch (err) {
-      console.error("Failed to delete role", err);
-    }
+    // Demo-only: remove from local state, no backend call.
+    setRoles((prev) => prev.filter((r) => r.id !== id));
+    if (editingId === id) resetForm();
   };
 
   return (

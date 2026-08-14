@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, MessageSquare, RefreshCw, Search, Star, ArrowUpDown } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
-import { getUser, reviewsApi, type ReviewResponse } from "@/lib/api";
+import { type ReviewResponse } from "@/lib/api";
+import { DUMMY_REVIEWS } from "@/lib/dummyData";
 
 type ReviewStatus = "Approved" | "Pending" | "Rejected";
 type SortBy = "date" | "rating" | "status";
@@ -47,22 +48,15 @@ export default function ReviewPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
+  // DEMO MODE: map hardcoded dummy reviews instead of calling the backend.
   const loadReviews = async () => {
     setLoading(true);
     setError(false);
-
-    try {
-      const userName = getUser()?.userName ?? "";
-      const page = await reviewsApi.list({ userName, page: 0, size: 100 });
-      const mapped = (page.content || []).map(mapReview);
-      setReviews(mapped);
-      setSelectedReview(mapped[0] ?? null);
-      setCurrentPage(1);
-    } catch {
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
+    const mapped = DUMMY_REVIEWS.map(mapReview);
+    setReviews(mapped);
+    setSelectedReview(mapped[0] ?? null);
+    setCurrentPage(1);
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -124,12 +118,8 @@ export default function ReviewPage() {
   };
 
   const handleDeleteReview = async (id: number) => {
-    try {
-      await reviewsApi.remove(id);
-      setReviews((current) => current.filter((review) => review.id !== id));
-    } catch (err) {
-      console.error("Failed to delete review", err);
-    }
+    // Demo-only: remove from local state, no backend call.
+    setReviews((current) => current.filter((review) => review.id !== id));
   };
 
   const handleSort = (field: SortBy) => {

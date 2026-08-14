@@ -21,7 +21,8 @@ import Modal from "@/components/ManageUsers/AddAdminModal/AddModal";
 import EditModal, { AdminUser } from "@/components/ManageUsers/AddAdminModal/EditModal";
 import DeleteModal, { DeleteUser } from "@/components/ManageUsers/AddAdminModal/DeleteModal";
 import FilterPanel from "@/components/ManageUsers/Filters/FilterPanel";
-import { adminUsersApi, type AdminUserDto } from "@/lib/api";
+import { type AdminUserDto } from "@/lib/api";
+import { DUMMY_ADMIN_USERS } from "@/lib/dummyData";
 
 type Status = "Active" | "Suspended" | "Deactivated";
 
@@ -98,19 +99,12 @@ export default function ManageUser() {
   const [filterRoles, setFilterRoles] = useState<string[]>([]);
   const [filterStatus, setFilterStatus] = useState<string[]>([]);
 
+  // DEMO MODE: map hardcoded dummy admins instead of calling the backend.
   const loadAdmins = async () => {
     setLoading(true);
     setError(null);
-
-    try {
-      const page = await adminUsersApi.list({ page: 0, size: 100 });
-      setUsers((page.content || []).map(mapAdmin));
-    } catch (error) {
-      console.error("Failed to load admins", error);
-      setError(error instanceof Error ? error.message : "Failed to load admins");
-    } finally {
-      setLoading(false);
-    }
+    setUsers(DUMMY_ADMIN_USERS.map(mapAdmin));
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -137,56 +131,38 @@ export default function ManageUser() {
     setSelectedIds([]);
   };
 
+  // Demo-only mutations: update local state, no backend calls.
   const handleCreateAdmin = async (payload: NewAdminPayload) => {
-    try {
-      await adminUsersApi.create({
+    setUsers((prev) => [
+      ...prev,
+      {
+        id: prev.length > 0 ? Math.max(...prev.map((u) => u.id)) + 1 : 1,
         userName: payload.name,
+        name: payload.name,
         email: payload.email,
-        phone: payload.phone,
-        password: payload.password,
         role: payload.role,
-      });
-      setOpenModal(false);
-      await loadAdmins();
-    } catch (error) {
-      console.error("Failed to create admin", error);
-    }
+        status: payload.status,
+        avatar: payload.avatar || "/pic4.png",
+        permissions: payload.permissions,
+      },
+    ]);
+    setOpenModal(false);
   };
 
   const handleUpdateAdmin = async (updated: AdminUser) => {
-    try {
-      await adminUsersApi.update(updated.userName, { role: updated.role });
-      // Reactivating a suspended/deactivated admin.
-      if (updated.status === "Active") {
-        try {
-          await adminUsersApi.reactivate(updated.userName);
-        } catch {
-          /* ignore if already active */
-        }
-      }
-      setUsers((prev) =>
-        prev.map((u) =>
-          u.userName === updated.userName
-            ? { ...u, role: updated.role, status: updated.status ?? u.status }
-            : u
-        )
-      );
-      setOpenEdit(false);
-    } catch (error) {
-      console.error("Failed to update admin", error);
-    }
+    setUsers((prev) =>
+      prev.map((u) =>
+        u.userName === updated.userName
+          ? { ...u, role: updated.role, status: updated.status ?? u.status }
+          : u
+      )
+    );
+    setOpenEdit(false);
   };
 
   const handleDeleteAdmin = async (id: number) => {
-    const target = users.find((u) => u.id === id);
-    if (!target) return;
-    try {
-      await adminUsersApi.remove(target.userName);
-      setUsers((prev) => prev.filter((u) => u.id !== id));
-      setOpenDelete(false);
-    } catch (error) {
-      console.error("Failed to delete admin", error);
-    }
+    setUsers((prev) => prev.filter((u) => u.id !== id));
+    setOpenDelete(false);
   };
 
   const cancelSelectMode = () => {

@@ -6,7 +6,8 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Star } from "lucide-react";
 import HeaderActions from "@/components/Dashboard/HeaderActions";
-import { productsApi, type ProductDetails } from "@/lib/api";
+import { type ProductDetails } from "@/lib/api";
+import { getDummyProduct } from "@/lib/dummyData";
 
 export default function ProductDetailsPage() {
   const router = useRouter();
@@ -18,23 +19,12 @@ export default function ProductDetailsPage() {
   const [error, setError] = useState<string | null>(null);
   const [selectedImage, setSelectedImage] = useState(0);
 
+  // DEMO MODE: resolve the product from hardcoded dummy data.
   useEffect(() => {
-    let active = true;
-    (async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await productsApi.get(id);
-        if (active) setProduct(data);
-      } catch (err) {
-        if (active) setError(err instanceof Error ? err.message : "Failed to load product");
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
+    setLoading(true);
+    setError(null);
+    setProduct(getDummyProduct(id));
+    setLoading(false);
   }, [id]);
 
   const images =

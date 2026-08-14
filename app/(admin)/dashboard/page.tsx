@@ -7,7 +7,8 @@ import Header from "@/components/Dashboard/Header";
 import OverView from "@/components/Dashboard/OverView";
 import StoreHeader from "@/components/Dashboard/StoreHeader";
 import Wallet from "@/components/Dashboard/Wallet";
-import { getUser, ordersApi, productsApi, type AdminOrderSummary } from "@/lib/api";
+import { getUser, type AdminOrderSummary } from "@/lib/api";
+import { DUMMY_PRODUCTS, DUMMY_ORDER_SUMMARY } from "@/lib/dummyData";
 
 const Page = () => {
   const [totalProducts, setTotalProducts] = useState(0);
@@ -15,23 +16,13 @@ const Page = () => {
   const [reviews, setReviews] = useState(0);
   const [summary, setSummary] = useState<AdminOrderSummary | null>(null);
 
+  // DEMO MODE: populate from hardcoded dummy data instead of the backend.
   useEffect(() => {
-    (async () => {
-      try {
-        const products = await productsApi.search();
-        setTotalProducts(products.length);
-        setActiveProducts(products.filter((p) => p.inventoryCount > 0).length);
-        setReviews(products.reduce((sum, p) => sum + (p.reviewsCount ?? 0), 0));
-      } catch (err) {
-        console.error("Failed to load products for dashboard", err);
-      }
-
-      try {
-        setSummary(await ordersApi.summary());
-      } catch (err) {
-        console.error("Failed to load order summary", err);
-      }
-    })();
+    const products = DUMMY_PRODUCTS;
+    setTotalProducts(products.length);
+    setActiveProducts(products.filter((p) => p.inventoryCount > 0).length);
+    setReviews(products.reduce((sum, p) => sum + (p.reviewsCount ?? 0), 0));
+    setSummary(DUMMY_ORDER_SUMMARY);
   }, []);
 
   const storeName = getUser()?.userName ? `${getUser()!.userName}'s Store` : "Store Name";
