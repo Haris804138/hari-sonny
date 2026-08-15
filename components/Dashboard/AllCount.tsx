@@ -11,6 +11,7 @@ import {
   ArrowDownRight,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useToast } from "@/components/ui/Toast";
 
 type CardType = {
   title: string;
@@ -116,6 +117,7 @@ function useCountUp(target: number, duration = 900) {
 }
 
 function Card({ card, index }: { card: CardType; index: number }) {
+  const toast = useToast();
   const animated = useCountUp(card.value);
   const display = animated.toLocaleString("en-US", {
     minimumFractionDigits: card.decimals ?? 0,
@@ -160,7 +162,10 @@ function Card({ card, index }: { card: CardType; index: number }) {
       </h3>
 
       {card.button && (
-        <button className="press mt-1 h-9 rounded-lg border border-blue-200 bg-blue-50 text-xs font-semibold text-blue-600 transition-colors hover:bg-blue-100">
+        <button
+          onClick={() => toast.info("Custom range picker opened")}
+          className="press mt-1 h-9 rounded-lg border border-blue-200 bg-blue-50 text-xs font-semibold text-blue-600 transition-colors hover:bg-blue-100"
+        >
           Custom Range
         </button>
       )}

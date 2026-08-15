@@ -197,6 +197,48 @@ export function getDummyProduct(id: number | string): ProductDetails {
   );
 }
 
+// ---- Store profile ---------------------------------------------------------
+// Central store record used by the dashboard header. Product-derived figures
+// (counts, review totals, rating) are computed from DUMMY_PRODUCTS so nothing
+// is hardcoded twice.
+
+export type StoreProfile = {
+  storeName: string;
+  merchantId: string;
+  totalProducts: number;
+  activeProducts: number;
+  rating: number;
+  reviewsCount: number;
+  since: string;
+  location: string;
+  status: "Active" | "Inactive";
+  plan: "Standard" | "Premium";
+};
+
+const _totalReviews = DUMMY_PRODUCTS.reduce(
+  (sum, p) => sum + (p.reviewsCount ?? 0),
+  0
+);
+const _avgRating =
+  Math.round(
+    (DUMMY_PRODUCTS.reduce((sum, p) => sum + (p.averageRating ?? 0), 0) /
+      Math.max(DUMMY_PRODUCTS.length, 1)) *
+      10
+  ) / 10;
+
+export const DUMMY_STORE: StoreProfile = {
+  storeName: "Sonny Electronics Store",
+  merchantId: "MID-100294",
+  totalProducts: DUMMY_PRODUCTS.length,
+  activeProducts: DUMMY_PRODUCTS.filter((p) => p.inventoryCount > 0).length,
+  rating: _avgRating,
+  reviewsCount: _totalReviews,
+  since: "2023-05-01",
+  location: "San Francisco, CA",
+  status: "Active",
+  plan: "Standard",
+};
+
 // ---- Orders ----------------------------------------------------------------
 
 export const DUMMY_ORDER_SUMMARY: AdminOrderSummary = {

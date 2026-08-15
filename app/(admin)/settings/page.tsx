@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { BellRing, CheckCircle2, Lock, RefreshCw, Save, ShieldCheck, UserRound } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
+import { useToast } from "@/components/ui/Toast";
 
 type SettingsForm = {
   fullName: string;
@@ -37,6 +38,7 @@ const initialSettings: SettingsForm = {
 };
 
 export default function SettingsPage() {
+  const toast = useToast();
   const [form, setForm] = useState<SettingsForm>(initialSettings);
   const [initialValues, setInitialValues] = useState<SettingsForm>(initialSettings);
   const [loading, setLoading] = useState(true);
@@ -86,6 +88,7 @@ export default function SettingsPage() {
     const validationError = validateForm();
     if (validationError) {
       setError(validationError);
+      toast.error(validationError);
       return;
     }
 
@@ -95,8 +98,10 @@ export default function SettingsPage() {
       await new Promise((resolve) => setTimeout(resolve, 800));
       setInitialValues(form);
       setSuccess("Changes saved successfully.");
+      toast.success("Settings saved successfully");
     } catch {
       setError("We could not save your settings. Please try again.");
+      toast.error("Could not save settings");
     } finally {
       setSaving(false);
     }
@@ -106,6 +111,7 @@ export default function SettingsPage() {
     setForm(initialValues);
     setError("");
     setSuccess("");
+    toast.info("Changes discarded");
   };
 
   return (
@@ -115,11 +121,11 @@ export default function SettingsPage() {
         description="Manage your profile, security, and preferences from one polished workspace."
         action={
           <div className="flex items-center gap-2">
-            <button onClick={() => void loadSettings()} className="flex items-center gap-2 rounded-lg border border-[#D9E2EC] bg-white px-3 py-2 text-sm font-medium text-[#161A21] transition hover:bg-[#F5F8FC]">
+            <button onClick={() => { void loadSettings(); toast.info("Settings reset to last saved"); }} className="press flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-[#161A21] transition hover:bg-slate-50">
               <RefreshCw className="h-4 w-4" />
               Reset
             </button>
-            <button onClick={() => void handleSave()} disabled={saving || !hasChanges} className="flex items-center gap-2 rounded-lg bg-[#3C87E9] px-3 py-2 text-sm font-medium text-white transition hover:bg-[#2d72c7] disabled:cursor-not-allowed disabled:bg-[#9CBFE9]">
+            <button onClick={() => void handleSave()} disabled={saving || !hasChanges} className="press flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] transition-all hover:shadow-[0_10px_26px_-6px_rgba(37,99,235,0.65)] disabled:cursor-not-allowed disabled:opacity-60">
               <Save className="h-4 w-4" />
               {saving ? "Saving..." : "Save changes"}
             </button>

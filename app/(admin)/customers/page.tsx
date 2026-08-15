@@ -11,6 +11,7 @@ import {
   Search,
 } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
+import { useToast } from "@/components/ui/Toast";
 import { type BuyerResponse } from "@/lib/api";
 import { DUMMY_CUSTOMERS } from "@/lib/dummyData";
 
@@ -69,6 +70,7 @@ function mapBuyer(buyer: BuyerResponse, index: number): Customer {
 const itemsPerPage = 5;
 
 export default function CustomersPage() {
+  const toast = useToast();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -166,8 +168,11 @@ export default function CustomersPage() {
         description="Monitor customer lifetime value, order activity, and account health in one place."
         action={
           <button
-            onClick={() => void loadCustomers()}
-            className="flex items-center gap-2 rounded-lg border border-[#D9E2EC] bg-white px-3 py-2 text-sm font-medium text-[#161A21] transition hover:bg-[#F5F8FC]"
+            onClick={() => {
+              void loadCustomers();
+              toast.success("Customer list refreshed");
+            }}
+            className="press flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-[#161A21] transition hover:bg-slate-50"
           >
             <RefreshCw className="h-4 w-4" />
             Refresh
@@ -354,7 +359,16 @@ export default function CustomersPage() {
               <p className="text-sm font-medium text-[#697586]">Customer details</p>
               <h2 className="text-lg font-semibold text-[#161A21]">{selectedCustomer?.name ?? "No selection"}</h2>
             </div>
-            <button className="rounded-lg border border-[#D9E2EC] p-2.5 text-[#3C87E9] transition hover:bg-[#EAF4FF]">
+            <button
+              onClick={() =>
+                toast.info(
+                  selectedCustomer
+                    ? `Viewing ${selectedCustomer.name}'s profile`
+                    : "No customer selected"
+                )
+              }
+              className="press rounded-lg border border-slate-200 p-2.5 text-[#3C87E9] transition hover:bg-[#EAF4FF]"
+            >
               <Eye className="h-4 w-4" />
             </button>
           </div>
@@ -393,10 +407,20 @@ export default function CustomersPage() {
               </div>
 
               <div className="flex flex-wrap gap-2 pt-2">
-                <button className="press flex-1 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] transition-all hover:shadow-[0_10px_26px_-6px_rgba(37,99,235,0.65)]">
+                <button
+                  onClick={() =>
+                    toast.success(`Message sent to ${selectedCustomer.name}`)
+                  }
+                  className="press flex-1 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] transition-all hover:shadow-[0_10px_26px_-6px_rgba(37,99,235,0.65)]"
+                >
                   Message
                 </button>
-                <button className="flex-1 rounded-lg border border-[#D9E2EC] px-3 py-2 text-sm font-medium text-[#161A21] transition hover:bg-[#F5F8FC]">
+                <button
+                  onClick={() =>
+                    toast.info(`Editing ${selectedCustomer.name}'s account`)
+                  }
+                  className="press flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-[#161A21] transition hover:bg-slate-50"
+                >
                   Edit
                 </button>
               </div>

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { BookOpen, CircleHelp, LifeBuoy, Mail, RefreshCw, Search, ShieldCheck, Sparkles } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
+import { useToast } from "@/components/ui/Toast";
 
 type HelpCategory = {
   id: string;
@@ -96,6 +97,7 @@ const helpArticlesSeed: HelpArticle[] = [
 ];
 
 export default function HelpPage() {
+  const toast = useToast();
   const [categories, setCategories] = useState<HelpCategory[]>([]);
   const [articles, setArticles] = useState<HelpArticle[]>([]);
   const [activeCategory, setActiveCategory] = useState("all");
@@ -138,8 +140,11 @@ export default function HelpPage() {
         description="Find answers fast, browse common guidance, and reach support when you need a hand."
         action={
           <button
-            onClick={() => void loadHelpResources()}
-            className="flex items-center gap-2 rounded-lg border border-[#D9E2EC] bg-white px-3 py-2 text-sm font-medium text-[#161A21] transition hover:bg-[#F5F8FC]"
+            onClick={() => {
+              void loadHelpResources();
+              toast.success("Help center refreshed");
+            }}
+            className="press flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-[#161A21] transition hover:bg-slate-50"
           >
             <RefreshCw className="h-4 w-4" />
             Refresh
@@ -266,7 +271,11 @@ export default function HelpPage() {
             <p className="mt-4 text-sm leading-6 text-[#697586]">
               Reach the operations team directly for urgent issues, account access questions, or merchant escalations.
             </p>
-            <a href="mailto:support@sonnyadmin.com" className="mt-4 inline-flex items-center rounded-lg bg-[#3C87E9] px-3 py-2 text-sm font-medium text-white transition hover:bg-[#2d72c7]">
+            <a
+              href="mailto:support@sonnyadmin.com"
+              onClick={() => toast.info("Opening your email client…")}
+              className="press mt-4 inline-flex items-center rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] transition-all hover:shadow-[0_10px_26px_-6px_rgba(37,99,235,0.65)]"
+            >
               Email support team
             </a>
           </div>

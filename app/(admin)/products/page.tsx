@@ -10,6 +10,7 @@ import AdminAddProduct from "@/components/addProducts/AdminAddProducts";
 import BulkUploadProduct from "@/components/addProducts/BulkUpLoadProduct";
 import { useRouter } from "next/navigation";
 import HeaderActions from "@/components/Dashboard/HeaderActions";
+import { useToast } from "@/components/ui/Toast";
 import { type ProductDetails } from "@/lib/api";
 import { DUMMY_PRODUCTS } from "@/lib/dummyData";
 
@@ -21,12 +22,14 @@ function stockStatus(count: number): { label: string; className: string } {
 
 export default function ProductsPage() {
   const router = useRouter()
+  const toast = useToast();
 
   const [currentPage, setCurrentPage] = useState(1);
   const [openModal, setOpenModal] = useState(false);
   const { role } = useRole();
   const [openMenu, setOpenMenu] = useState(false);
   const [openBulkModal, setOpenBulkModal] = useState(false);
+  const [filterActive, setFilterActive] = useState(false);
 
   const [products, setProducts] = useState<ProductDetails[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,19 +49,31 @@ export default function ProductsPage() {
     void loadProducts();
   }, []);
 
-  const handleDelete = async (productId: number) => {
+  const handleDelete = async (productId: number, name: string) => {
     // Demo-only: remove from local state, no backend call.
     setProducts((prev) => prev.filter((p) => p.productId !== productId));
+    toast.success(`Product “${name}” deleted`);
+  };
+
+  const handleFilter = () => {
+    const next = !filterActive;
+    setFilterActive(next);
+    setCurrentPage(1);
+    toast.info(next ? "Filter applied: in-stock only" : "Filter cleared");
   };
 
   const itemsPerPage = 8;
 
+  const visibleProducts = filterActive
+    ? products.filter((p) => p.inventoryCount > 0)
+    : products;
+
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
 
-  const currentProducts = products.slice(indexOfFirstItem, indexOfLastItem);
+  const currentProducts = visibleProducts.slice(indexOfFirstItem, indexOfLastItem);
 
-  const totalPages = Math.max(1, Math.ceil(products.length / itemsPerPage));
+  const totalPages = Math.max(1, Math.ceil(visibleProducts.length / itemsPerPage));
 
   return (
     <div className="min-h-screen bg-slate-50 p-6">
@@ -74,9 +89,16 @@ export default function ProductsPage() {
 
       {/* Buttons */}
       <div className="animate-fade-in-up mb-4 flex justify-end gap-3">
-        <button className="press flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 transition-all hover:border-blue-300 hover:text-blue-600 hover:shadow-sm">
+        <button
+          onClick={handleFilter}
+          className={`press flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition-all hover:shadow-sm ${
+            filterActive
+              ? "border-blue-400 bg-blue-50 text-blue-600"
+              : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-600"
+          }`}
+        >
           <Filter size={16} />
-          Filter
+          {filterActive ? "Filtered" : "Filter"}
         </button>
 
         <div className="relative">
@@ -211,7 +233,7 @@ export default function ProductsPage() {
                           className="press rounded-lg p-1.5 text-rose-500 transition-colors hover:bg-rose-50"
                           onClick={(e) => {
                             e.stopPropagation();
-                            void handleDelete(product.productId);
+                            void handleDelete(product.productId, product.productName);
                           }}
                         >
                           <Trash2 size={16} />

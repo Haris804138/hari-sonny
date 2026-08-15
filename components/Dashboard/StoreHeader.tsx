@@ -1,111 +1,170 @@
-import { FileText, Star } from "lucide-react";
-import Image from "next/image";
+"use client";
+
+import {
+  FileText,
+  Store,
+  Package,
+  CheckCircle2,
+  BadgeCheck,
+  CalendarDays,
+  MapPin,
+  Star,
+  Crown,
+} from "lucide-react";
+import { useState } from "react";
+import { DUMMY_STORE, type StoreProfile } from "@/lib/dummyData";
+import { useToast } from "@/components/ui/Toast";
 
 type StoreHeaderProps = {
-  storeName: string;
-  totalProducts: number;
-  activeProducts: number;
-  merchantId: string;
-  reviews: number;
-  since: string;
-  location: string;
-  status: "Active" | "Inactive";
-  plan: "Standard" | "Premium";
+  /** Defaults to the central DUMMY_STORE record. */
+  store?: StoreProfile;
 };
 
-export default function StoreHeader({
-  storeName,
-  totalProducts,
-  activeProducts,
-  merchantId,
-  reviews,
-  since,
-  location,
-  status,
-  plan,
-}: StoreHeaderProps) {
-  const pill =
-    "border border-slate-200 bg-white rounded-xl text-slate-600 font-semibold text-[16px] transition-all duration-200 hover:border-blue-200 hover:shadow-sm";
+function Stars({ rating }: { rating: number }) {
+  return (
+    <div className="flex items-center gap-0.5">
+      {[1, 2, 3, 4, 5].map((i) => {
+        const filled = i <= Math.round(rating);
+        return (
+          <Star
+            key={i}
+            size={15}
+            className={filled ? "text-amber-400" : "text-slate-200"}
+            fill={filled ? "#fbbf24" : "#e2e8f0"}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+export default function StoreHeader({ store = DUMMY_STORE }: StoreHeaderProps) {
+  const toast = useToast();
+  const [generating, setGenerating] = useState(false);
+
+  const handleGenerateReport = () => {
+    if (generating) return;
+    setGenerating(true);
+    toast.info("Generating store report…");
+    setTimeout(() => {
+      setGenerating(false);
+      toast.success("Report generated successfully");
+    }, 1400);
+  };
+
+  const sinceLabel = (() => {
+    const d = new Date(store.since);
+    return Number.isNaN(d.getTime())
+      ? store.since
+      : d.toLocaleDateString(undefined, { year: "numeric", month: "short" });
+  })();
+
+  const stats = [
+    {
+      label: "Total Products",
+      value: store.totalProducts.toLocaleString(),
+      icon: Package,
+      tint: "bg-blue-50 text-blue-600",
+    },
+    {
+      label: "Active Products",
+      value: store.activeProducts.toLocaleString(),
+      icon: CheckCircle2,
+      tint: "bg-emerald-50 text-emerald-600",
+    },
+    {
+      label: "Merchant ID",
+      value: store.merchantId,
+      icon: BadgeCheck,
+      tint: "bg-violet-50 text-violet-600",
+    },
+    {
+      label: "Since",
+      value: sinceLabel,
+      icon: CalendarDays,
+      tint: "bg-amber-50 text-amber-600",
+    },
+  ];
 
   return (
-    <div className="animate-fade-in-up my-6 flex w-full items-start justify-between gap-6">
-      {/* LEFT */}
-      <div className="flex flex-1 flex-col gap-4">
-        {/* TOP */}
-        <div className="flex w-full items-center gap-8">
-          <div className="flex flex-1 items-center gap-4">
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-2">
-              <Image src="/store.png" alt="logo" width={18} height={18} />
-            </div>
-            <h2 className="text-2xl font-bold text-slate-900">{storeName}</h2>
+    <div className="animate-fade-in-up my-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      {/* Top banner */}
+      <div className="relative flex flex-col gap-4 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-4">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)]">
+            <Store size={26} />
           </div>
-
-          <div className="flex gap-2">
-            <div className={`${pill} w-50 px-2 py-2 text-center`}>
-              <span className="font-mono-nums text-slate-900">{totalProducts}</span>{" "}
-              Total Products
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-xl font-bold text-slate-900">{store.storeName}</h2>
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-600 ring-1 ring-emerald-100">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                {store.status}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-600 ring-1 ring-amber-100">
+                <Crown size={12} />
+                {store.plan}
+              </span>
             </div>
-            <div className={`${pill} w-50 px-2 py-2 text-center`}>
-              <span className="font-mono-nums text-emerald-600">
-                {activeProducts}
-              </span>{" "}
-              Active Products
-            </div>
-          </div>
-        </div>
-
-        {/* INFO ROW */}
-        <div className="flex w-full justify-center gap-4">
-          <div
-            className={`${pill} flex flex-1 flex-col items-center justify-center px-3 py-2 text-center`}
-          >
-            Merchant ID:{" "}
-            <span className="font-mono-nums text-slate-900">{merchantId}</span>
-          </div>
-
-          {/* rating */}
-          <div className="flex flex-col items-center rounded-lg border border-slate-200 bg-white px-3 py-2">
-            <div className="text-[16px] font-semibold text-slate-600">Rating</div>
-            <div className="flex gap-2">
-              {[1, 2, 3, 4].map((_, i) => (
-                <Star key={i} size={16} fill="#FACC15" stroke="#FACC15" />
-              ))}
-            </div>
-            <div className="font-mono-nums text-[12px] text-slate-400">
-              {reviews} reviews
-            </div>
-          </div>
-
-          <div className={`${pill} flex-1 px-3 py-2 text-center`}>
-            Since:
-            <br />
-            <span className="font-mono-nums text-slate-900">{since}</span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {/* Location */}
-            <div className="flex h-11 min-w-35 items-center justify-center rounded-xl border border-slate-200 bg-white px-6 text-[16px] font-semibold text-slate-600">
-              {location}
-            </div>
-
-            {/* Status */}
-            <div className="flex h-11 min-w-35 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 px-6 text-[16px] font-semibold text-emerald-600">
-              {status}
-            </div>
-
-            {/* Plan */}
-            <div className="flex h-11 min-w-35 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 px-6 text-[16px] font-semibold text-amber-600">
-              {plan}
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500">
+              <span className="flex items-center gap-1.5">
+                <MapPin size={14} className="text-slate-400" />
+                {store.location}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Stars rating={store.rating} />
+                <span className="font-mono-nums font-semibold text-slate-700">
+                  {store.rating.toFixed(1)}
+                </span>
+                <span className="text-slate-400">
+                  ({store.reviewsCount.toLocaleString()} reviews)
+                </span>
+              </span>
             </div>
           </div>
         </div>
+
+        <button
+          onClick={handleGenerateReport}
+          disabled={generating}
+          className="press flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] transition-all hover:shadow-[0_10px_26px_-6px_rgba(37,99,235,0.65)] disabled:opacity-70"
+        >
+          {generating ? (
+            <>
+              <span className="spinner h-4 w-4" />
+              <span className="font-semibold">Generating…</span>
+            </>
+          ) : (
+            <>
+              <FileText size={18} />
+              <span className="font-semibold">Generate Report</span>
+            </>
+          )}
+        </button>
       </div>
 
-      {/* BUTTON */}
-      <button className="press flex h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] transition-all hover:shadow-[0_10px_26px_-6px_rgba(37,99,235,0.65)]">
-        <FileText size={20} className="text-white" />
-        <span className="text-[18px] font-bold text-white">Generate Report</span>
-      </button>
+      {/* Stat tiles */}
+      <div className="grid grid-cols-2 gap-px bg-slate-100 lg:grid-cols-4">
+        {stats.map((s) => {
+          const Icon = s.icon;
+          return (
+            <div
+              key={s.label}
+              className="group flex items-center gap-3 bg-white p-4 transition-colors hover:bg-slate-50"
+            >
+              <div className={`rounded-xl p-2.5 transition-transform duration-300 group-hover:scale-110 ${s.tint}`}>
+                <Icon size={18} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-slate-400">{s.label}</p>
+                <p className="truncate font-mono-nums text-lg font-bold text-slate-900">
+                  {s.value}
+                </p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, MessageSquare, RefreshCw, Search, Star, ArrowUpDown } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
+import { useToast } from "@/components/ui/Toast";
 import { type ReviewResponse } from "@/lib/api";
 import { DUMMY_REVIEWS } from "@/lib/dummyData";
 
@@ -37,6 +38,7 @@ function mapReview(dto: ReviewResponse): Review {
 const itemsPerPage = 5;
 
 export default function ReviewPage() {
+  const toast = useToast();
   const [reviews, setReviews] = useState<Review[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -115,11 +117,13 @@ export default function ReviewPage() {
 
   const updateReviewStatus = (id: number, nextStatus: ReviewStatus) => {
     setReviews((current) => current.map((review) => (review.id === id ? { ...review, status: nextStatus } : review)));
+    toast.success(`Review ${nextStatus.toLowerCase()}`);
   };
 
   const handleDeleteReview = async (id: number) => {
     // Demo-only: remove from local state, no backend call.
     setReviews((current) => current.filter((review) => review.id !== id));
+    toast.success("Review deleted");
   };
 
   const handleSort = (field: SortBy) => {
@@ -139,8 +143,11 @@ export default function ReviewPage() {
         description="Review recent customer feedback, keep quality high, and manage moderation status smoothly."
         action={
           <button
-            onClick={() => void loadReviews()}
-            className="flex items-center gap-2 rounded-lg border border-[#D9E2EC] bg-white px-3 py-2 text-sm font-medium text-[#161A21] transition hover:bg-[#F5F8FC]"
+            onClick={() => {
+              void loadReviews();
+              toast.success("Reviews refreshed");
+            }}
+            className="press flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-[#161A21] transition hover:bg-slate-50"
           >
             <RefreshCw className="h-4 w-4" />
             Refresh

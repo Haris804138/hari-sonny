@@ -14,6 +14,7 @@ import {
 } from "recharts";
 import { ChevronDown, TrendingUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useToast } from "@/components/ui/Toast";
 
 const revenueData = [
   { year: "2018", oneTime: 5000, recurring: 8000 },
@@ -45,6 +46,7 @@ const tooltipStyle = {
 const periods = ["Yearly", "Monthly", "Weekly"];
 
 const Chart = () => {
+  const toast = useToast();
   const [period, setPeriod] = useState("Yearly");
   const [openPeriod, setOpenPeriod] = useState(false);
   const periodRef = useRef<HTMLDivElement>(null);
@@ -93,6 +95,7 @@ const Chart = () => {
                     onClick={() => {
                       setPeriod(p);
                       setOpenPeriod(false);
+                      toast.info(`Revenue view: ${p}`);
                     }}
                     className={`block w-full px-4 py-2 text-left text-sm transition-colors hover:bg-blue-50 hover:text-blue-600 ${
                       period === p ? "font-semibold text-blue-600" : "text-slate-600"
@@ -185,7 +188,10 @@ const Chart = () => {
             </p>
           </div>
 
-          <button className="h-8 rounded-lg border border-slate-200 bg-white px-4 text-xs font-medium text-slate-600 transition-colors hover:border-blue-400">
+          <button
+            onClick={() => toast.info("Showing all categories")}
+            className="press h-8 rounded-lg border border-slate-200 bg-white px-4 text-xs font-medium text-slate-600 transition-colors hover:border-blue-400"
+          >
             All categories
           </button>
         </div>

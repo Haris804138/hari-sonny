@@ -1,22 +1,49 @@
 "use client";
 
+import { X } from "lucide-react";
+import { useToast } from "@/components/ui/Toast";
+
 type Props = {
   setOpenModal: (v: boolean) => void;
 };
 
 export default function AdminAddProduct({ setOpenModal }: Props) {
-  return (
-    <div className="fixed inset-0 bg-black/40 flex justify-center items-start z-50 overflow-y-auto py-10">
+  const toast = useToast();
 
-      <div className="bg-white w-225 rounded-xl p-8 shadow-xl">
+  const handleApproval = () => {
+    toast.success("Product sent for approval");
+    setOpenModal(false);
+  };
+
+  const handleSaveDraft = () => {
+    toast.info("Product saved as draft");
+    setOpenModal(false);
+  };
+
+  return (
+    <div className="animate-fade-in fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 py-10 backdrop-blur-sm">
+
+      <div className="animate-pop-in w-225 max-w-[95vw] rounded-2xl bg-white p-8 shadow-2xl">
 
         {/* Header */}
-        <div className="flex justify-between items-center mb-8">
+        <div className="mb-8 flex items-center justify-between">
           <h2 className="text-2xl font-bold text-gray-900">Add Product</h2>
 
-          <button className="bg-blue-600 text-white px-20 py-2 rounded-lg text-sm font-semibold">
-            Preview
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => toast.info("Opening product preview…")}
+              className="press rounded-lg bg-blue-600 px-16 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
+            >
+              Preview
+            </button>
+            <button
+              onClick={() => setOpenModal(false)}
+              className="press flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+              aria-label="Close"
+            >
+              <X size={20} />
+            </button>
+          </div>
         </div>
 
         {/* FORM */}
@@ -168,17 +195,20 @@ export default function AdminAddProduct({ setOpenModal }: Props) {
         </div>
 
         {/* Footer */}
-        <div className="flex justify-center gap-4 mt-10">
+        <div className="mt-10 flex justify-center gap-4">
 
-          <button className="bg-blue-600 text-white px-6 py-2 rounded-lg text-sm font-semibold">
+          <button
+            onClick={handleApproval}
+            className="press rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] transition-all hover:shadow-[0_10px_26px_-6px_rgba(37,99,235,0.65)]"
+          >
             Send for Approval
           </button>
 
           <button
-            onClick={() => setOpenModal(false)}
-            className="border border-[#757575] text-[#161A21] px-6 py-2 rounded-lg text-sm"
+            onClick={handleSaveDraft}
+            className="press rounded-lg border border-slate-300 px-6 py-2.5 text-sm text-[#161A21] transition-colors hover:bg-slate-50"
           >
-            Save Now
+            Save Draft
           </button>
 
         </div>

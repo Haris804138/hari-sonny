@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Plus, Pencil, Trash2, X, Search, Info } from "lucide-react";
+import { useToast } from "@/components/ui/Toast";
 
 interface Vendor {
   // Local id for list bookkeeping (the backend has no "list sellers" endpoint).
@@ -24,6 +25,7 @@ const DUMMY_VENDORS: Vendor[] = [
 let nextLocalId = DUMMY_VENDORS.length + 1;
 
 export default function VendorsPage() {
+  const toast = useToast();
   const [vendors, setVendors] = useState<Vendor[]>(DUMMY_VENDORS);
   const [openModal, setOpenModal] = useState(false);
   const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null);
@@ -72,18 +74,25 @@ export default function VendorsPage() {
       return [...prev, next];
     });
 
+    const wasEditing = !!selectedVendor;
     setOpenModal(false);
     resetForm();
     setMessage("Seller saved successfully.");
+    toast.success(wasEditing ? "Vendor updated successfully" : "Vendor created successfully");
   };
 
   const handleDelete = (localId: number) => {
+    const vendor = vendors.find((v) => v.localId === localId);
     setVendors((prev) => prev.filter((item) => item.localId !== localId));
+    toast.success(`Vendor ${vendor ? `“${vendor.company}” ` : ""}deleted`);
   };
 
   // Demo-only: filter the seeded list by email instead of calling the backend.
   const handleLookup = async () => {
-    if (!lookupEmail.trim()) return;
+    if (!lookupEmail.trim()) {
+      toast.warning("Enter an email to look up");
+      return;
+    }
     setMessage(null);
     const match = vendors.find((v) =>
       v.email.toLowerCase().includes(lookupEmail.trim().toLowerCase())
@@ -93,6 +102,8 @@ export default function VendorsPage() {
         ? `Found seller: ${match.name} (${match.company}).`
         : "No seller found with that email."
     );
+    if (match) toast.success(`Found seller: ${match.company}`);
+    else toast.error("No seller found with that email");
     setLookupEmail("");
   };
 
@@ -132,7 +143,7 @@ export default function VendorsPage() {
             className="w-full border border-gray-200 rounded-lg pl-9 pr-3 py-2 text-sm"
           />
         </div>
-        <button onClick={handleLookup} className="px-4 py-2 rounded-lg border border-gray-300 text-sm">
+        <button onClick={handleLookup} className="press rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-600">
           Look up
         </button>
       </div>
@@ -184,8 +195,8 @@ export default function VendorsPage() {
       </div>
 
       {openModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-lg p-6">
+        <div className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+          <div className="animate-pop-in w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between gap-4 mb-4">
               <div>
                 <h2 className="text-xl font-semibold">{selectedVendor ? "Edit Vendor" : "Add Vendor"}</h2>
@@ -252,10 +263,10 @@ export default function VendorsPage() {
             </div>
 
             <div className="mt-6 flex justify-end gap-3">
-              <button onClick={() => setOpenModal(false)} className="px-4 py-2 rounded-lg border border-gray-300">
+              <button onClick={() => setOpenModal(false)} className="press rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50">
                 Cancel
               </button>
-              <button onClick={handleSubmit} className="px-4 py-2 rounded-lg bg-[#3C87E9] text-white">
+              <button onClick={handleSubmit} className="press rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] transition-all hover:shadow-[0_10px_26px_-6px_rgba(37,99,235,0.65)]">
                 {selectedVendor ? "Update Vendor" : "Create Vendor"}
               </button>
             </div>

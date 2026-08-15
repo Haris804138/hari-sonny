@@ -21,6 +21,7 @@ import Modal from "@/components/ManageUsers/AddAdminModal/AddModal";
 import EditModal, { AdminUser } from "@/components/ManageUsers/AddAdminModal/EditModal";
 import DeleteModal, { DeleteUser } from "@/components/ManageUsers/AddAdminModal/DeleteModal";
 import FilterPanel from "@/components/ManageUsers/Filters/FilterPanel";
+import { useToast } from "@/components/ui/Toast";
 import { type AdminUserDto } from "@/lib/api";
 import { DUMMY_ADMIN_USERS } from "@/lib/dummyData";
 
@@ -78,6 +79,7 @@ function mapAdmin(dto: AdminUserDto, index: number): User {
 }
 
 export default function ManageUser() {
+  const toast = useToast();
   const [view, setView] = useState<"grid" | "list">("grid");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -147,6 +149,7 @@ export default function ManageUser() {
       },
     ]);
     setOpenModal(false);
+    toast.success(`Admin “${payload.name}” added`);
   };
 
   const handleUpdateAdmin = async (updated: AdminUser) => {
@@ -158,11 +161,14 @@ export default function ManageUser() {
       )
     );
     setOpenEdit(false);
+    toast.success(`Admin “${updated.userName}” updated`);
   };
 
   const handleDeleteAdmin = async (id: number) => {
+    const user = users.find((u) => u.id === id);
     setUsers((prev) => prev.filter((u) => u.id !== id));
     setOpenDelete(false);
+    toast.success(`Admin ${user ? `“${user.name}” ` : ""}deleted`);
   };
 
   const cancelSelectMode = () => {
@@ -205,7 +211,10 @@ export default function ManageUser() {
           </div>
 
           {/* Notification */}
-          <button className="relative flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 bg-white hover:bg-gray-50 transition">
+          <button
+            onClick={() => toast.info("No new notifications")}
+            className="press relative flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white transition hover:bg-slate-50"
+          >
             <Bell className="w-5 h-5 text-gray-600" />
           </button>
 
@@ -312,7 +321,7 @@ export default function ManageUser() {
           <Skeleton />
         ) : error ? (
           /* ===== ERROR STATE ===== */
-          <div className="bg-white rounded-2xl border border-gray-200 py-24 flex flex-col items-center justify-center text-center px-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl border border-gray-200 py-24 flex flex-col items-center justify-center text-center px-4 animate-fade-in">
             <div className="w-16 h-16 rounded-full bg-rose-50 flex items-center justify-center mb-4">
               <AlertCircle className="w-8 h-8 text-rose-600" />
             </div>
@@ -329,7 +338,7 @@ export default function ManageUser() {
           </div>
         ) : filtered.length === 0 ? (
           /* ===== NO ADMIN FOUND UI ===== */
-          <div className="bg-white rounded-2xl border border-gray-200 py-24 flex flex-col items-center justify-center text-center px-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl border border-gray-200 py-24 flex flex-col items-center justify-center text-center px-4 animate-fade-in">
             <div className="w-16 h-16 rounded-full bg-gray-50 flex items-center justify-center mb-4">
               <svg width="24" height="24" fill="none" stroke="#3C87E9" strokeWidth="2">
                 <circle cx="12" cy="8" r="4" />
@@ -586,6 +595,8 @@ export default function ManageUser() {
         onApplyFilters={(roles, status) => {
           setFilterRoles(roles);
           setFilterStatus(status);
+          const count = roles.length + status.length;
+          toast.info(count > 0 ? `Filters applied (${count})` : "Filters cleared");
         }}
       />
     </div>

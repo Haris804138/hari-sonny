@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { clearSession } from "@/lib/api";
+import { useToast } from "@/components/ui/Toast";
 
 interface HeaderActionsProps {
   searchPlaceholder?: string;
@@ -32,10 +33,19 @@ export default function HeaderActions({
   searchPlaceholder = "Search anything...",
 }: HeaderActionsProps) {
   const router = useRouter();
+  const toast = useToast();
   const [openNotif, setOpenNotif] = useState(false);
   const [openProfile, setOpenProfile] = useState(false);
+  const [search, setSearch] = useState("");
+  const [hasUnread, setHasUnread] = useState(true);
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
+
+  const handleSearch = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" && search.trim()) {
+      toast.info(`Searching for “${search.trim()}”`);
+    }
+  };
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -62,6 +72,9 @@ export default function HeaderActions({
         <Search className="pointer-events-none absolute left-4 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-blue-500" />
         <input
           type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          onKeyDown={handleSearch}
           placeholder={searchPlaceholder}
           className="focus-ring h-11 w-72 rounded-xl border border-slate-200 bg-white pl-11 pr-4 text-sm outline-none transition-all duration-200 placeholder:text-slate-400 focus:w-80 focus:border-blue-400"
         />
@@ -78,17 +91,25 @@ export default function HeaderActions({
           aria-label="Notifications"
         >
           <Bell className="h-5 w-5" />
-          <span className="absolute right-2.5 top-2.5 flex h-2.5 w-2.5">
-            <span className="ping-ring absolute inline-flex h-full w-full rounded-full text-rose-500" />
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-rose-500" />
-          </span>
+          {hasUnread && (
+            <span className="absolute right-2.5 top-2.5 flex h-2.5 w-2.5">
+              <span className="ping-ring absolute inline-flex h-full w-full rounded-full text-rose-500" />
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-rose-500" />
+            </span>
+          )}
         </button>
 
         {openNotif && (
           <div className="animate-scale-in absolute right-0 z-50 mt-2 w-80 origin-top-right overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
               <h4 className="text-sm font-semibold text-slate-800">Notifications</h4>
-              <button className="flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700">
+              <button
+                onClick={() => {
+                  setHasUnread(false);
+                  toast.success("All notifications marked as read");
+                }}
+                className="flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700"
+              >
                 <CheckCheck className="h-3.5 w-3.5" /> Mark all read
               </button>
             </div>

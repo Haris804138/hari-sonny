@@ -17,6 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import HeaderActions from "@/components/Dashboard/HeaderActions";
+import { useToast } from "@/components/ui/Toast";
 import {
   type AdminOrderListItem,
   type AdminOrderSummary,
@@ -41,12 +42,15 @@ function formatDate(value: string) {
 }
 
 export default function OrdersPage() {
+  const toast = useToast();
   const [orders, setOrders] = useState<AdminOrderListItem[]>([]);
   const [summary, setSummary] = useState<AdminOrderSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [exporting, setExporting] = useState(false);
+  const [sortAsc, setSortAsc] = useState(false);
 
   // DEMO MODE: page over the hardcoded dummy orders instead of the backend.
   const loadOrders = async (page: number) => {
@@ -67,6 +71,32 @@ export default function OrdersPage() {
 
   const handleDelete = async (orderId: number) => {
     setOrders((prev) => prev.filter((o) => o.orderId !== orderId));
+    toast.success(`Order #${orderId} deleted`);
+  };
+
+  const handleExport = () => {
+    if (exporting) return;
+    setExporting(true);
+    toast.info("Preparing orders export…");
+    setTimeout(() => {
+      setExporting(false);
+      toast.success("Export ready — orders.csv downloaded");
+    }, 1400);
+  };
+
+  const handleFilter = () => {
+    toast.info("Filter panel applied");
+  };
+
+  const handleSort = () => {
+    const next = !sortAsc;
+    setSortAsc(next);
+    setOrders((prev) =>
+      [...prev].sort((a, b) =>
+        next ? a.orderId - b.orderId : b.orderId - a.orderId
+      )
+    );
+    toast.info(`Sorted by Order ID (${next ? "ascending" : "descending"})`);
   };
 
   const stats: {
@@ -103,9 +133,22 @@ export default function OrdersPage() {
 
       {/* export btn */}
       <div className="my-5 flex">
-        <button className="press ml-auto flex h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] transition-all hover:shadow-[0_10px_26px_-6px_rgba(37,99,235,0.65)]">
-          <Download size={18} />
-          <span className="text-base font-bold">Export</span>
+        <button
+          onClick={handleExport}
+          disabled={exporting}
+          className="press ml-auto flex h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] transition-all hover:shadow-[0_10px_26px_-6px_rgba(37,99,235,0.65)] disabled:opacity-70"
+        >
+          {exporting ? (
+            <>
+              <span className="spinner h-4 w-4" />
+              <span className="text-base font-bold">Exporting…</span>
+            </>
+          ) : (
+            <>
+              <Download size={18} />
+              <span className="text-base font-bold">Export</span>
+            </>
+          )}
         </button>
       </div>
 
@@ -136,10 +179,16 @@ export default function OrdersPage() {
 
       {/* 2 btns */}
       <div className="mb-3 flex justify-end gap-2">
-        <button className="press flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition-all hover:border-blue-300 hover:text-blue-600 hover:shadow-sm">
+        <button
+          onClick={handleFilter}
+          className="press flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition-all hover:border-blue-300 hover:text-blue-600 hover:shadow-sm"
+        >
           <Filter size={14} /> Filter
         </button>
-        <button className="press flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition-all hover:border-blue-300 hover:text-blue-600 hover:shadow-sm">
+        <button
+          onClick={handleSort}
+          className="press flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition-all hover:border-blue-300 hover:text-blue-600 hover:shadow-sm"
+        >
           <ArrowUpDown size={14} /> Sort By
         </button>
       </div>
