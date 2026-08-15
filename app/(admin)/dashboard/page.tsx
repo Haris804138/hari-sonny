@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import AllCount from "@/components/Dashboard/AllCount";
 import Chart from "@/components/Dashboard/Chart";
 import Header from "@/components/Dashboard/Header";
+import LowStockAlert from "@/components/Dashboard/LowStockAlert";
 import OverView from "@/components/Dashboard/OverView";
 import StoreHeader from "@/components/Dashboard/StoreHeader";
 import Wallet from "@/components/Dashboard/Wallet";
@@ -27,6 +28,7 @@ const Page = () => {
         <StoreHeader />
 
         <AllCount totalOrders={summary?.totalOrders} ordersWaiting={summary?.pending} />
+        <LowStockAlert />
         <Chart />
         <OverView />
         <Wallet />

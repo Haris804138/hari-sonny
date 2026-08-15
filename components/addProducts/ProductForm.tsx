@@ -84,10 +84,20 @@ export default function ProductForm({ title, submitLabel, onClose, onSubmit }: P
     const next: Errors = {};
     if (!productName.trim()) next.productName = "Product name is required";
     if (!category) next.category = "Please select a category";
-    if (!price.trim() || Number.isNaN(Number(price)) || Number(price) <= 0)
+    const priceValue = Number(price);
+    if (!price.trim() || Number.isNaN(priceValue)) {
       next.price = "Enter a valid price";
-    if (inventory.trim() === "" || Number.isNaN(Number(inventory)) || Number(inventory) < 0)
+    } else if (priceValue < 0) {
+      next.price = "Price cannot be negative";
+    } else if (priceValue === 0) {
+      next.price = "Price must be greater than 0";
+    }
+    const inventoryValue = Number(inventory);
+    if (inventory.trim() === "" || Number.isNaN(inventoryValue)) {
       next.inventory = "Enter a valid stock quantity";
+    } else if (inventoryValue < 0) {
+      next.inventory = "Stock cannot be negative";
+    }
     if (!stockStatus) next.stockStatus = "Select a status";
     if (!description.trim()) next.description = "Description is required";
     if (images.length === 0) next.images = "Upload at least one image";

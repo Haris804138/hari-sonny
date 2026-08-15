@@ -548,7 +548,10 @@ export function getDummyTracking(id: number | string): OrderTracking | null {
 
 // ---- Order returns ---------------------------------------------------------
 
-export type ReturnStatus = "Pending" | "Approved" | "Rejected";
+// A return request moves Pending → Accepted / Partially Accepted / Rejected.
+// "Accepted" refunds the full requested quantity, "Partially Accepted" refunds
+// only `acceptedQuantity` of it, and "Rejected" refunds nothing.
+export type ReturnStatus = "Pending" | "Accepted" | "Partially Accepted" | "Rejected";
 
 export type OrderReturn = {
   returnId: string;
@@ -558,9 +561,12 @@ export type OrderReturn = {
   productName: string;
   productImage: string;
   quantity: number;
+  /** Units approved for refund — equals `quantity` when fully accepted, 0 when pending/rejected. */
+  acceptedQuantity: number;
   reason: string;
   status: ReturnStatus;
   requestedDate: string;
+  unitPrice: number;
   refundAmount: number;
 };
 
@@ -572,26 +578,38 @@ type ReturnSeed = {
   reason: string;
   status: ReturnStatus;
   requestedDate: string;
+  /** Only meaningful for a "Partially Accepted" seed; defaults sensibly otherwise. */
+  acceptedQuantity?: number;
 };
 
 const RETURN_SEEDS: ReturnSeed[] = [
   { returnId: "RET-1048", orderId: 50231, productId: 1008, quantity: 1, reason: "Arrived damaged", status: "Pending", requestedDate: "2026-08-14T10:12:00" },
-  { returnId: "RET-1047", orderId: 50227, productId: 1005, quantity: 1, reason: "Ordered by mistake", status: "Approved", requestedDate: "2026-08-13T15:40:00" },
+  { returnId: "RET-1047", orderId: 50227, productId: 1005, quantity: 2, reason: "Ordered by mistake", status: "Accepted", requestedDate: "2026-08-13T15:40:00" },
   { returnId: "RET-1046", orderId: 50224, productId: 1010, quantity: 1, reason: "Not as described", status: "Pending", requestedDate: "2026-08-13T09:05:00" },
   { returnId: "RET-1045", orderId: 50222, productId: 1008, quantity: 1, reason: "Changed mind", status: "Rejected", requestedDate: "2026-08-12T18:22:00" },
-  { returnId: "RET-1044", orderId: 50219, productId: 1003, quantity: 1, reason: "Defective — will not charge", status: "Approved", requestedDate: "2026-08-11T13:31:00" },
+  { returnId: "RET-1044", orderId: 50223, productId: 1009, quantity: 3, reason: "Two of three arrived defective", status: "Partially Accepted", acceptedQuantity: 2, requestedDate: "2026-08-11T13:31:00" },
   { returnId: "RET-1043", orderId: 50217, productId: 1001, quantity: 1, reason: "Better price elsewhere", status: "Rejected", requestedDate: "2026-08-10T11:47:00" },
-  { returnId: "RET-1042", orderId: 50226, productId: 1009, quantity: 1, reason: "Wrong size delivered", status: "Approved", requestedDate: "2026-08-10T08:58:00" },
+  { returnId: "RET-1042", orderId: 50226, productId: 1008, quantity: 2, reason: "Wrong size delivered", status: "Accepted", requestedDate: "2026-08-10T08:58:00" },
   { returnId: "RET-1041", orderId: 50213, productId: 1007, quantity: 1, reason: "Missing accessories in box", status: "Pending", requestedDate: "2026-08-09T16:14:00" },
-  { returnId: "RET-1040", orderId: 50209, productId: 1003, quantity: 1, reason: "Arrived damaged", status: "Approved", requestedDate: "2026-08-08T12:03:00" },
-  { returnId: "RET-1039", orderId: 50218, productId: 1010, quantity: 1, reason: "Item no longer needed", status: "Pending", requestedDate: "2026-08-07T17:26:00" },
-  { returnId: "RET-1038", orderId: 50221, productId: 1002, quantity: 1, reason: "Screen has dead pixels", status: "Approved", requestedDate: "2026-08-07T10:39:00" },
+  { returnId: "RET-1040", orderId: 50209, productId: 1003, quantity: 1, reason: "Arrived damaged", status: "Accepted", requestedDate: "2026-08-08T12:03:00" },
+  { returnId: "RET-1039", orderId: 50218, productId: 1009, quantity: 2, reason: "Item no longer needed", status: "Pending", requestedDate: "2026-08-07T17:26:00" },
+  { returnId: "RET-1038", orderId: 50221, productId: 1002, quantity: 1, reason: "Screen has dead pixels", status: "Accepted", requestedDate: "2026-08-07T10:39:00" },
   { returnId: "RET-1037", orderId: 50211, productId: 1006, quantity: 1, reason: "Duplicate order", status: "Rejected", requestedDate: "2026-08-06T14:52:00" },
 ];
+
+/** Units approved for refund based on the request's resolution state. */
+function seedAcceptedQuantity(seed: ReturnSeed): number {
+  if (seed.status === "Accepted") return seed.quantity;
+  if (seed.status === "Partially Accepted")
+    return Math.min(seed.acceptedQuantity ?? Math.max(1, seed.quantity - 1), seed.quantity);
+  return 0; // Pending or Rejected → nothing refunded yet.
+}
 
 export const DUMMY_RETURNS: OrderReturn[] = RETURN_SEEDS.map((seed) => {
   const order = findSeed(seed.orderId);
   const product = DUMMY_PRODUCTS.find((p) => p.productId === seed.productId);
+  const unitPrice = product?.productPrice ?? 0;
+  const acceptedQuantity = seedAcceptedQuantity(seed);
   return {
     returnId: seed.returnId,
     orderId: seed.orderId,
@@ -600,10 +618,12 @@ export const DUMMY_RETURNS: OrderReturn[] = RETURN_SEEDS.map((seed) => {
     productName: product?.productName ?? "Unknown product",
     productImage: getDummyProductImage(seed.productId),
     quantity: seed.quantity,
+    acceptedQuantity,
     reason: seed.reason,
     status: seed.status,
     requestedDate: seed.requestedDate,
-    refundAmount: round2((product?.productPrice ?? 0) * seed.quantity),
+    unitPrice: round2(unitPrice),
+    refundAmount: round2(unitPrice * acceptedQuantity),
   };
 });
 

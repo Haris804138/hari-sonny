@@ -12,8 +12,11 @@ import {
   Eye,
   Filter,
   MapPin,
+  Minus,
+  Plus,
   RotateCcw,
   Search,
+  SplitSquareHorizontal,
   X,
   XCircle,
 } from "lucide-react";
@@ -23,7 +26,17 @@ import { DUMMY_RETURNS, type OrderReturn, type ReturnStatus } from "@/lib/dummyD
 
 const itemsPerPage = 8;
 
-const STATUS_FILTERS = ["All", "Pending", "Approved", "Rejected"] as const;
+const STATUS_FILTERS = [
+  "All",
+  "Pending",
+  "Accepted",
+  "Partially Accepted",
+  "Rejected",
+] as const;
+
+function round2(value: number) {
+  return Math.round(value * 100) / 100;
+}
 
 type SortKey = "date-desc" | "date-asc" | "amount-desc" | "customer-asc";
 
@@ -35,7 +48,8 @@ const SORT_OPTIONS: { key: SortKey; label: string }[] = [
 ];
 
 function statusStyle(status: ReturnStatus) {
-  if (status === "Approved") return "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100";
+  if (status === "Accepted") return "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100";
+  if (status === "Partially Accepted") return "bg-violet-50 text-violet-700 ring-1 ring-violet-100";
   if (status === "Rejected") return "bg-rose-50 text-rose-700 ring-1 ring-rose-100";
   return "bg-amber-50 text-amber-700 ring-1 ring-amber-100";
 }
@@ -70,6 +84,9 @@ export default function OrderReturnsPage() {
   const [openMenu, setOpenMenu] = useState<"filter" | "sort" | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [selected, setSelected] = useState<OrderReturn | null>(null);
+  // Return being partially accepted, plus the units the admin is approving.
+  const [partialTarget, setPartialTarget] = useState<OrderReturn | null>(null);
+  const [partialQty, setPartialQty] = useState(1);
   const [exporting, setExporting] = useState(false);
 
   // DEMO MODE: return requests come from hardcoded dummy data.
@@ -117,7 +134,8 @@ export default function OrderReturnsPage() {
     () => ({
       total: returns.length,
       pending: returns.filter((r) => r.status === "Pending").length,
-      approved: returns.filter((r) => r.status === "Approved").length,
+      accepted: returns.filter((r) => r.status === "Accepted").length,
+      partial: returns.filter((r) => r.status === "Partially Accepted").length,
       rejected: returns.filter((r) => r.status === "Rejected").length,
     }),
     [returns]
@@ -184,19 +202,72 @@ export default function OrderReturnsPage() {
     toast.info(`Sorted by ${option.label.toLowerCase()}`);
   };
 
-  const updateStatus = (target: OrderReturn, status: ReturnStatus) => {
+  // Apply a resolution to a return request and keep the row + open modal in sync.
+  const applyResolution = (target: OrderReturn, patch: Partial<OrderReturn>) => {
     setReturns((prev) =>
-      prev.map((r) => (r.returnId === target.returnId ? { ...r, status } : r))
+      prev.map((r) => (r.returnId === target.returnId ? { ...r, ...patch } : r))
     );
-    setSelected((prev) => (prev && prev.returnId === target.returnId ? { ...prev, status } : prev));
-    if (status === "Approved") toast.success(`${target.returnId} approved — refund queued`);
-    else toast.warning(`${target.returnId} rejected`);
+    setSelected((prev) =>
+      prev && prev.returnId === target.returnId ? { ...prev, ...patch } : prev
+    );
+  };
+
+  // Full acceptance: refund the entire requested quantity.
+  const acceptReturn = (target: OrderReturn) => {
+    if (target.status === "Accepted") return;
+    const refundAmount = round2(target.unitPrice * target.quantity);
+    applyResolution(target, {
+      status: "Accepted",
+      acceptedQuantity: target.quantity,
+      refundAmount,
+    });
+    toast.success(
+      `${target.returnId} accepted — full refund of $${refundAmount.toFixed(2)} issued`
+    );
+  };
+
+  // Partial acceptance: refund only the units the admin approved.
+  const confirmPartialAccept = () => {
+    if (!partialTarget) return;
+    const qty = Math.min(Math.max(1, partialQty), partialTarget.quantity);
+    const refundAmount = round2(partialTarget.unitPrice * qty);
+    // Approving every unit is really a full acceptance.
+    if (qty >= partialTarget.quantity) {
+      acceptReturn(partialTarget);
+    } else {
+      applyResolution(partialTarget, {
+        status: "Partially Accepted",
+        acceptedQuantity: qty,
+        refundAmount,
+      });
+      toast.warning(
+        `${partialTarget.returnId} partially accepted — ${qty} of ${partialTarget.quantity} items, $${refundAmount.toFixed(2)} refunded`
+      );
+    }
+    setPartialTarget(null);
+  };
+
+  const rejectReturn = (target: OrderReturn) => {
+    if (target.status === "Rejected") return;
+    applyResolution(target, {
+      status: "Rejected",
+      acceptedQuantity: 0,
+      refundAmount: 0,
+    });
+    toast.error(`${target.returnId} rejected — no refund issued`);
+  };
+
+  // Open the partial-accept dialog seeded with all-but-one unit approved.
+  const openPartialAccept = (target: OrderReturn) => {
+    setPartialTarget(target);
+    setPartialQty(Math.max(1, target.quantity - 1));
   };
 
   const stats = [
     { title: "Total Returns", value: counts.total, icon: RotateCcw, tint: "bg-blue-50 text-blue-600", status: "All" },
     { title: "Pending", value: counts.pending, icon: Clock, tint: "bg-amber-50 text-amber-600", status: "Pending" },
-    { title: "Approved", value: counts.approved, icon: CheckCircle2, tint: "bg-emerald-50 text-emerald-600", status: "Approved" },
+    { title: "Accepted", value: counts.accepted, icon: CheckCircle2, tint: "bg-emerald-50 text-emerald-600", status: "Accepted" },
+    { title: "Partially Accepted", value: counts.partial, icon: SplitSquareHorizontal, tint: "bg-violet-50 text-violet-600", status: "Partially Accepted" },
     { title: "Rejected", value: counts.rejected, icon: XCircle, tint: "bg-rose-50 text-rose-600", status: "Rejected" },
   ];
 
@@ -253,7 +324,7 @@ export default function OrderReturnsPage() {
       </div>
 
       {/* STATS */}
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         {stats.map((s, i) => {
           const Icon = s.icon;
           const active = statusFilter === s.status;
@@ -430,17 +501,25 @@ export default function OrderReturnsPage() {
                           <Eye size={16} />
                         </button>
                         <button
-                          title="Approve return"
-                          disabled={r.status === "Approved"}
-                          onClick={() => updateStatus(r, "Approved")}
+                          title="Accept return (full refund)"
+                          disabled={r.status === "Accepted"}
+                          onClick={() => acceptReturn(r)}
                           className="press rounded-lg p-1.5 text-emerald-600 transition-colors hover:bg-emerald-50 disabled:opacity-30"
                         >
                           <Check size={16} />
                         </button>
                         <button
+                          title="Partially accept return"
+                          disabled={r.quantity < 2}
+                          onClick={() => openPartialAccept(r)}
+                          className="press rounded-lg p-1.5 text-violet-600 transition-colors hover:bg-violet-50 disabled:opacity-30"
+                        >
+                          <SplitSquareHorizontal size={16} />
+                        </button>
+                        <button
                           title="Reject return"
                           disabled={r.status === "Rejected"}
-                          onClick={() => updateStatus(r, "Rejected")}
+                          onClick={() => rejectReturn(r)}
                           className="press rounded-lg p-1.5 text-rose-500 transition-colors hover:bg-rose-50 disabled:opacity-30"
                         >
                           <X size={16} />
@@ -519,7 +598,13 @@ export default function OrderReturnsPage() {
                 <div className="min-w-0">
                   <p className="truncate font-medium text-slate-900">{selected.productName}</p>
                   <p className="font-mono-nums text-xs text-slate-500">
-                    Qty {selected.quantity} · Refund ${selected.refundAmount.toFixed(2)}
+                    Qty {selected.quantity} · ${selected.unitPrice.toFixed(2)} each
+                  </p>
+                  <p className="font-mono-nums text-xs text-slate-500">
+                    {selected.status === "Partially Accepted"
+                      ? `${selected.acceptedQuantity} of ${selected.quantity} accepted · `
+                      : ""}
+                    Refund ${selected.refundAmount.toFixed(2)}
                   </p>
                 </div>
                 <span
@@ -555,20 +640,128 @@ export default function OrderReturnsPage() {
                 </div>
               </div>
 
-              <div className="flex gap-2 border-t border-slate-100 pt-4">
+              <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-4">
                 <button
-                  onClick={() => updateStatus(selected, "Approved")}
-                  disabled={selected.status === "Approved"}
+                  onClick={() => acceptReturn(selected)}
+                  disabled={selected.status === "Accepted"}
                   className="press flex-1 rounded-xl bg-emerald-600 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-40"
                 >
-                  Approve refund
+                  Accept
                 </button>
                 <button
-                  onClick={() => updateStatus(selected, "Rejected")}
+                  onClick={() => openPartialAccept(selected)}
+                  disabled={selected.quantity < 2}
+                  title={selected.quantity < 2 ? "Needs more than one unit to partially accept" : undefined}
+                  className="press flex-1 rounded-xl bg-violet-600 py-2 text-sm font-semibold text-white transition-colors hover:bg-violet-700 disabled:opacity-40"
+                >
+                  Partially accept
+                </button>
+                <button
+                  onClick={() => rejectReturn(selected)}
                   disabled={selected.status === "Rejected"}
                   className="press flex-1 rounded-xl border border-rose-200 py-2 text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-40"
                 >
-                  Reject request
+                  Reject
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PARTIAL ACCEPT MODAL */}
+      {partialTarget && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/40 p-4"
+          onClick={() => setPartialTarget(null)}
+        >
+          <div
+            className="animate-fade-in-up w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+              <div>
+                <h3 className="font-semibold text-slate-900">Partially accept return</h3>
+                <p className="font-mono-nums text-xs text-slate-500">{partialTarget.returnId}</p>
+              </div>
+              <button
+                onClick={() => setPartialTarget(null)}
+                className="press rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                aria-label="Close"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="space-y-5 p-6">
+              <p className="text-sm text-slate-600">
+                The customer requested a return of{" "}
+                <span className="font-semibold text-slate-900">{partialTarget.quantity}</span> unit
+                {partialTarget.quantity === 1 ? "" : "s"} of{" "}
+                <span className="font-medium">{partialTarget.productName}</span>. Choose how many
+                units to accept for refund.
+              </p>
+
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                  Units to accept
+                </p>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setPartialQty((q) => Math.max(1, q - 1))}
+                    disabled={partialQty <= 1}
+                    className="press flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-600 disabled:opacity-40"
+                    aria-label="Decrease"
+                  >
+                    <Minus size={16} />
+                  </button>
+                  <input
+                    type="number"
+                    min={1}
+                    max={partialTarget.quantity}
+                    value={partialQty}
+                    onChange={(e) => {
+                      const n = Number(e.target.value);
+                      if (Number.isNaN(n)) return;
+                      setPartialQty(Math.min(Math.max(1, n), partialTarget.quantity));
+                    }}
+                    className="font-mono-nums h-10 w-20 rounded-lg border border-slate-200 text-center text-sm text-slate-800 outline-none focus:border-blue-400"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPartialQty((q) => Math.min(partialTarget.quantity, q + 1))
+                    }
+                    disabled={partialQty >= partialTarget.quantity}
+                    className="press flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-600 disabled:opacity-40"
+                    aria-label="Increase"
+                  >
+                    <Plus size={16} />
+                  </button>
+                  <span className="text-sm text-slate-500">of {partialTarget.quantity}</span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 text-sm">
+                <span className="text-slate-500">Refund amount</span>
+                <span className="font-mono-nums font-bold text-slate-900">
+                  ${round2(partialTarget.unitPrice * partialQty).toFixed(2)}
+                </span>
+              </div>
+
+              <div className="flex gap-2 border-t border-slate-100 pt-4">
+                <button
+                  onClick={() => setPartialTarget(null)}
+                  className="press flex-1 rounded-xl border border-slate-200 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={confirmPartialAccept}
+                  className="press flex-1 rounded-xl bg-violet-600 py-2 text-sm font-semibold text-white transition-colors hover:bg-violet-700"
+                >
+                  Confirm
                 </button>
               </div>
             </div>

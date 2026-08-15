@@ -7,13 +7,17 @@ import { useMemo, useState } from "react";
 import {
   ArrowLeft,
   CalendarClock,
+  CheckCircle2,
   CreditCard,
   Mail,
   MapPin,
   Package,
   Phone,
   Printer,
+  RotateCcw,
+  SplitSquareHorizontal,
   Truck,
+  X,
 } from "lucide-react";
 import HeaderActions from "@/components/Dashboard/HeaderActions";
 import { useToast } from "@/components/ui/Toast";
@@ -29,6 +33,9 @@ const STATUS_OPTIONS = ["Pending", "Processing", "Shipped", "Delivered"];
 
 function statusStyle(status: string) {
   const s = status?.toLowerCase() ?? "";
+  if (s.includes("return")) return "bg-rose-50 text-rose-700 ring-1 ring-rose-100";
+  if (s.includes("partial")) return "bg-violet-50 text-violet-700 ring-1 ring-violet-100";
+  if (s.includes("accept")) return "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100";
   if (s.includes("deliver")) return "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100";
   if (s.includes("ship")) return "bg-orange-50 text-orange-700 ring-1 ring-orange-100";
   if (s.includes("process")) return "bg-blue-50 text-blue-700 ring-1 ring-blue-100";
@@ -79,6 +86,9 @@ export default function OrderDetails() {
   const [statusEdit, setStatusEdit] = useState<{ id: string; status: string } | null>(
     null
   );
+  // Partial-accept dialog: units accepted per line item, keyed by item index.
+  const [partialOpen, setPartialOpen] = useState(false);
+  const [acceptedQty, setAcceptedQty] = useState<Record<number, number>>({});
 
   // DEMO MODE: build order + customer + tracking from hardcoded dummy data.
   const detail: AdminOrderDetail | null = useMemo(() => getDummyOrderDetail(id), [id]);
@@ -100,6 +110,50 @@ export default function OrderDetails() {
     (sum, item) => sum + (item.quantity ?? 0),
     0
   );
+
+  // Whether the order is still in an actionable state (not already resolved).
+  const isResolved = ["Accepted", "Partially Accepted", "Returned"].includes(status);
+
+  // Accept the whole order → moves it into fulfilment.
+  const handleAccept = () => {
+    setStatusEdit({ id, status: "Accepted" });
+    toast.success(`Order #${id} accepted — moved to fulfilment`);
+  };
+
+  // Return the whole order → refund + restock.
+  const handleReturn = () => {
+    setStatusEdit({ id, status: "Returned" });
+    toast.warning(`Order #${id} marked as returned — refund will be issued`);
+  };
+
+  // Open the partial-accept dialog with every unit pre-selected.
+  const openPartial = () => {
+    const seed: Record<number, number> = {};
+    (order?.items ?? []).forEach((item, index) => {
+      seed[index] = item.quantity ?? 0;
+    });
+    setAcceptedQty(seed);
+    setPartialOpen(true);
+  };
+
+  const acceptedTotal = Object.values(acceptedQty).reduce((sum, n) => sum + n, 0);
+
+  const confirmPartial = () => {
+    if (acceptedTotal <= 0) {
+      toast.error("Select at least one item to accept");
+      return;
+    }
+    // Accepting every unit is really a full acceptance.
+    if (acceptedTotal >= itemCount) {
+      handleAccept();
+    } else {
+      setStatusEdit({ id, status: "Partially Accepted" });
+      toast.warning(
+        `Order #${id} partially accepted — ${acceptedTotal} of ${itemCount} items approved`
+      );
+    }
+    setPartialOpen(false);
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 p-6">
@@ -235,6 +289,49 @@ export default function OrderDetails() {
                     {money(order.totals?.total ?? order.totalAmount)}
                   </p>
                 </div>
+              </div>
+            </div>
+
+            {/* ORDER MANAGEMENT */}
+            <div className="animate-fade-in-up rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-semibold text-slate-900">Order Management</h3>
+                  <p className="text-sm text-slate-500">
+                    Accept, partially accept, or return this order.
+                  </p>
+                </div>
+                {isResolved && (
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-medium ${statusStyle(status)}`}
+                  >
+                    {status}
+                  </span>
+                )}
+              </div>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <button
+                  onClick={handleAccept}
+                  disabled={status === "Accepted"}
+                  className="press flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-40"
+                >
+                  <CheckCircle2 size={16} /> Accept Order
+                </button>
+                <button
+                  onClick={openPartial}
+                  disabled={itemCount < 2}
+                  title={itemCount < 2 ? "Needs more than one item to partially accept" : undefined}
+                  className="press flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-violet-700 disabled:opacity-40"
+                >
+                  <SplitSquareHorizontal size={16} /> Partially Accept
+                </button>
+                <button
+                  onClick={handleReturn}
+                  disabled={status === "Returned"}
+                  className="press flex items-center gap-2 rounded-xl border border-rose-200 px-5 py-2.5 text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-40"
+                >
+                  <RotateCcw size={16} /> Return Order
+                </button>
               </div>
             </div>
 
@@ -448,6 +545,96 @@ export default function OrderDetails() {
                     {formatDate(order.estimatedDelivery)}
                   </span>
                 </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PARTIAL ACCEPT MODAL */}
+      {partialOpen && order && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+          onClick={() => setPartialOpen(false)}
+        >
+          <div
+            className="animate-fade-in-up w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+              <div>
+                <h3 className="font-semibold text-slate-900">Partially accept order</h3>
+                <p className="font-mono-nums text-xs text-slate-500">Order #{order.orderId}</p>
+              </div>
+              <button
+                onClick={() => setPartialOpen(false)}
+                className="press rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                aria-label="Close"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="space-y-4 p-6">
+              <p className="text-sm text-slate-600">
+                Choose how many units of each item to accept. Unaccepted units are treated as
+                returned.
+              </p>
+
+              <ul className="space-y-3">
+                {(order.items ?? []).map((item, index) => {
+                  const max = item.quantity ?? 0;
+                  const value = acceptedQty[index] ?? 0;
+                  return (
+                    <li key={index} className="flex items-center gap-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-slate-800">
+                          {item.productName}
+                        </p>
+                        <p className="font-mono-nums text-xs text-slate-500">
+                          {value} of {max} accepted
+                        </p>
+                      </div>
+                      <input
+                        type="number"
+                        min={0}
+                        max={max}
+                        value={value}
+                        onChange={(e) => {
+                          const n = Number(e.target.value);
+                          if (Number.isNaN(n)) return;
+                          setAcceptedQty((prev) => ({
+                            ...prev,
+                            [index]: Math.min(Math.max(0, n), max),
+                          }));
+                        }}
+                        className="font-mono-nums h-10 w-20 rounded-lg border border-slate-200 text-center text-sm text-slate-800 outline-none focus:border-blue-400"
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+
+              <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 text-sm">
+                <span className="text-slate-500">Accepting</span>
+                <span className="font-mono-nums font-bold text-slate-900">
+                  {acceptedTotal} of {itemCount} items
+                </span>
+              </div>
+
+              <div className="flex gap-2 border-t border-slate-100 pt-4">
+                <button
+                  onClick={() => setPartialOpen(false)}
+                  className="press flex-1 rounded-xl border border-slate-200 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={confirmPartial}
+                  className="press flex-1 rounded-xl bg-violet-600 py-2 text-sm font-semibold text-white transition-colors hover:bg-violet-700"
+                >
+                  Confirm
+                </button>
               </div>
             </div>
           </div>

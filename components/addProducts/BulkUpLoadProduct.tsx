@@ -50,9 +50,12 @@ function rowToInput(raw: Record<string, string>): ParsedRow {
 
   if (!name) errors.push("missing name");
   const price = Number(priceStr);
-  if (!priceStr || Number.isNaN(price) || price <= 0) errors.push("invalid price");
+  if (!priceStr || Number.isNaN(price)) errors.push("invalid price");
+  else if (price < 0) errors.push("price cannot be negative");
+  else if (price === 0) errors.push("price must be greater than 0");
   const inventory = Number(invStr);
-  if (invStr === "" || Number.isNaN(inventory) || inventory < 0) errors.push("invalid inventory");
+  if (invStr === "" || Number.isNaN(inventory)) errors.push("invalid inventory");
+  else if (inventory < 0) errors.push("inventory cannot be negative");
 
   const input: NewProductInput | null =
     errors.length === 0
