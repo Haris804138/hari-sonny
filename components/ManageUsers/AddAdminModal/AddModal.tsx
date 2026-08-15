@@ -18,6 +18,8 @@ interface Props {
   onSubmit: (payload: {
     name: string;
     email: string;
+    phone: string;
+    password: string;
     role: string;
     status: Status;
     avatar: string;
@@ -29,6 +31,8 @@ export default function Modal({ open, onClose, onSubmit }: Props) {
   const [inviteMethod, setInviteMethod] = useState("invite");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
   const [role, setRole] = useState("Manager");
   const [status, setStatus] = useState<Status>("Active");
   const [permissions, setPermissions] = useState<Permissions>({
@@ -52,6 +56,8 @@ export default function Modal({ open, onClose, onSubmit }: Props) {
       startTransition(() => {
         setName("");
         setEmail("");
+        setPhone("");
+        setPassword("");
         setRole("Manager");
         setStatus("Active");
         setInviteMethod("invite");
@@ -62,12 +68,12 @@ export default function Modal({ open, onClose, onSubmit }: Props) {
 
   if (!open) return null;
 
-  if (!open) return null;
-
   const handleSubmit = () => {
     onSubmit({
       name,
       email,
+      phone,
+      password,
       role,
       status,
       avatar: "/pic4.png",
@@ -85,13 +91,13 @@ export default function Modal({ open, onClose, onSubmit }: Props) {
           Create a new admin account and assign roles.
         </p>
 
-        {/* name */}
+        {/* username */}
         <div className="mb-4">
-          <label className="text-sm font-semibold text-[#161A21] block mb-1.5">Full Name</label>
+          <label className="text-sm font-semibold text-[#161A21] block mb-1.5">Username</label>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. John Doe"
+            placeholder="e.g. johndoe"
             className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#3C87E9] focus:ring-1 focus:ring-[#3C87E9] transition-colors"
           />
         </div>
@@ -103,6 +109,29 @@ export default function Modal({ open, onClose, onSubmit }: Props) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="e.g. example@gmail.com"
+            className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#3C87E9] focus:ring-1 focus:ring-[#3C87E9] transition-colors"
+          />
+        </div>
+
+        {/* phone */}
+        <div className="mb-4">
+          <label className="text-sm font-semibold text-[#161A21] block mb-1.5">Phone Number</label>
+          <input
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="e.g. +1 555 000 0000"
+            className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#3C87E9] focus:ring-1 focus:ring-[#3C87E9] transition-colors"
+          />
+        </div>
+
+        {/* password */}
+        <div className="mb-4">
+          <label className="text-sm font-semibold text-[#161A21] block mb-1.5">Temporary Password</label>
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Set an initial password"
             className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#3C87E9] focus:ring-1 focus:ring-[#3C87E9] transition-colors"
           />
         </div>

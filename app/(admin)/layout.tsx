@@ -3,7 +3,7 @@ import { Inter } from "next/font/google"
 import "../globals.css"
 import Sidebar from "@/components/Sidebar"
 import { RoleProvider } from "@/components/context/RoleContext"
-import { ThemeProvider } from "@/components/context/ThemeContext"
+import AuthGuard from "@/components/AuthGuard"
 
 const inter = Inter({ subsets: ["latin"] })
 
@@ -19,8 +19,8 @@ export default function AdminLayout({
 }) {
   return (
     <RoleProvider>
-      <ThemeProvider>
-        <div className="flex min-h-screen bg-gray-50 dark:bg-slate-950 dark:text-slate-100">
+      <AuthGuard>
+        <div className="flex min-h-screen bg-gray-50">
 
           {/* Sidebar */}
           <div className="p-6">
@@ -33,7 +33,7 @@ export default function AdminLayout({
           </main>
 
         </div>
-      </ThemeProvider>
+      </AuthGuard>
     </RoleProvider>
   )
 }

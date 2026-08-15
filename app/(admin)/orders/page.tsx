@@ -1,314 +1,135 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import {
-  Filter,
-  ArrowUpDown,
-  Trash2,
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import { Filter, ArrowUpDown, Trash2 } from "lucide-react";
 import Image from "next/image";
 import HeaderActions from "@/components/Dashboard/HeaderActions";
+import {
+  type AdminOrderListItem,
+  type AdminOrderSummary,
+} from "@/lib/api";
+import { DUMMY_ORDERS, DUMMY_ORDER_SUMMARY } from "@/lib/dummyData";
 
-type Order = {
-  id: string;
-  customer: string;
-  item: string;
-  date: string;
-  status: "Processed" | "Delivered" | "Shipped";
-  type: "Shipping" | "Pickup";
-};
+const itemsPerPage = 8;
+const pagesPerGroup = 3;
+
+function badge(status: string) {
+  const s = status?.toLowerCase() ?? "";
+  if (s.includes("deliver")) return "bg-green-100 text-green-700";
+  if (s.includes("ship")) return "bg-orange-100 text-orange-700";
+  if (s.includes("process")) return "bg-blue-100 text-blue-700";
+  return "bg-yellow-100 text-yellow-700";
+}
+
+function formatDate(value: string) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
+}
 
 export default function OrdersPage() {
-  const [orders, setOrders] = useState<Order[]>([]);
+  const [orders, setOrders] = useState<AdminOrderListItem[]>([]);
+  const [summary, setSummary] = useState<AdminOrderSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const stats = [
-    { title: "All Products", value: 576, change: "+12.4%", color: "green" },
-    { title: "Pending", value: 256, change: "+5.6%", color: "green" },
-    { title: "Processing", value: 100, change: "+2.4%", color: "orange" },
-    { title: "Shipped", value: 110, change: "-5.6%", color: "red" },
-    { title: "Delivered", value: 110, change: "+12.4%", color: "green" },
-  ];
-
-  const itemsPerPage = 8;
-  const pagesPerGroup = 3;
-
   const [currentPage, setCurrentPage] = useState(1);
-  const [sortOption, setSortOption] = useState<"date" | "customer" | "status" | "type">("date");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [filterStatus, setFilterStatus] = useState<"All" | Order["status"]>("All");
-  const [filterType, setFilterType] = useState<"All" | Order["type"]>("All");
+  const [totalPages, setTotalPages] = useState(1);
+
+  // DEMO MODE: page over the hardcoded dummy orders instead of the backend.
+  const loadOrders = async (page: number) => {
+    setLoading(true);
+    setError(null);
+    const start = (page - 1) * itemsPerPage;
+    setOrders(DUMMY_ORDERS.slice(start, start + itemsPerPage));
+    setTotalPages(Math.max(1, Math.ceil(DUMMY_ORDERS.length / itemsPerPage)));
+    setSummary(DUMMY_ORDER_SUMMARY);
+    setLoading(false);
+  };
 
   useEffect(() => {
-    const fetchOrders = async () => {
-      try {
-        setLoading(true);
-        const response = await fetch("/api/orders");
+    void loadOrders(currentPage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage]);
 
-        if (!response.ok) {
-          throw new Error("Failed to load orders");
-        }
+  const handleDelete = async (orderId: number) => {
+    // Demo-only: remove from local state, no backend call.
+    setOrders((prev) => prev.filter((o) => o.orderId !== orderId));
+  };
 
-        const data = (await response.json()) as Order[];
-        setOrders(data);
-        setError(null);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load orders");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchOrders();
-  }, []);
-
-  const filteredOrders = useMemo(() => {
-    return orders.filter((order) => {
-      const matchesSearch =
-        order.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        order.customer.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        order.item.toLowerCase().includes(searchQuery.toLowerCase());
-
-      const matchesStatus = filterStatus === "All" || order.status === filterStatus;
-      const matchesType = filterType === "All" || order.type === filterType;
-
-      return matchesSearch && matchesStatus && matchesType;
-    });
-  }, [orders, searchQuery, filterStatus, filterType]);
-
-  const sortedOrders = useMemo(() => {
-    return [...filteredOrders].sort((a, b) => {
-      if (sortOption === "date") {
-        return new Date(b.date).getTime() - new Date(a.date).getTime();
-      }
-      if (sortOption === "customer") {
-        return a.customer.localeCompare(b.customer);
-      }
-      if (sortOption === "status") {
-        return a.status.localeCompare(b.status);
-      }
-      if (sortOption === "type") {
-        return a.type.localeCompare(b.type);
-      }
-      return 0;
-    });
-  }, [filteredOrders, sortOption]);
-
-  const totalPages = Math.ceil(sortedOrders.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const currentOrders = sortedOrders.slice(startIndex, startIndex + itemsPerPage);
+  const stats = [
+    { title: "All Orders", value: summary?.totalOrders ?? 0, delta: 0, color: "green" },
+    { title: "Pending", value: summary?.pending ?? 0, delta: summary?.pendingDelta ?? 0, color: "green" },
+    { title: "Processing", value: summary?.processing ?? 0, delta: summary?.processingDelta ?? 0, color: "orange" },
+    { title: "Shipped", value: summary?.shipped ?? 0, delta: summary?.shippedDelta ?? 0, color: "red" },
+    { title: "Delivered", value: summary?.delivered ?? 0, delta: summary?.deliveredDelta ?? 0, color: "green" },
+  ];
 
   const currentGroup = Math.floor((currentPage - 1) / pagesPerGroup);
   const startPage = currentGroup * pagesPerGroup + 1;
   const endPage = Math.min(startPage + pagesPerGroup - 1, totalPages);
-
   const pages = [];
   for (let i = startPage; i <= endPage; i++) pages.push(i);
 
-  const badge = (status: string) => {
-    if (status === "Processed") return "bg-yellow-100 text-yellow-700";
-    if (status === "Delivered") return "bg-green-100 text-green-700";
-    if (status === "Shipped") return "bg-orange-100 text-orange-700";
-  };
-
-  const exportOrdersToCSV = (ordersToExport: Order[]) => {
-    if (!ordersToExport || ordersToExport.length === 0) return;
-
-    const headers = ["Order ID", "Customer", "Item", "Order Date", "Status", "Type"];
-    const rows = ordersToExport.map((o) => [o.id, o.customer, o.item, o.date, o.status, o.type]);
-
-    const csvContent = [headers, ...rows]
-      .map((r) => r.map((c) => `${String(c).replace(/"/g, '""')}`).join(","))
-      .join("\r\n");
-
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `orders-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  };
-
-  const handleStatusChange = async (id: string, status: Order["status"]) => {
-    try {
-      const response = await fetch("/api/orders", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, status }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to update order status");
-      }
-
-      const updatedOrder = (await response.json()) as Order;
-      setOrders((prevOrders) =>
-        prevOrders.map((order) => (order.id === updatedOrder.id ? updatedOrder : order))
-      );
-      setError(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update order status");
-    }
-  };
-
   return (
-    <div className="p-6 bg-gray-50 dark:bg-slate-950 dark:text-slate-100 min-h-screen">
+    <div className="p-6 bg-gray-50 min-h-screen">
 
       {/* HEADER */}
       <header className=" px-6 py-4 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[#161A21] dark:text-slate-100">Orders</h1>
-          <p className="text-sm text-gray-500 dark:text-slate-400">Business performance overview</p>
+          <h1 className="text-2xl font-bold text-[#161A21]">Orders</h1>
+          <p className="text-sm text-gray-500">Business performance overview</p>
         </div>
 
-        {/* Header Actions */}
         <HeaderActions />
       </header>
 
       {/* export btn */}
       <div className="flex my-5">
-        <button
-          onClick={() => exportOrdersToCSV(currentOrders)}
-          className="ml-auto bg-[#3C87E9] rounded-lg px-5 py-3 flex items-center gap-2 h-12 text-white"
-        >
-          <Image src="/export.png" alt="export icon" width={20} height={20} />
-          <span className="text-[20px] font-bold"> Export</span>
-        </button>
+        <div className="ml-auto bg-[#3C87E9] rounded-lg px-5 py-3 flex items-center gap-2 h-12 cursor-pointer">
+          <Image src='/export.png' alt="export icon" width={20} height={20} />
+          <span className="text-[#FEFBF6] text-[20px] font-bold"> Export</span>
+        </div>
       </div>
-
 
       {/* STATS */}
       <div className="flex justify-between mb-6">
-
         {stats.map((s, i) => {
-
           const badgeColor =
-            s.color === "green"
-              ? "bg-green-600"
-              : s.color === "orange"
-                ? "bg-orange-500"
-                : "bg-red-600";
-
+            s.color === "green" ? "bg-green-600" : s.color === "orange" ? "bg-orange-500" : "bg-red-600";
           return (
-
             <div
               key={i}
-              className="border border-[#D3DCE3] rounded-lg px-4 py-6 flex flex-col gap-4 w-43.5 h-40 dark:border-slate-700 dark:bg-slate-900"
+              className="border border-[#D3DCE3] rounded-lg px-4 py-6 flex flex-col gap-4 w-43.5 h-40"
             >
-
-              {/* TOP */}
               <div className="flex items-center justify-between">
-
-                <div className="w-6 h-6">
-                  📦
+                <div className="w-6 h-6">📦</div>
+                <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-white text-xs ${badgeColor}`}>
+                  ↗ {s.delta > 0 ? "+" : ""}{s.delta}%
                 </div>
-
-                <div
-                  className={`flex items-center gap-1 px-2 py-1 rounded-full text-white text-xs ${badgeColor}`}
-                >
-                  ↗ {s.change}
-                </div>
-
               </div>
-
-              {/* TITLE */}
-              <p className="text-[#697586] text-sm dark:text-slate-400">
-                {s.title}
-              </p>
-
-              {/* VALUE */}
-              <h2 className="text-2xl font-bold text-[#161A21] dark:text-slate-100">
-                {s.value}
-              </h2>
-
+              <p className="text-[#697586] text-sm">{s.title}</p>
+              <h2 className="text-2xl font-bold text-[#161A21]">{s.value}</h2>
             </div>
-
           );
         })}
       </div>
 
-
-
-
       {/* 2 btns */}
-      <div className="flex flex-wrap justify-end gap-2 p-4 text-gray-600 dark:text-slate-300">
-        <div className="border border-[#D3DCE3] rounded-lg px-3 py-1 text-sm flex items-center gap-2 dark:border-slate-700 dark:text-slate-300">
-          <Filter size={14} />
-          <input
-            value={searchQuery}
-            onChange={(event) => {
-              setSearchQuery(event.target.value);
-              setCurrentPage(1);
-            }}
-            placeholder="Search orders"
-            className="bg-transparent outline-none text-sm"
-          />
-        </div>
-
-        <div className="border border-[#D3DCE3] rounded-lg px-3 py-1 text-sm flex items-center gap-2 dark:border-slate-700 dark:text-slate-300">
-          <label className="text-xs text-gray-500">Status:</label>
-          <select
-            value={filterStatus}
-            onChange={(event) => {
-              setFilterStatus(event.target.value as "All" | Order["status"]);
-              setCurrentPage(1);
-            }}
-            className="bg-transparent outline-none text-sm"
-          >
-            <option value="All">All</option>
-            <option value="Processed">Processed</option>
-            <option value="Shipped">Shipped</option>
-            <option value="Delivered">Delivered</option>
-          </select>
-        </div>
-
-        <div className="border border-[#D3DCE3] rounded-lg px-3 py-1 text-sm flex items-center gap-2 dark:border-slate-700 dark:text-slate-300">
-          <label className="text-xs text-gray-500">Type:</label>
-          <select
-            value={filterType}
-            onChange={(event) => {
-              setFilterType(event.target.value as "All" | Order["type"]);
-              setCurrentPage(1);
-            }}
-            className="bg-transparent outline-none text-sm"
-          >
-            <option value="All">All</option>
-            <option value="Shipping">Shipping</option>
-            <option value="Pickup">Pickup</option>
-          </select>
-        </div>
-
-        <div className="border border-[#D3DCE3] rounded-lg flex items-center gap-2 px-3 py-1 text-sm">
-          <ArrowUpDown size={14} />
-          <select
-            value={sortOption}
-            onChange={(event) => {
-              setSortOption(event.target.value as "date" | "customer" | "status" | "type");
-              setCurrentPage(1);
-            }}
-            className="bg-transparent outline-none text-sm"
-          >
-            <option value="date">Newest Date</option>
-            <option value="customer">Customer</option>
-            <option value="status">Status</option>
-            <option value="type">Type</option>
-          </select>
-        </div>
+      <div className="flex justify-end gap-2 p-4 text-gray-600 ">
+        <button className="border border-[#D3DCE3] px-3 py-1 rounded-lg flex items-center gap-2 text-sm">
+          <Filter size={14} /> Filter
+        </button>
+        <button className="border border-[#D3DCE3] px-3 py-1 rounded-lg flex items-center gap-2 text-sm">
+          <ArrowUpDown size={14} /> Sort By
+        </button>
       </div>
 
-      {/* TABLE  -----------------------ok asae*/}
-      <div className="bg-white border border-[#D3DCE3] rounded-2xl dark:bg-slate-900 dark:border-slate-700">
-        {loading && <div className="p-4 text-sm text-gray-500">Loading orders...</div>}
-        {error && <div className="p-4 text-sm text-red-500">{error}</div>}
-
-        <table className="w-full text-sm rounded-2xl text-[#161A21] dark:text-slate-100">
-
+      {/* TABLE */}
+      <div className="bg-white border border-[#D3DCE3] rounded-2xl ">
+        <table className="w-full text-sm rounded-2xl text-[#161A21]">
           <thead className=" ">
-            <tr className="text-left rounded-2xl bg-gray-50 dark:bg-slate-800">
+            <tr className="text-left rounded-2xl">
               <th className="p-4">Order ID</th>
               <th>Customer</th>
               <th>Item</th>
@@ -320,98 +141,75 @@ export default function OrdersPage() {
           </thead>
 
           <tbody>
-
-            {currentOrders.map((o, i) => (
-
-              <tr key={i} className="border border-[#D3DCE3] hover:bg-gray-50 dark:border-slate-700 dark:hover:bg-slate-800">
-
-                <td className="p-4">{o.id}</td>
-                <td>{o.customer}</td>
-                <td>{o.item}</td>
-                <td>{o.date}</td>
-
-                <td>
-                  <span className={`px-2 py-1 rounded-full text-xs ${badge(o.status)}`}>
-                    {o.status}
-                  </span>
-                </td>
-
-                <td>{o.type}</td>
-
-                <td className="flex justify-center gap-3 py-4">
-
-<select
-                    value={o.status}
-                    onChange={(event) => handleStatusChange(o.id, event.target.value as Order["status"])}
-                    className="border border-[#D3DCE3] rounded px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                  >
-                    <option value="Processed">Processed</option>
-                    <option value="Shipped">Shipped</option>
-                    <option value="Delivered">Delivered</option>
-                  </select>
-
-                  <Link href={`/orders/${o.id}`}>
-                    <Image
-                      src="/view.png"
-                      alt="view icon"
-                      width={20}
-                      height={20}
-                      className="cursor-pointer"
-                    />
-                  </Link>
-
-                  <Trash2 size={16} className="text-red-500 cursor-pointer" />
-
-                </td>
-
+            {loading ? (
+              <tr>
+                <td colSpan={7} className="py-16 text-center text-gray-500">Loading orders…</td>
               </tr>
-
-            ))}
-
+            ) : error ? (
+              <tr>
+                <td colSpan={7} className="py-16 text-center text-red-500">
+                  {error}{" "}
+                  <button onClick={() => void loadOrders(currentPage)} className="ml-2 underline">
+                    Retry
+                  </button>
+                </td>
+              </tr>
+            ) : orders.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="py-16 text-center text-gray-500">No orders found.</td>
+              </tr>
+            ) : (
+              orders.map((o) => (
+                <tr key={o.orderId} className="border border-[#D3DCE3] hover:bg-gray-50">
+                  <td className="p-4">{o.orderId}</td>
+                  <td>{o.customerName}</td>
+                  <td>{o.itemSummary}</td>
+                  <td>{formatDate(o.orderDate)}</td>
+                  <td>
+                    <span className={`px-2 py-1 rounded-full text-xs ${badge(o.status)}`}>
+                      {o.status}
+                    </span>
+                  </td>
+                  <td>{o.orderType}</td>
+                  <td className="flex justify-center gap-3 py-4">
+                    <Link href={`/orders/${o.orderId}`}>
+                      <Image src="/view.png" alt="view icon" width={20} height={20} className="cursor-pointer" />
+                    </Link>
+                    <Trash2
+                      size={16}
+                      className="text-red-500 cursor-pointer"
+                      onClick={() => void handleDelete(o.orderId)}
+                    />
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
-
         </table>
-
-
-
 
         {/* PAGINATION */}
         <div className="flex justify-center gap-2 p-4">
-
           {startPage > 1 && (
-            <button
-              onClick={() => setCurrentPage(startPage - 1)}
-              className="px-3 py-1 border rounded"
-            >
+            <button onClick={() => setCurrentPage(startPage - 1)} className="px-3 py-1 border rounded">
               «
             </button>
           )}
-
           {pages.map((p) => (
             <button
               key={p}
               onClick={() => setCurrentPage(p)}
-              className={`px-3 py-1 rounded ${currentPage === p ? "bg-blue-600 text-white" : "border"
-                }`}
+              className={`px-3 py-1 rounded ${currentPage === p ? "bg-blue-600 text-white" : "border"}`}
             >
               {p}
             </button>
           ))}
-
           {endPage < totalPages && (
-            <button
-              onClick={() => setCurrentPage(endPage + 1)}
-              className="px-3 py-1 border rounded"
-            >
+            <button onClick={() => setCurrentPage(endPage + 1)} className="px-3 py-1 border rounded">
               »
             </button>
           )}
-
         </div>
-
       </div>
-
-
     </div>
   );
 }

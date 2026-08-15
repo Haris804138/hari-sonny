@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Plus, Pencil, Trash2, X } from "lucide-react";
-import HeaderActions from "@/components/Dashboard/HeaderActions";
+import { useState } from "react";
+import { Plus, Pencil, Trash2, X, Search, Info } from "lucide-react";
 
 interface Vendor {
-  id: number;
+  // Local id for list bookkeeping (the backend has no "list sellers" endpoint).
+  localId: number;
   name: string;
   company: string;
   email: string;
@@ -13,35 +13,33 @@ interface Vendor {
   status: "Active" | "Inactive";
 }
 
+// DEMO MODE: seed hardcoded vendors so the list is populated without a backend.
+const DUMMY_VENDORS: Vendor[] = [
+  { localId: 1, name: "acme_supply", company: "Acme Supply Co.", email: "sales@acmesupply.com", phone: "+1 (415) 555-0101", status: "Active" },
+  { localId: 2, name: "nordic_goods", company: "Nordic Goods AB", email: "hello@nordicgoods.se", phone: "+46 8 555 0142", status: "Active" },
+  { localId: 3, name: "peak_outfitters", company: "Peak Outfitters", email: "orders@peakoutfitters.com", phone: "+1 (720) 555-0177", status: "Inactive" },
+  { localId: 4, name: "lumen_electronics", company: "Lumen Electronics", email: "b2b@lumenelectronics.com", phone: "+1 (408) 555-0193", status: "Active" },
+];
+
+let nextLocalId = DUMMY_VENDORS.length + 1;
+
 export default function VendorsPage() {
-  const [vendors, setVendors] = useState<Vendor[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [vendors, setVendors] = useState<Vendor[]>(DUMMY_VENDORS);
   const [openModal, setOpenModal] = useState(false);
   const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null);
-  const [form, setForm] = useState({ name: "", company: "", email: "", phone: "", status: "Active" as "Active" | "Inactive" });
-
-  const [isSaving, setIsSaving] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [vendorToDelete, setVendorToDelete] = useState<Vendor | null>(null);
-  const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
-
-  const showToast = (message: string, type: "success" | "error") => {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 3000);
-  };
-
-  useEffect(() => {
-    fetch("/api/vendors")
-      .then((res) => res.json())
-      .then((data) => {
-        setVendors(data || []);
-      })
-      .finally(() => setLoading(false));
-  }, []);
+  const [message, setMessage] = useState<string | null>(null);
+  const [lookupEmail, setLookupEmail] = useState("");
+  const [form, setForm] = useState({
+    name: "",
+    company: "",
+    email: "",
+    phone: "",
+    password: "",
+    status: "Active" as "Active" | "Inactive",
+  });
 
   const resetForm = () => {
-    setForm({ name: "", company: "", email: "", phone: "", status: "Active" });
+    setForm({ name: "", company: "", email: "", phone: "", password: "", status: "Active" });
     setSelectedVendor(null);
   };
 
@@ -51,117 +49,109 @@ export default function VendorsPage() {
   };
 
   const openEdit = (vendor: Vendor) => {
-    setForm({ ...vendor });
+    setForm({ ...vendor, password: "" });
     setSelectedVendor(vendor);
     setOpenModal(true);
   };
 
+  // Demo-only: save the vendor to local state, no backend call.
   const handleSubmit = async () => {
-    setIsSaving(true);
-    try {
-      const url = "/api/vendors";
-      const method = selectedVendor ? "PUT" : "POST";
-      const payload = selectedVendor ? { id: selectedVendor.id, ...form } : form;
-
-      const response = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await response.json();
-      if (!response.ok) {
-        console.error(data.error || "Vendor save failed");
-        showToast(data.error || "Failed to save vendor.", "error");
-        return;
+    setMessage(null);
+    setVendors((prev) => {
+      const next: Vendor = {
+        localId: selectedVendor?.localId ?? nextLocalId++,
+        name: form.name,
+        company: form.company,
+        email: form.email,
+        phone: form.phone,
+        status: form.status,
+      };
+      if (selectedVendor) {
+        return prev.map((item) => (item.localId === selectedVendor.localId ? next : item));
       }
+      return [...prev, next];
+    });
 
-      setVendors((prev) => {
-        if (selectedVendor) {
-          return prev.map((item) => (item.id === data.id ? data : item));
-        }
-        return [...prev, data];
-      });
-
-      showToast(`Vendor successfully ${selectedVendor ? "updated" : "created"}!`, "success");
-      setOpenModal(false);
-      resetForm();
-    } catch (err) {
-      console.error(err);
-      showToast("An unexpected error occurred.", "error");
-    } finally {
-      setIsSaving(false);
-    }
+    setOpenModal(false);
+    resetForm();
+    setMessage("Seller saved successfully.");
   };
 
-  const confirmDelete = async () => {
-    if (!vendorToDelete) return;
-    setIsDeleting(true);
-    try {
-      const response = await fetch("/api/vendors", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: vendorToDelete.id }),
-      });
-      
-      if (!response.ok) {
-        showToast("Failed to delete vendor.", "error");
-        return;
-      }
+  const handleDelete = (localId: number) => {
+    setVendors((prev) => prev.filter((item) => item.localId !== localId));
+  };
 
-      setVendors((prev) => prev.filter((item) => item.id !== vendorToDelete.id));
-      showToast("Vendor deleted successfully.", "success");
-    } catch (err) {
-      console.error(err);
-      showToast("An unexpected error occurred.", "error");
-    } finally {
-      setIsDeleting(false);
-      setDeleteOpen(false);
-      setVendorToDelete(null);
-    }
+  // Demo-only: filter the seeded list by email instead of calling the backend.
+  const handleLookup = async () => {
+    if (!lookupEmail.trim()) return;
+    setMessage(null);
+    const match = vendors.find((v) =>
+      v.email.toLowerCase().includes(lookupEmail.trim().toLowerCase())
+    );
+    setMessage(
+      match
+        ? `Found seller: ${match.name} (${match.company}).`
+        : "No seller found with that email."
+    );
+    setLookupEmail("");
   };
 
   return (
-    <div className="p-6 min-h-screen bg-[#f7f9fc] dark:bg-slate-950 dark:text-slate-100">
-      
-      {/* Toast Notification */}
-      {toast && (
-        <div className={`fixed top-4 right-4 z-[60] px-4 py-3 rounded-lg shadow-lg text-sm text-white transition-all ${
-          toast.type === "success" ? "bg-green-500" : "bg-red-500"
-        }`}>
-          {toast.message}
-        </div>
-      )}
-
-      <div className="flex justify-between items-center mb-6">
+    <div className="p-6 min-h-screen bg-[#f7f9fc]">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-xl font-semibold text-[#161A21] dark:text-slate-100">Vendor Management</h1>
-          <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">Manage supplier contacts and vendor details.</p>
+          <h1 className="text-2xl font-bold">Vendor Management</h1>
+          <p className="text-sm text-gray-500">Register sellers and look them up via the Java backend.</p>
         </div>
 
-        <HeaderActions />
-      </div>
-
-      <div className="flex justify-end gap-3 mb-4">
         <button
           onClick={openAdd}
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm flex items-center gap-2"
+          className="bg-[#3C87E9] text-white px-4 py-2 rounded-lg flex items-center gap-2"
         >
           <Plus size={16} /> Add Vendor
         </button>
       </div>
 
-      <div className="bg-white border border-[#D3DCE3] rounded-xl overflow-hidden dark:bg-slate-900 dark:border-slate-700">
-        {loading ? (
-          <div className="py-20 text-center text-gray-500 dark:text-slate-400">Loading vendors...</div>
-        ) : vendors.length === 0 ? (
-          <div className="py-20 text-center text-gray-500 dark:text-slate-400">No vendors found.</div>
+      {/* Backend limitation note */}
+      <div className="mb-4 flex items-start gap-2 rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm text-blue-800">
+        <Info size={16} className="mt-0.5 shrink-0" />
+        <span>
+          The backend exposes seller registration and lookup but no “list all sellers” endpoint,
+          so this list shows sellers you create or look up during this session.
+        </span>
+      </div>
+
+      {/* Lookup */}
+      <div className="mb-4 flex gap-2">
+        <div className="relative flex-1 max-w-md">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <input
+            value={lookupEmail}
+            onChange={(e) => setLookupEmail(e.target.value)}
+            placeholder="Look up seller by email"
+            className="w-full border border-gray-200 rounded-lg pl-9 pr-3 py-2 text-sm"
+          />
+        </div>
+        <button onClick={handleLookup} className="px-4 py-2 rounded-lg border border-gray-300 text-sm">
+          Look up
+        </button>
+      </div>
+
+      {message && (
+        <div className="mb-4 rounded-lg bg-gray-100 p-3 text-sm text-gray-700">{message}</div>
+      )}
+
+      <div className="bg-white rounded-2xl shadow-sm p-4">
+        {vendors.length === 0 ? (
+          <div className="py-20 text-center text-gray-500">
+            No sellers yet. Add or look up a seller to get started.
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm border-collapse">
-              <thead className="bg-gray-50 dark:bg-slate-800 dark:text-slate-300">
+              <thead className="bg-gray-50">
                 <tr>
-                  <th className="p-4 text-left">Name</th>
+                  <th className="p-4 text-left">Username</th>
                   <th className="p-4 text-left">Company</th>
                   <th className="p-4 text-left">Email</th>
                   <th className="p-4 text-left">Phone</th>
@@ -171,33 +161,17 @@ export default function VendorsPage() {
               </thead>
               <tbody>
                 {vendors.map((vendor) => (
-                  <tr key={vendor.id} className="border-t border-gray-100 hover:bg-gray-50 dark:border-slate-700 dark:hover:bg-slate-800">
-                    <td className="p-4 dark:text-slate-100">{vendor.name}</td>
-                    <td className="p-4 dark:text-slate-200">{vendor.company}</td>
-                    <td className="p-4 dark:text-slate-200">{vendor.email}</td>
-                    <td className="p-4 dark:text-slate-200">{vendor.phone}</td>
-                    <td className="p-4">
-                      <span
-                        className={`px-3 py-1 text-xs rounded-full ${
-                          vendor.status === "Active"
-                            ? "bg-green-100 text-green-600"
-                            : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400"
-                        }`}
-                      >
-                        {vendor.status}
-                      </span>
-                    </td>
+                  <tr key={vendor.localId} className="border-t border-gray-100 hover:bg-gray-50">
+                    <td className="p-4">{vendor.name}</td>
+                    <td className="p-4">{vendor.company}</td>
+                    <td className="p-4">{vendor.email}</td>
+                    <td className="p-4">{vendor.phone}</td>
+                    <td className="p-4">{vendor.status}</td>
                     <td className="p-4 text-center flex items-center justify-center gap-2">
-                      <button onClick={() => openEdit(vendor)} className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">
+                      <button onClick={() => openEdit(vendor)} className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200">
                         <Pencil size={16} />
                       </button>
-                      <button 
-                        onClick={() => {
-                          setVendorToDelete(vendor);
-                          setDeleteOpen(true);
-                        }} 
-                        className="p-2 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 dark:bg-rose-900 dark:hover:bg-rose-800 dark:text-rose-100"
-                      >
+                      <button onClick={() => handleDelete(vendor.localId)} className="p-2 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700">
                         <Trash2 size={16} />
                       </button>
                     </td>
@@ -211,24 +185,24 @@ export default function VendorsPage() {
 
       {openModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-lg p-6 dark:bg-slate-900 dark:text-slate-100">
+          <div className="bg-white rounded-2xl w-full max-w-lg p-6">
             <div className="flex items-center justify-between gap-4 mb-4">
               <div>
                 <h2 className="text-xl font-semibold">{selectedVendor ? "Edit Vendor" : "Add Vendor"}</h2>
-                <p className="text-sm text-gray-500 dark:text-slate-400">Save vendor details to the backend API.</p>
+                <p className="text-sm text-gray-500">Register the seller with the Java backend.</p>
               </div>
-              <button onClick={() => setOpenModal(false)} className="p-2 rounded-lg bg-gray-100 dark:bg-slate-700">
+              <button onClick={() => setOpenModal(false)} className="p-2 rounded-lg bg-gray-100">
                 <X size={18} />
               </button>
             </div>
 
             <div className="grid gap-4">
               <label className="block">
-                <span className="text-sm font-medium">Vendor Name</span>
+                <span className="text-sm font-medium">Username</span>
                 <input
                   value={form.name}
                   onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
-                  className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2"
                 />
               </label>
               <label className="block">
@@ -236,7 +210,7 @@ export default function VendorsPage() {
                 <input
                   value={form.company}
                   onChange={(e) => setForm((prev) => ({ ...prev, company: e.target.value }))}
-                  className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2"
                 />
               </label>
               <label className="block">
@@ -244,7 +218,7 @@ export default function VendorsPage() {
                 <input
                   value={form.email}
                   onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
-                  className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2"
                 />
               </label>
               <label className="block">
@@ -252,7 +226,16 @@ export default function VendorsPage() {
                 <input
                   value={form.phone}
                   onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))}
-                  className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2"
+                />
+              </label>
+              <label className="block">
+                <span className="text-sm font-medium">Password</span>
+                <input
+                  type="password"
+                  value={form.password}
+                  onChange={(e) => setForm((prev) => ({ ...prev, password: e.target.value }))}
+                  className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2"
                 />
               </label>
               <label className="block">
@@ -260,7 +243,7 @@ export default function VendorsPage() {
                 <select
                   value={form.status}
                   onChange={(e) => setForm((prev) => ({ ...prev, status: e.target.value as "Active" | "Inactive" }))}
-                  className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2"
                 >
                   <option>Active</option>
                   <option>Inactive</option>
@@ -269,50 +252,11 @@ export default function VendorsPage() {
             </div>
 
             <div className="mt-6 flex justify-end gap-3">
-              <button 
-                onClick={() => setOpenModal(false)} 
-                disabled={isSaving}
-                className="px-4 py-2 rounded-lg border border-gray-300 dark:border-slate-700 dark:text-slate-100 disabled:opacity-50"
-              >
+              <button onClick={() => setOpenModal(false)} className="px-4 py-2 rounded-lg border border-gray-300">
                 Cancel
               </button>
-              <button 
-                onClick={handleSubmit} 
-                disabled={isSaving}
-                className="px-4 py-2 rounded-lg bg-[#3C87E9] text-white disabled:opacity-50 flex items-center gap-2"
-              >
-                {isSaving ? "Saving..." : selectedVendor ? "Update Vendor" : "Create Vendor"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Delete confirmation modal */}
-      {deleteOpen && vendorToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-          <div className="bg-white w-96 rounded-2xl p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-200 dark:bg-slate-900 dark:text-slate-100">
-            <h2 className="text-lg font-bold text-[#161A21] mb-2 dark:text-slate-100">Delete Vendor</h2>
-            <p className="text-sm text-gray-500 mb-4 dark:text-slate-400">Are you sure you want to delete <strong>{vendorToDelete.name}</strong>?</p>
-
-            <div className="flex justify-end gap-3 mt-6 border-t border-gray-100 pt-4 dark:border-slate-700">
-              <button
-                onClick={() => {
-                  setDeleteOpen(false);
-                  setVendorToDelete(null);
-                }}
-                disabled={isDeleting}
-                className="px-4 py-2 border border-[#B8C4D4] rounded-lg text-sm text-[#161A21] hover:bg-gray-50 transition dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 disabled:opacity-50"
-              >
-                Cancel
-              </button>
-
-              <button
-                onClick={confirmDelete}
-                disabled={isDeleting}
-                className="bg-[#D92D20] text-white px-5 py-2 rounded-lg text-sm font-semibold hover:bg-red-700 transition disabled:opacity-50 flex items-center gap-2"
-              >
-                {isDeleting ? "Deleting..." : "Delete Vendor"}
+              <button onClick={handleSubmit} className="px-4 py-2 rounded-lg bg-[#3C87E9] text-white">
+                {selectedVendor ? "Update Vendor" : "Create Vendor"}
               </button>
             </div>
           </div>

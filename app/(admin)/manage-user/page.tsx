@@ -11,6 +11,7 @@ import {
   Plus,
   ChevronLeft,
   ChevronRight,
+  Bell,
   ChevronDown,
   AlertCircle,
 } from "lucide-react";
@@ -20,6 +21,8 @@ import Modal from "@/components/ManageUsers/AddAdminModal/AddModal";
 import EditModal, { AdminUser } from "@/components/ManageUsers/AddAdminModal/EditModal";
 import DeleteModal, { DeleteUser } from "@/components/ManageUsers/AddAdminModal/DeleteModal";
 import FilterPanel from "@/components/ManageUsers/Filters/FilterPanel";
+import { type AdminUserDto } from "@/lib/api";
+import { DUMMY_ADMIN_USERS } from "@/lib/dummyData";
 
 type Status = "Active" | "Suspended" | "Deactivated";
 
@@ -32,6 +35,7 @@ type Permissions = {
 
 interface User {
   id: number;
+  userName: string;
   name: string;
   email: string;
   role: string;
@@ -43,11 +47,35 @@ interface User {
 type NewAdminPayload = {
   name: string;
   email: string;
+  phone: string;
+  password: string;
   role: string;
   status: Status;
   avatar: string;
   permissions: Permissions;
 };
+
+const DEFAULT_PERMISSIONS: Permissions = {
+  active: true,
+  reports: false,
+  edit: false,
+  orders: false,
+};
+
+// The Java AdminDto has no per-user status/permissions/avatar fields, so we
+// derive display-only values from the data the backend does return.
+function mapAdmin(dto: AdminUserDto, index: number): User {
+  return {
+    id: index + 1,
+    userName: dto.userName,
+    name: dto.userName,
+    email: dto.email,
+    role: dto.role,
+    status: dto.verified ? "Active" : "Suspended",
+    avatar: "/pic4.png",
+    permissions: { ...DEFAULT_PERMISSIONS },
+  };
+}
 
 export default function ManageUser() {
   const [view, setView] = useState<"grid" | "list">("grid");
@@ -71,23 +99,12 @@ export default function ManageUser() {
   const [filterRoles, setFilterRoles] = useState<string[]>([]);
   const [filterStatus, setFilterStatus] = useState<string[]>([]);
 
+  // DEMO MODE: map hardcoded dummy admins instead of calling the backend.
   const loadAdmins = async () => {
     setLoading(true);
     setError(null);
-
-    try {
-      const response = await fetch("/api/admin");
-      if (!response.ok) {
-        throw new Error("Failed to load admin data");
-      }
-      const data = await response.json();
-      setUsers(data || []);
-    } catch (error: any) {
-      console.error("Failed to load admins", error);
-      setError(error.message || "Failed to load admins");
-    } finally {
-      setLoading(false);
-    }
+    setUsers(DUMMY_ADMIN_USERS.map(mapAdmin));
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -114,67 +131,38 @@ export default function ManageUser() {
     setSelectedIds([]);
   };
 
+  // Demo-only mutations: update local state, no backend calls.
   const handleCreateAdmin = async (payload: NewAdminPayload) => {
-    try {
-      const response = await fetch("/api/admin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await response.json();
-      if (!response.ok) {
-        console.error(data.error || "Failed to create admin");
-        return;
-      }
-
-      setUsers((prev) => [...prev, data]);
-      setOpenModal(false);
-    } catch (error) {
-      console.error("Failed to create admin", error);
-    }
+    setUsers((prev) => [
+      ...prev,
+      {
+        id: prev.length > 0 ? Math.max(...prev.map((u) => u.id)) + 1 : 1,
+        userName: payload.name,
+        name: payload.name,
+        email: payload.email,
+        role: payload.role,
+        status: payload.status,
+        avatar: payload.avatar || "/pic4.png",
+        permissions: payload.permissions,
+      },
+    ]);
+    setOpenModal(false);
   };
 
   const handleUpdateAdmin = async (updated: AdminUser) => {
-    try {
-      const response = await fetch("/api/admin", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updated),
-      });
-
-      const data = await response.json();
-      if (!response.ok) {
-        console.error(data.error || "Failed to update admin");
-        return;
-      }
-
-      setUsers((prev) => prev.map((u) => (u.id === data.id ? data : u)));
-      setOpenEdit(false);
-    } catch (error) {
-      console.error("Failed to update admin", error);
-    }
+    setUsers((prev) =>
+      prev.map((u) =>
+        u.userName === updated.userName
+          ? { ...u, role: updated.role, status: updated.status ?? u.status }
+          : u
+      )
+    );
+    setOpenEdit(false);
   };
 
   const handleDeleteAdmin = async (id: number) => {
-    try {
-      const response = await fetch("/api/admin", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id }),
-      });
-
-      const data = await response.json();
-      if (!response.ok) {
-        console.error(data.error || "Failed to delete admin");
-        return;
-      }
-
-      setUsers((prev) => prev.filter((u) => u.id !== id));
-      setOpenDelete(false);
-    } catch (error) {
-      console.error("Failed to delete admin", error);
-    }
+    setUsers((prev) => prev.filter((u) => u.id !== id));
+    setOpenDelete(false);
   };
 
   const cancelSelectMode = () => {
@@ -217,6 +205,9 @@ export default function ManageUser() {
           </div>
 
           {/* Notification */}
+          <button className="relative flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 bg-white hover:bg-gray-50 transition">
+            <Bell className="w-5 h-5 text-gray-600" />
+          </button>
 
           {/* Profile */}
           <button className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-3 py-1.5 hover:bg-gray-50 transition">

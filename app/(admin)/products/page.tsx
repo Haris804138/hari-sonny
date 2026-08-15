@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Filter, Pencil, Trash2 } from "lucide-react";
 import SuperAdminAddProduct from "@/components/addProducts/SuperAdminAddProduct";
@@ -10,69 +10,70 @@ import AdminAddProduct from "@/components/addProducts/AdminAddProducts";
 import BulkUploadProduct from "@/components/addProducts/BulkUpLoadProduct";
 import { useRouter } from "next/navigation";
 import HeaderActions from "@/components/Dashboard/HeaderActions";
+import { type ProductDetails } from "@/lib/api";
+import { DUMMY_PRODUCTS } from "@/lib/dummyData";
 
-
-
-
-import { productsData, type Product } from "@/data/dummyProducts";
+function stockStatus(count: number): { label: string; className: string } {
+  if (count <= 0) return { label: "Out of Stock", className: "bg-red-100 text-red-600" };
+  if (count < 10) return { label: "Low Stock", className: "bg-yellow-100 text-yellow-700" };
+  return { label: "In Stock", className: "bg-green-100 text-green-600" };
+}
 
 export default function ProductsPage() {
   const router = useRouter()
 
-  const [search, setSearch] = useState("");
-
   const [currentPage, setCurrentPage] = useState(1);
-  //   const [role, setRole] = useState<"super-admin" | "admin">("super-admin");
   const [openModal, setOpenModal] = useState(false);
   const { role } = useRole();
   const [openMenu, setOpenMenu] = useState(false);
   const [openBulkModal, setOpenBulkModal] = useState(false);
-  const [productList, setProductList] = useState<Product[]>(productsData);
-  const [productToDelete, setProductToDelete] = useState<Product | null>(null);
-  const [deleteOpen, setDeleteOpen] = useState(false);
+
+  const [products, setProducts] = useState<ProductDetails[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // DEMO MODE: load hardcoded dummy products instead of calling the backend.
+  const loadProducts = async () => {
+    setLoading(true);
+    setError(null);
+    setProducts(DUMMY_PRODUCTS);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    void loadProducts();
+  }, []);
+
+  const handleDelete = async (productId: number) => {
+    // Demo-only: remove from local state, no backend call.
+    setProducts((prev) => prev.filter((p) => p.productId !== productId));
+  };
 
   const itemsPerPage = 8;
 
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
 
-  const filteredProducts = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return productList;
+  const currentProducts = products.slice(indexOfFirstItem, indexOfLastItem);
 
-    return productList.filter((p) => {
-      return (
-        p.name.toLowerCase().includes(q) ||
-        p.sku.toLowerCase().includes(q) ||
-        p.id.toString().includes(q)
-      );
-    });
-  }, [search, productList]);
-
-  const currentProducts = filteredProducts.slice(indexOfFirstItem, indexOfLastItem);
-
-  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / itemsPerPage));
+  const totalPages = Math.max(1, Math.ceil(products.length / itemsPerPage));
 
   return (
-    <div className="p-6 bg-gray-50 dark:bg-slate-950 dark:text-slate-100 min-h-screen">
+    <div className="p-6 bg-gray-50 min-h-screen">
 
       {/* Header */}
       <div className="flex justify-between items-center mb-6">
 
-        <h1 className="text-xl font-semibold text-[#161A21] dark:text-slate-100">Products</h1>
+        <h1 className="text-xl font-semibold text-[#161A21]">Products</h1>
 
         {/* Header Actions */}
-        <HeaderActions
-          searchPlaceholder="Search by SKU, ID, or name"
-          searchValue={search}
-          onSearchChange={setSearch}
-        />
+        <HeaderActions />
       </div>
 
       {/* Buttons */}
       <div className="flex justify-end gap-3 mb-4">
 
-        <button className="flex items-center gap-2 border text-[#697586] border-[#D3DCE3] px-4 py-2 rounded-lg bg-white text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+        <button className="flex items-center gap-2 border text-[#697586] border-[#D3DCE3] px-4 py-2 rounded-lg bg-white text-sm">
           <Filter size={16} />
           Filter
         </button>
@@ -87,14 +88,14 @@ export default function ProductsPage() {
           </button>
 
           {openMenu && (
-            <div className="absolute right-0 mt-2 w-40 bg-white  border border-[#D3DCE3] rounded-lg shadow-md z-20 dark:border-slate-700 dark:bg-slate-800">
+            <div className="absolute right-0 mt-2 w-40 bg-white  border border-[#D3DCE3] rounded-lg shadow-md z-20">
 
               <button
                 onClick={() => {
                   setOpenModal(true);
                   setOpenMenu(false);
                 }}
-                className="block w-full text-left px-4 py-2 text-sm text-[#697586] hover:bg-gray-100 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="block w-full text-left px-4 py-2 text-sm text-[#697586] hover:bg-gray-100"
               >
                 Single Product
               </button>
@@ -104,7 +105,7 @@ export default function ProductsPage() {
                   setOpenBulkModal(true);
                   setOpenMenu(false);
                 }}
-                className="block w-full text-left px-4 py-2 text-sm text-[#697586] hover:bg-gray-100 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="block w-full text-left px-4 py-2 text-sm text-[#697586] hover:bg-gray-100"
               >
                 Bulk Upload
               </button>
@@ -122,141 +123,113 @@ export default function ProductsPage() {
       )}
 
       {/* Table */}
-      <div className="bg-white  border border-[#D3DCE3] rounded-xl overflow-hidden dark:bg-slate-900 dark:border-slate-700">
+      <div className="bg-white  border border-[#D3DCE3] rounded-xl overflow-hidden">
 
         <table className="w-full text-sm">
 
-          <thead className="bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-slate-300">
+          <thead className="bg-gray-100 text-gray-600">
             <tr>
               <th className="p-3 text-left">Image</th>
               <th className="text-left">Product Name</th>
-              <th>Category</th>
               <th>Price</th>
-              <th>Piece</th>
+              <th>Inventory</th>
               <th>Status</th>
-              <th>Sku</th>
+              <th>ID</th>
               <th>Action</th>
             </tr>
           </thead>
 
           <tbody>
 
-            {currentProducts.map((product) => (
-
-              <tr
-                key={product.id}
-                onClick={() => router.push(`/products/${product.id}`)}
-                className="border-t  border-[#D3DCE3] cursor-pointer text-[#161A21] hover:bg-gray-50 dark:border-slate-700 dark:text-slate-100 dark:hover:bg-slate-800"
-              >
-
-                {/* Image */}
-                <td className="p-3">
-                  <Image
-                    src="/apple.png"
-                    alt="product"
-                    width={40}
-                    height={40}
-                    className="rounded"
-                  />
+            {loading ? (
+              <tr>
+                <td colSpan={7} className="py-16 text-center text-gray-500">
+                  Loading products…
                 </td>
-
-                <td>{product.name}</td>
-
-                <td className="text-center">{product.category}</td>
-
-                <td className="text-center">{product.price}</td>
-
-                <td className="text-center">{product.piece}</td>
-
-                <td className="text-center">
-                  <span
-                    className={`px-3 py-1 text-xs rounded-full ${product.status === "Approved"
-                        ? "bg-green-100 text-green-600"
-                        : "bg-yellow-100 text-yellow-700"
-                      }`}
-                  >
-                    {product.status}
-                  </span>
-                </td>
-
-                <td className="text-center text-xs">
-                  {product.sku}
-                </td>
-
-                {/* Action */}
-                <td className="flex justify-center gap-3 py-3">
-
-                  <Pencil
-                    size={16}
-                    className="text-gray-500 cursor-pointer dark:text-slate-300"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      router.push(`/products/${product.id}`);
-                    }}
-                  />
-
-                  <Trash2
-                    size={16}
-                    className="text-red-500 cursor-pointer"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setProductToDelete(product);
-                      setDeleteOpen(true);
-                    }}
-                  />
-
-                </td>
-
               </tr>
+            ) : error ? (
+              <tr>
+                <td colSpan={7} className="py-16 text-center text-red-500">
+                  {error}{" "}
+                  <button onClick={() => void loadProducts()} className="ml-2 underline">
+                    Retry
+                  </button>
+                </td>
+              </tr>
+            ) : currentProducts.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="py-16 text-center text-gray-500">
+                  No products found.
+                </td>
+              </tr>
+            ) : (
+              currentProducts.map((product) => {
+                const stock = stockStatus(product.inventoryCount);
+                const firstImage = product.productImages?.split(",")[0]?.trim();
+                return (
+                  <tr
+                    key={product.productId}
+                    onClick={() => router.push(`/products/${product.productId}`)}
+                    className="border-t  border-[#D3DCE3] cursor-pointer text-[#161A21] hover:bg-gray-50"
+                  >
+                    {/* Image */}
+                    <td className="p-3">
+                      <Image
+                        src={firstImage && firstImage.startsWith("http") ? firstImage : "/apple.png"}
+                        alt={product.productName}
+                        width={40}
+                        height={40}
+                        className="rounded object-cover h-10 w-10"
+                        unoptimized
+                      />
+                    </td>
 
-            ))}
+                    <td>{product.productName}</td>
+
+                    <td className="text-center">${product.productPrice?.toFixed(2)}</td>
+
+                    <td className="text-center">{product.inventoryCount}</td>
+
+                    <td className="text-center">
+                      <span className={`px-3 py-1 text-xs rounded-full ${stock.className}`}>
+                        {stock.label}
+                      </span>
+                    </td>
+
+                    <td className="text-center text-xs">{product.productId}</td>
+
+                    {/* Action */}
+                    <td className="flex justify-center gap-3 py-3">
+                      <Pencil
+                        size={16}
+                        className="text-gray-500 cursor-pointer"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          router.push(`/products/${product.productId}`);
+                        }}
+                      />
+                      <Trash2
+                        size={16}
+                        className="text-red-500 cursor-pointer"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleDelete(product.productId);
+                        }}
+                      />
+                    </td>
+                  </tr>
+                );
+              })
+            )}
 
           </tbody>
 
         </table>
 
-          {openModal && (
+        {openModal && (
           role === "super-admin"
             ? <SuperAdminAddProduct setOpenModal={setOpenModal} />
             : <AdminAddProduct setOpenModal={setOpenModal} />
-        )}
-
-        {/* Delete confirmation modal */}
-          {deleteOpen && productToDelete && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-            <div className="bg-white w-96 rounded-2xl p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-200 dark:bg-slate-900 dark:text-slate-100">
-              <h2 className="text-lg font-bold text-[#161A21] mb-2 dark:text-slate-100">Delete Product</h2>
-              <p className="text-sm text-gray-500 mb-4 dark:text-slate-400">Are you sure you want to delete <strong>{productToDelete.name}</strong>?</p>
-
-              <div className="flex justify-end gap-3 mt-6 border-t border-gray-100 pt-4 dark:border-slate-700">
-                <button
-                  onClick={() => {
-                    setDeleteOpen(false);
-                    setProductToDelete(null);
-                  }}
-                  className="px-4 py-2 border border-[#B8C4D4] rounded-lg text-sm text-[#161A21] hover:bg-gray-50 transition dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-                >
-                  Cancel
-                </button>
-
-                <button
-                  onClick={() => {
-                    if (!productToDelete) return;
-                    const next = productList.filter((p) => p.id !== productToDelete.id);
-                    setProductList(next);
-                    setDeleteOpen(false);
-                    setProductToDelete(null);
-
-                    const newTotalPages = Math.max(1, Math.ceil(next.length / itemsPerPage));
-                    if (currentPage > newTotalPages) setCurrentPage(newTotalPages);
-                  }}
-                  className="bg-[#D92D20] text-white px-5 py-2 rounded-lg text-sm font-semibold hover:bg-red-700 transition"
-                >
-                  Delete Product
-                </button>
-              </div>
-            </div>
-          </div>
         )}
 
       </div>

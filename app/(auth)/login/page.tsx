@@ -4,29 +4,37 @@ import { ArrowRight, Lock, Mail, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { authApi, isAuthenticated, saveSession } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("admin@sonny.com");
-  const [password, setPassword] = useState("admin1234");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    if (typeof window !== "undefined" && window.localStorage.getItem("adminSession")) {
+    if (isAuthenticated()) {
       router.replace("/dashboard");
     }
   }, [router]);
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    setError("");
     setLoading(true);
 
-    setTimeout(() => {
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem("adminSession", "active");
+    try {
+      const user = await authApi.login(email, password);
+      if (!user?.token) {
+        throw new Error("Login failed: no token returned");
       }
+      saveSession(user);
       router.push("/dashboard");
-    }, 600);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to sign in");
+      setLoading(false);
+    }
   };
 
   return (
@@ -66,6 +74,12 @@ export default function LoginPage() {
               <h2 className="mt-2 text-2xl font-semibold text-[#161A21]">Sign in to your dashboard</h2>
               <p className="mt-2 text-sm text-[#697586]">Enter your credentials to continue managing your store.</p>
             </div>
+
+            {error && (
+              <div className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">
+                {error}
+              </div>
+            )}
 
             <form className="space-y-4" onSubmit={handleSubmit}>
               <label className="block">
@@ -107,10 +121,6 @@ export default function LoginPage() {
                 <ArrowRight className="h-4 w-4" />
               </button>
             </form>
-
-            <div className="mt-6 rounded-xl border border-[#D9E2EC] bg-[#F7FAFD] p-3 text-sm text-[#697586]">
-              Demo credentials: admin@sonny.com / admin1234
-            </div>
 
             <div className="mt-6 text-center text-sm text-[#697586]">
               Don't have an account?{" "}

@@ -138,7 +138,7 @@ export default function ReportsPage() {
   ];
 
   return (
-    <div className="space-y-5 dark:bg-slate-950 dark:text-slate-100">
+    <div className="space-y-5">
       <PageHeader
         title="Reports"
         description="Track report activity, review scheduled exports, and access key business insights in one place."
@@ -159,9 +159,9 @@ export default function ReportsPage() {
           <div className="grid gap-4 md:grid-cols-3">
             {summaryCards.map((card) => (
               <div
-                  key={card.title}
-                  className="rounded-2xl border border-[#D9E2EC] bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900"
-                >
+                key={card.title}
+                className="rounded-2xl border border-[#D9E2EC] bg-white p-5 shadow-sm"
+              >
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <p className="text-sm text-[#697586]">{card.title}</p>
@@ -169,7 +169,7 @@ export default function ReportsPage() {
                       {card.value}
                     </p>
                   </div>
-                  <div className="rounded-2xl bg-[#F4F8FF] p-3 dark:bg-slate-800">
+                  <div className="rounded-2xl bg-[#F4F8FF] p-3">
                     {card.icon}
                   </div>
                 </div>
@@ -178,7 +178,7 @@ export default function ReportsPage() {
             ))}
           </div>
 
-          <div className="rounded-2xl border border-[#D9E2EC] bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+          <div className="rounded-2xl border border-[#D9E2EC] bg-white p-5 shadow-sm">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="space-y-2">
                 <p className="text-sm text-[#697586]">Report library</p>
@@ -189,17 +189,17 @@ export default function ReportsPage() {
 
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
                 <div className="relative w-full sm:w-[260px]">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#697586] dark:text-slate-400" />
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#697586]" />
                   <input
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                     placeholder="Search reports"
-                    className="w-full rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] py-2.5 pl-10 pr-3 text-sm outline-none focus:border-[#3C87E9] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    className="w-full rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] py-2.5 pl-10 pr-3 text-sm outline-none focus:border-[#3C87E9]"
                   />
                 </div>
 
                 <div className="flex flex-col gap-3 sm:flex-row">
-                  <label className="flex items-center gap-2 rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2 text-sm text-[#697586] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+                  <label className="flex items-center gap-2 rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2 text-sm text-[#697586]">
                     <span className="text-sm font-medium">Status</span>
                     <select
                       value={statusFilter}
@@ -213,7 +213,7 @@ export default function ReportsPage() {
                     </select>
                   </label>
 
-                  <label className="flex items-center gap-2 rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2 text-sm text-[#697586] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+                  <label className="flex items-center gap-2 rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-2 text-sm text-[#697586]">
                     <span className="text-sm font-medium">Category</span>
                     <select
                       value={categoryFilter}
@@ -235,7 +235,7 @@ export default function ReportsPage() {
 
             <div className="mt-6 overflow-x-auto">
               <table className="min-w-full text-sm">
-                <thead className="bg-[#F7FAFD] text-left text-[#697586] dark:bg-slate-900 dark:text-slate-400">
+                <thead className="bg-[#F7FAFD] text-left text-[#697586]">
                   <tr>
                     <th className="px-4 py-3">Report name</th>
                     <th className="px-4 py-3">Category</th>
@@ -251,25 +251,25 @@ export default function ReportsPage() {
                   {filteredReports.map((report, index) => (
                     <tr
                       key={report.id}
-                      className={`border-t border-[#E7EDF4] dark:border-slate-700 ${
-                        index % 2 === 0 ? "bg-white dark:bg-slate-900" : "bg-[#FCFDFF] dark:bg-slate-800"
+                      className={`border-t border-[#E7EDF4] ${
+                        index % 2 === 0 ? "bg-white" : "bg-[#FCFDFF]"
                       }`}
                     >
-                      <td className="px-4 py-4 text-[#161A21] font-medium dark:text-slate-100">
+                      <td className="px-4 py-4 text-[#161A21] font-medium">
                         {report.name}
                       </td>
-                      <td className="px-4 py-4 text-[#454545] dark:text-slate-400">{report.category}</td>
-                      <td className="px-4 py-4 text-[#454545] dark:text-slate-400">{report.owner}</td>
+                      <td className="px-4 py-4 text-[#454545]">{report.category}</td>
+                      <td className="px-4 py-4 text-[#454545]">{report.owner}</td>
                       <td className="px-4 py-4">
                         <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${statusStyles[report.status]}`}>
                           {report.status}
                         </span>
                       </td>
-                      <td className="px-4 py-4 text-[#454545] dark:text-slate-400">{report.lastRun}</td>
-                      <td className="px-4 py-4 text-[#454545] dark:text-slate-400">{report.schedule}</td>
-                      <td className="px-4 py-4 text-[#454545] dark:text-slate-400">{report.size}</td>
+                      <td className="px-4 py-4 text-[#454545]">{report.lastRun}</td>
+                      <td className="px-4 py-4 text-[#454545]">{report.schedule}</td>
+                      <td className="px-4 py-4 text-[#454545]">{report.size}</td>
                       <td className="px-4 py-4">
-                        <button className="flex items-center gap-2 rounded-lg border border-[#D9E2EC] bg-white px-3 py-2 text-xs text-[#161A21] transition hover:bg-[#F5F8FC] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">
+                        <button className="flex items-center gap-2 rounded-lg border border-[#D9E2EC] bg-white px-3 py-2 text-xs text-[#161A21] transition hover:bg-[#F5F8FC]">
                           <FileText className="h-4 w-4" />
                           View
                         </button>
@@ -281,10 +281,10 @@ export default function ReportsPage() {
             </div>
 
             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-[#697586] dark:text-slate-400">
+              <p className="text-sm text-[#697586]">
                 Showing {filteredReports.length} report(s) matching your filters.
               </p>
-              <button className="inline-flex items-center gap-2 rounded-lg border border-[#D9E2EC] bg-white px-4 py-2 text-sm font-medium text-[#161A21] transition hover:bg-[#F5F8FC] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">
+              <button className="inline-flex items-center gap-2 rounded-lg border border-[#D9E2EC] bg-white px-4 py-2 text-sm font-medium text-[#161A21] transition hover:bg-[#F5F8FC]">
                 <Download className="h-4 w-4" />
                 Export list
               </button>
@@ -293,7 +293,7 @@ export default function ReportsPage() {
         </div>
 
         <aside className="space-y-4">
-          <div className="rounded-2xl border border-[#D9E2EC] bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+          <div className="rounded-2xl border border-[#D9E2EC] bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between gap-4">
               <div>
                 <p className="text-sm text-[#697586]">Recent activity</p>
@@ -306,20 +306,20 @@ export default function ReportsPage() {
 
             <div className="mt-6 space-y-4">
               {reportSeed.slice(0, 4).map((report) => (
-                <div key={report.id} className="rounded-2xl border border-[#E7EDF4] bg-[#F7FAFD] px-4 py-4 dark:border-slate-700 dark:bg-slate-800">
+                <div key={report.id} className="rounded-2xl border border-[#E7EDF4] bg-[#F7FAFD] px-4 py-4">
                   <div className="flex items-center justify-between gap-3">
-                    <p className="text-sm font-medium text-[#161A21] dark:text-slate-100">{report.name}</p>
+                    <p className="text-sm font-medium text-[#161A21]">{report.name}</p>
                     <span className={`rounded-full px-2 py-1 text-[11px] font-semibold ${statusStyles[report.status]}`}>
                       {report.status}
                     </span>
                   </div>
-                  <p className="mt-2 text-sm text-[#697586] dark:text-slate-400">{report.owner} · {report.lastRun}</p>
+                  <p className="mt-2 text-sm text-[#697586]">{report.owner} · {report.lastRun}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#D9E2EC] bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+          <div className="rounded-2xl border border-[#D9E2EC] bg-white p-5 shadow-sm">
             <p className="text-sm text-[#697586]">Scheduled reports</p>
             <div className="mt-4 grid gap-3">
               {[
@@ -327,9 +327,9 @@ export default function ReportsPage() {
                 { title: "Inventory snapshot", subtitle: "Next run: Jul 2, 2026" },
                 { title: "Vendor scorecard", subtitle: "Next run: Jul 5, 2026" },
               ].map((item) => (
-                <div key={item.title} className="rounded-2xl border border-[#E7EDF4] bg-[#F7FAFD] px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
-                  <p className="font-medium text-[#161A21] dark:text-slate-100">{item.title}</p>
-                  <p className="text-sm text-[#697586] dark:text-slate-400">{item.subtitle}</p>
+                <div key={item.title} className="rounded-2xl border border-[#E7EDF4] bg-[#F7FAFD] px-4 py-3">
+                  <p className="font-medium text-[#161A21]">{item.title}</p>
+                  <p className="text-sm text-[#697586]">{item.subtitle}</p>
                 </div>
               ))}
             </div>

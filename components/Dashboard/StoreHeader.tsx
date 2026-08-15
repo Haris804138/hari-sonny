@@ -1,7 +1,7 @@
-import { FileText, MapPin, Star, Store, ShieldCheck } from "lucide-react";
+import { FileText, Star } from "lucide-react";
 import Image from "next/image";
 
-type StoreHeaderProps = Readonly<{
+type StoreHeaderProps = {
   storeName: string;
   totalProducts: number;
   activeProducts: number;
@@ -11,7 +11,7 @@ type StoreHeaderProps = Readonly<{
   location: string;
   status: "Active" | "Inactive";
   plan: "Standard" | "Premium";
-}>;
+};
 
 export default function StoreHeader({
   storeName,
@@ -24,101 +24,88 @@ export default function StoreHeader({
   status,
   plan,
 }: StoreHeaderProps) {
+  const pill =
+    "border border-slate-200 bg-white rounded-lg text-slate-600 font-semibold text-[16px]";
+
   return (
-    <section className="overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-[0_18px_55px_rgba(15,23,42,0.06)]">
-      <div className="bg-gradient-to-r from-sky-600 via-cyan-500 to-blue-700 px-5 py-5 text-white md:px-6 md:py-6">
-        <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
-          <div className="flex flex-1 flex-col gap-4">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex items-center gap-3">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur">
-                  <Image src="/store.png" alt="store logo" width={24} height={24} />
-                </div>
-
-                <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-sky-100">
-                    Store profile
-                  </p>
-                  <h2 className="text-2xl font-bold text-white">{storeName}</h2>
-                </div>
-              </div>
-
-              <div className="grid gap-2 sm:grid-cols-2">
-                <div className="rounded-2xl bg-white/15 px-4 py-3 text-center text-sm font-semibold text-white/95 backdrop-blur">
-                  {totalProducts} Total Products
-                </div>
-                <div className="rounded-2xl bg-white/15 px-4 py-3 text-center text-sm font-semibold text-white/95 backdrop-blur">
-                  {activeProducts} Active Products
-                </div>
-              </div>
+    <div className="my-6 flex w-full items-start justify-between gap-6">
+      {/* LEFT */}
+      <div className="flex flex-1 flex-col gap-4">
+        {/* TOP */}
+        <div className="flex w-full items-center gap-8">
+          <div className="flex flex-1 items-center gap-4">
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-2">
+              <Image src="/store.png" alt="logo" width={18} height={18} />
             </div>
+            <h2 className="text-2xl font-bold text-slate-900">{storeName}</h2>
+          </div>
 
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-              <div className="rounded-2xl bg-white/12 px-4 py-3 text-sm font-semibold text-sky-50 backdrop-blur">
-                Merchant ID: <span className="text-white">{merchantId}</span>
-              </div>
+          <div className="flex gap-2">
+            <div className={`${pill} w-50 px-2 py-2 text-center`}>
+              <span className="font-mono-nums text-slate-900">{totalProducts}</span>{" "}
+              Total Products
+            </div>
+            <div className={`${pill} w-50 px-2 py-2 text-center`}>
+              <span className="font-mono-nums text-emerald-600">
+                {activeProducts}
+              </span>{" "}
+              Active Products
+            </div>
+          </div>
+        </div>
 
-              <div className="rounded-2xl bg-white/12 px-4 py-3 text-center backdrop-blur">
-                <div className="text-sm font-semibold text-sky-50">Rating</div>
-                <div className="mt-2 flex items-center justify-center gap-1.5">
-                  {[1, 2, 3, 4].map((star) => (
-                    <Star key={star} size={15} fill="#FDE68A" stroke="#FDE68A" />
-                  ))}
-                </div>
-                <div className="mt-1 text-xs text-sky-100">{reviews} reviews</div>
-              </div>
+        {/* INFO ROW */}
+        <div className="flex w-full justify-center gap-4">
+          <div
+            className={`${pill} flex flex-1 flex-col items-center justify-center px-3 py-2 text-center`}
+          >
+            Merchant ID:{" "}
+            <span className="font-mono-nums text-slate-900">{merchantId}</span>
+          </div>
 
-              <div className="rounded-2xl bg-white/12 px-4 py-3 text-sm font-semibold text-sky-50 backdrop-blur">
-                Since: <span className="block text-white">{since}</span>
-              </div>
-
-              <div className="flex flex-wrap gap-2 md:col-span-2 xl:col-span-1 xl:justify-end">
-                <div className="flex items-center gap-2 rounded-2xl bg-white/15 px-3 py-2 text-sm font-semibold text-white backdrop-blur">
-                  <MapPin size={15} className="text-sky-100" />
-                  {location}
-                </div>
-                <div className="rounded-2xl bg-emerald-100 px-3 py-2 text-sm font-semibold text-emerald-800">
-                  {status}
-                </div>
-                <div className="rounded-2xl bg-amber-100 px-3 py-2 text-sm font-semibold text-amber-800">
-                  {plan}
-                </div>
-              </div>
+          {/* rating */}
+          <div className="flex flex-col items-center rounded-lg border border-slate-200 bg-white px-3 py-2">
+            <div className="text-[16px] font-semibold text-slate-600">Rating</div>
+            <div className="flex gap-2">
+              {[1, 2, 3, 4].map((_, i) => (
+                <Star key={i} size={16} fill="#FACC15" stroke="#FACC15" />
+              ))}
+            </div>
+            <div className="font-mono-nums text-[12px] text-slate-400">
+              {reviews} reviews
             </div>
           </div>
 
-          <button className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-4 py-3 text-sm font-semibold text-sky-700 shadow-sm transition hover:bg-sky-50">
-            <FileText size={18} />
-            Generate Report
-          </button>
+          <div className={`${pill} flex-1 px-3 py-2 text-center`}>
+            Since:
+            <br />
+            <span className="font-mono-nums text-slate-900">{since}</span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {/* Location */}
+            <div className="flex h-11 min-w-35 items-center justify-center rounded-xl border border-slate-200 bg-white px-6 text-[16px] font-semibold text-slate-600">
+              {location}
+            </div>
+
+            {/* Status */}
+            <div className="flex h-11 min-w-35 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 px-6 text-[16px] font-semibold text-emerald-600">
+              {status}
+            </div>
+
+            {/* Plan */}
+            <div className="flex h-11 min-w-35 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 px-6 text-[16px] font-semibold text-amber-600">
+              {plan}
+            </div>
+          </div>
         </div>
       </div>
 
-      <div className="grid gap-3 bg-slate-50 p-4 md:grid-cols-3 md:p-5">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-            <Store size={16} className="text-sky-600" />
-            Store health
-          </div>
-          <p className="mt-3 text-[14px] text-slate-600">Strong product demand and healthy fulfillment performance.</p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-            <ShieldCheck size={16} className="text-emerald-600" />
-            Security status
-          </div>
-          <p className="mt-3 text-[14px] text-slate-600">Merchant account verified with real-time monitoring enabled.</p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-            <Star size={16} className="text-amber-500" />
-            Customer trust
-          </div>
-          <p className="mt-3 text-[14px] text-slate-600">{reviews} reviews with a consistent positive customer experience.</p>
-        </div>
-      </div>
-    </section>
+      {/* BUTTON */}
+      <button className="flex h-12 items-center gap-2 rounded-lg bg-blue-600 px-5 shadow-sm transition hover:bg-blue-700">
+        <FileText size={20} className="text-white" />
+        <span className="text-[18px] font-bold text-white">Generate Report</span>
+      </button>
+    </div>
   );
 }

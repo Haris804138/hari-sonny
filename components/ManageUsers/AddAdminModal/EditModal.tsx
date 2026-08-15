@@ -15,6 +15,7 @@ type Permissions = {
 
 export type AdminUser = {
   id: number;
+  userName: string;
   name: string;
   email: string;
   avatar: string;

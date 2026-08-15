@@ -1,9 +1,7 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:is(.dark *));
-
 :root {
-  --background: #f5f7fb;
+  --background: #ffffff;
   --foreground: #171717;
 }
 
@@ -14,10 +12,13 @@
   --font-mono: var(--font-geist-mono);
 }
 
-.dark {
-  --background: #0a0a0a;
-  --foreground: #ededed;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
 }
+
 * {
   box-sizing: border-box;
 }
@@ -31,27 +32,17 @@ body {
 }
 
 body {
-  background:
-    radial-gradient(circle at top left, rgba(59, 130, 246, 0.11), transparent 26%),
-    linear-gradient(180deg, #f8fbff 0%, #f3f6fb 100%);
+  background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
   min-height: 100vh;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
 }
 
-::selection {
-  background: rgba(59, 130, 246, 0.2);
-}
+/* ============================================================
+   DASHBOARD — utilities
+   ============================================================ */
 
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+/* Tabular figures for crisp, aligned numeric stats */
+.font-mono-nums {
+  font-variant-numeric: tabular-nums;
 }
