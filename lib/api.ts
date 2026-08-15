@@ -201,6 +201,12 @@ export type AdminOrderDetail = {
   orderDate: string;
   status: string;
   paymentStatus: string;
+  paymentMethod?: string;
+  orderType?: string;
+  shippingAddress?: string;
+  trackingNumber?: string;
+  carrier?: string;
+  estimatedDelivery?: string;
   totalAmount: number;
   totals?: {
     subtotal?: number;
@@ -209,11 +215,18 @@ export type AdminOrderDetail = {
     total?: number;
   };
   items?: Array<{
+    productId?: number;
     productName?: string;
     quantity?: number;
     price?: number;
+    image?: string;
   }>;
-  timeline?: Array<{ status?: string }>;
+  timeline?: Array<{
+    status?: string;
+    date?: string;
+    note?: string;
+    completed?: boolean;
+  }>;
 };
 
 export type AdminOrderCustomer = {

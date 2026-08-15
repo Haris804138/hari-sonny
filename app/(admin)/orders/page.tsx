@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Filter,
   ArrowUpDown,
@@ -14,18 +14,32 @@ import {
   Truck,
   CheckCircle2,
   ArrowUpRight,
+  Search,
+  Check,
+  RotateCcw,
+  MapPin,
   type LucideIcon,
 } from "lucide-react";
 import HeaderActions from "@/components/Dashboard/HeaderActions";
 import { useToast } from "@/components/ui/Toast";
-import {
-  type AdminOrderListItem,
-  type AdminOrderSummary,
-} from "@/lib/api";
+import { type AdminOrderListItem, type AdminOrderSummary } from "@/lib/api";
 import { DUMMY_ORDERS, DUMMY_ORDER_SUMMARY } from "@/lib/dummyData";
 
 const itemsPerPage = 8;
 const pagesPerGroup = 3;
+
+const STATUS_FILTERS = ["All", "Pending", "Processing", "Shipped", "Delivered"] as const;
+const TYPE_FILTERS = ["All", "Standard", "Express"] as const;
+
+type SortKey = "date-desc" | "date-asc" | "id-desc" | "id-asc" | "customer-asc";
+
+const SORT_OPTIONS: { key: SortKey; label: string }[] = [
+  { key: "date-desc", label: "Newest first" },
+  { key: "date-asc", label: "Oldest first" },
+  { key: "id-desc", label: "Order ID (high → low)" },
+  { key: "id-asc", label: "Order ID (low → high)" },
+  { key: "customer-asc", label: "Customer (A → Z)" },
+];
 
 function badge(status: string) {
   const s = status?.toLowerCase() ?? "";
@@ -38,39 +52,83 @@ function badge(status: string) {
 function formatDate(value: string) {
   if (!value) return "—";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "2-digit" });
 }
 
 export default function OrdersPage() {
   const toast = useToast();
-  const [orders, setOrders] = useState<AdminOrderListItem[]>([]);
-  const [summary, setSummary] = useState<AdminOrderSummary | null>(null);
+  const [allOrders, setAllOrders] = useState<AdminOrderListItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
   const [exporting, setExporting] = useState(false);
-  const [sortAsc, setSortAsc] = useState(false);
 
-  // DEMO MODE: page over the hardcoded dummy orders instead of the backend.
-  const loadOrders = async (page: number) => {
-    setLoading(true);
-    setError(null);
-    await new Promise((r) => setTimeout(r, 300));
-    const start = (page - 1) * itemsPerPage;
-    setOrders(DUMMY_ORDERS.slice(start, start + itemsPerPage));
-    setTotalPages(Math.max(1, Math.ceil(DUMMY_ORDERS.length / itemsPerPage)));
-    setSummary(DUMMY_ORDER_SUMMARY);
-    setLoading(false);
-  };
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("All");
+  const [typeFilter, setTypeFilter] = useState<string>("All");
+  const [sortKey, setSortKey] = useState<SortKey>("date-desc");
+  const [openMenu, setOpenMenu] = useState<"filter" | "sort" | null>(null);
 
+  // DEMO MODE: read the hardcoded dummy orders instead of the backend.
   useEffect(() => {
-    void loadOrders(currentPage);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage]);
+    const timer = setTimeout(() => {
+      setAllOrders(DUMMY_ORDERS);
+      setLoading(false);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, []);
 
-  const handleDelete = async (orderId: number) => {
-    setOrders((prev) => prev.filter((o) => o.orderId !== orderId));
+  // Counts come straight off the order list, so the cards stay accurate even
+  // after a row is deleted.
+  const summary: AdminOrderSummary = useMemo(() => {
+    const count = (status: string) =>
+      allOrders.filter((o) => o.status === status).length;
+    return {
+      ...DUMMY_ORDER_SUMMARY,
+      totalOrders: allOrders.length,
+      pending: count("Pending"),
+      processing: count("Processing"),
+      shipped: count("Shipped"),
+      delivered: count("Delivered"),
+    };
+  }, [allOrders]);
+
+  const visibleOrders = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    const filtered = allOrders.filter((o) => {
+      const matchesSearch =
+        !query ||
+        String(o.orderId).includes(query) ||
+        o.customerName.toLowerCase().includes(query) ||
+        o.itemSummary.toLowerCase().includes(query);
+      const matchesStatus = statusFilter === "All" || o.status === statusFilter;
+      const matchesType = typeFilter === "All" || o.orderType === typeFilter;
+      return matchesSearch && matchesStatus && matchesType;
+    });
+
+    return [...filtered].sort((a, b) => {
+      switch (sortKey) {
+        case "date-asc":
+          return new Date(a.orderDate).getTime() - new Date(b.orderDate).getTime();
+        case "id-asc":
+          return a.orderId - b.orderId;
+        case "id-desc":
+          return b.orderId - a.orderId;
+        case "customer-asc":
+          return a.customerName.localeCompare(b.customerName);
+        default:
+          return new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime();
+      }
+    });
+  }, [allOrders, search, statusFilter, typeFilter, sortKey]);
+
+  const totalPages = Math.max(1, Math.ceil(visibleOrders.length / itemsPerPage));
+  const page = Math.min(currentPage, totalPages);
+  const pageOrders = visibleOrders.slice((page - 1) * itemsPerPage, page * itemsPerPage);
+
+  const handleDelete = (orderId: number) => {
+    setAllOrders((prev) => prev.filter((o) => o.orderId !== orderId));
     toast.success(`Order #${orderId} deleted`);
   };
 
@@ -78,26 +136,70 @@ export default function OrdersPage() {
     if (exporting) return;
     setExporting(true);
     toast.info("Preparing orders export…");
+
     setTimeout(() => {
+      const header = ["Order ID", "Customer", "Items", "Order Date", "Status", "Type"];
+      const rows = visibleOrders.map((o) => [
+        o.orderId,
+        o.customerName,
+        o.itemSummary,
+        formatDate(o.orderDate),
+        o.status,
+        o.orderType,
+      ]);
+      const csv = [header, ...rows]
+        .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
+        .join("\n");
+
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "orders.csv";
+      link.click();
+      URL.revokeObjectURL(url);
+
       setExporting(false);
-      toast.success("Export ready — orders.csv downloaded");
-    }, 1400);
+      toast.success(`Export ready — ${visibleOrders.length} orders downloaded`);
+    }, 900);
   };
 
-  const handleFilter = () => {
-    toast.info("Filter panel applied");
+  const handleSearch = (value: string) => {
+    setSearch(value);
+    setCurrentPage(1);
   };
 
-  const handleSort = () => {
-    const next = !sortAsc;
-    setSortAsc(next);
-    setOrders((prev) =>
-      [...prev].sort((a, b) =>
-        next ? a.orderId - b.orderId : b.orderId - a.orderId
-      )
-    );
-    toast.info(`Sorted by Order ID (${next ? "ascending" : "descending"})`);
+  const applyStatusFilter = (value: string) => {
+    setStatusFilter(value);
+    setCurrentPage(1);
+    setOpenMenu(null);
+    toast.info(value === "All" ? "Showing all statuses" : `Filtered by status: ${value}`);
   };
+
+  const applyTypeFilter = (value: string) => {
+    setTypeFilter(value);
+    setCurrentPage(1);
+    setOpenMenu(null);
+    toast.info(value === "All" ? "Showing all order types" : `Filtered by type: ${value}`);
+  };
+
+  const clearFilters = () => {
+    setStatusFilter("All");
+    setTypeFilter("All");
+    setSearch("");
+    setCurrentPage(1);
+    setOpenMenu(null);
+    toast.success("Filters cleared");
+  };
+
+  const applySort = (option: { key: SortKey; label: string }) => {
+    setSortKey(option.key);
+    setCurrentPage(1);
+    setOpenMenu(null);
+    toast.info(`Sorted by ${option.label.toLowerCase()}`);
+  };
+
+  const activeFilterCount =
+    (statusFilter !== "All" ? 1 : 0) + (typeFilter !== "All" ? 1 : 0);
 
   const stats: {
     title: string;
@@ -105,15 +207,16 @@ export default function OrdersPage() {
     delta: number;
     icon: LucideIcon;
     tint: string;
+    status?: string;
   }[] = [
-    { title: "All Orders", value: summary?.totalOrders ?? 0, delta: 0, icon: Package, tint: "bg-blue-50 text-blue-600" },
-    { title: "Pending", value: summary?.pending ?? 0, delta: summary?.pendingDelta ?? 0, icon: Clock, tint: "bg-amber-50 text-amber-600" },
-    { title: "Processing", value: summary?.processing ?? 0, delta: summary?.processingDelta ?? 0, icon: Loader, tint: "bg-violet-50 text-violet-600" },
-    { title: "Shipped", value: summary?.shipped ?? 0, delta: summary?.shippedDelta ?? 0, icon: Truck, tint: "bg-orange-50 text-orange-600" },
-    { title: "Delivered", value: summary?.delivered ?? 0, delta: summary?.deliveredDelta ?? 0, icon: CheckCircle2, tint: "bg-emerald-50 text-emerald-600" },
+    { title: "All Orders", value: summary.totalOrders, delta: 0, icon: Package, tint: "bg-blue-50 text-blue-600", status: "All" },
+    { title: "Pending", value: summary.pending, delta: summary.pendingDelta, icon: Clock, tint: "bg-amber-50 text-amber-600", status: "Pending" },
+    { title: "Processing", value: summary.processing, delta: summary.processingDelta, icon: Loader, tint: "bg-violet-50 text-violet-600", status: "Processing" },
+    { title: "Shipped", value: summary.shipped, delta: summary.shippedDelta, icon: Truck, tint: "bg-orange-50 text-orange-600", status: "Shipped" },
+    { title: "Delivered", value: summary.delivered, delta: summary.deliveredDelta, icon: CheckCircle2, tint: "bg-emerald-50 text-emerald-600", status: "Delivered" },
   ];
 
-  const currentGroup = Math.floor((currentPage - 1) / pagesPerGroup);
+  const currentGroup = Math.floor((page - 1) / pagesPerGroup);
   const startPage = currentGroup * pagesPerGroup + 1;
   const endPage = Math.min(startPage + pagesPerGroup - 1, totalPages);
   const pages = [];
@@ -121,7 +224,6 @@ export default function OrdersPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 p-6">
-
       {/* HEADER */}
       <header className="animate-fade-in-down flex items-center justify-between py-2">
         <div>
@@ -131,8 +233,26 @@ export default function OrdersPage() {
         <HeaderActions />
       </header>
 
-      {/* export btn */}
-      <div className="my-5 flex">
+      {/* SUB-NAV + EXPORT */}
+      <div className="my-5 flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-2">
+          <span className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm">
+            All Orders
+          </span>
+          <Link
+            href="/orders/returns"
+            className="press flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition-all hover:border-blue-300 hover:text-blue-600"
+          >
+            <RotateCcw size={14} /> Returns
+          </Link>
+          <Link
+            href="/orders/tracking"
+            className="press flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition-all hover:border-blue-300 hover:text-blue-600"
+          >
+            <MapPin size={14} /> Order Tracking
+          </Link>
+        </div>
+
         <button
           onClick={handleExport}
           disabled={exporting}
@@ -156,41 +276,136 @@ export default function OrdersPage() {
       <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         {stats.map((s, i) => {
           const Icon = s.icon;
+          const active = statusFilter === s.status;
           return (
-            <div
+            <button
               key={i}
-              className="hover-lift animate-fade-in-up flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-5 shadow-sm"
+              type="button"
+              onClick={() => applyStatusFilter(s.status ?? "All")}
+              className={`hover-lift animate-fade-in-up flex flex-col gap-3 rounded-2xl border bg-white px-4 py-5 text-left shadow-sm transition-colors ${
+                active ? "border-blue-400 ring-1 ring-blue-200" : "border-slate-200"
+              }`}
               style={{ animationDelay: `${i * 0.06}s` }}
             >
               <div className="flex items-center justify-between">
                 <div className={`rounded-xl p-2 ${s.tint}`}>
                   <Icon size={18} />
                 </div>
-                <div className="flex items-center gap-0.5 rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-600">
-                  <ArrowUpRight size={12} /> {s.delta > 0 ? "+" : ""}{s.delta}%
-                </div>
+                {s.delta !== 0 && (
+                  <div
+                    className={`flex items-center gap-0.5 rounded-full px-2 py-1 text-xs font-semibold ${
+                      s.delta > 0 ? "bg-emerald-50 text-emerald-600" : "bg-rose-50 text-rose-600"
+                    }`}
+                  >
+                    <ArrowUpRight size={12} className={s.delta > 0 ? "" : "rotate-90"} />
+                    {s.delta > 0 ? "+" : ""}
+                    {s.delta}%
+                  </div>
+                )}
               </div>
               <p className="text-sm text-slate-500">{s.title}</p>
               <h2 className="font-mono-nums text-2xl font-bold text-slate-900">{s.value}</h2>
-            </div>
+            </button>
           );
         })}
       </div>
 
-      {/* 2 btns */}
-      <div className="mb-3 flex justify-end gap-2">
-        <button
-          onClick={handleFilter}
-          className="press flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition-all hover:border-blue-300 hover:text-blue-600 hover:shadow-sm"
-        >
-          <Filter size={14} /> Filter
-        </button>
-        <button
-          onClick={handleSort}
-          className="press flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition-all hover:border-blue-300 hover:text-blue-600 hover:shadow-sm"
-        >
-          <ArrowUpDown size={14} /> Sort By
-        </button>
+      {/* SEARCH + FILTER + SORT */}
+      <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
+        <div className="relative mr-auto w-full max-w-xs">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            value={search}
+            onChange={(e) => handleSearch(e.target.value)}
+            placeholder="Search order ID, customer, item…"
+            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-700 outline-none transition-colors placeholder:text-slate-400 focus:border-blue-400"
+          />
+        </div>
+
+        {/* FILTER */}
+        <div className="relative">
+          <button
+            onClick={() => setOpenMenu(openMenu === "filter" ? null : "filter")}
+            className="press flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition-all hover:border-blue-300 hover:text-blue-600 hover:shadow-sm"
+          >
+            <Filter size={14} /> Filter
+            {activeFilterCount > 0 && (
+              <span className="rounded-full bg-blue-600 px-1.5 text-[11px] font-bold text-white">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+
+          {openMenu === "filter" && (
+            <>
+              <div className="fixed inset-0 z-10" onClick={() => setOpenMenu(null)} />
+              <div className="animate-fade-in-up absolute right-0 z-20 mt-2 w-60 rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
+                <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                  Status
+                </p>
+                {STATUS_FILTERS.map((option) => (
+                  <button
+                    key={option}
+                    onClick={() => applyStatusFilter(option)}
+                    className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-sm text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-600"
+                  >
+                    {option}
+                    {statusFilter === option && <Check size={14} className="text-blue-600" />}
+                  </button>
+                ))}
+
+                <p className="mb-1 mt-3 text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                  Order type
+                </p>
+                {TYPE_FILTERS.map((option) => (
+                  <button
+                    key={option}
+                    onClick={() => applyTypeFilter(option)}
+                    className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-sm text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-600"
+                  >
+                    {option}
+                    {typeFilter === option && <Check size={14} className="text-blue-600" />}
+                  </button>
+                ))}
+
+                <button
+                  onClick={clearFilters}
+                  className="mt-3 w-full rounded-lg border border-slate-200 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-600"
+                >
+                  Clear filters
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* SORT */}
+        <div className="relative">
+          <button
+            onClick={() => setOpenMenu(openMenu === "sort" ? null : "sort")}
+            className="press flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition-all hover:border-blue-300 hover:text-blue-600 hover:shadow-sm"
+          >
+            <ArrowUpDown size={14} /> Sort By
+          </button>
+
+          {openMenu === "sort" && (
+            <>
+              <div className="fixed inset-0 z-10" onClick={() => setOpenMenu(null)} />
+              <div className="animate-fade-in-up absolute right-0 z-20 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
+                {SORT_OPTIONS.map((option) => (
+                  <button
+                    key={option.key}
+                    onClick={() => applySort(option)}
+                    className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-sm text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-600"
+                  >
+                    {option.label}
+                    {sortKey === option.key && <Check size={14} className="text-blue-600" />}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       {/* TABLE */}
@@ -213,25 +428,23 @@ export default function OrdersPage() {
               Array.from({ length: 6 }).map((_, i) => (
                 <tr key={i} className="border-t border-slate-100">
                   {Array.from({ length: 7 }).map((__, j) => (
-                    <td key={j} className="p-4"><div className="shimmer h-3 w-full max-w-24 rounded" /></td>
+                    <td key={j} className="p-4">
+                      <div className="shimmer h-3 w-full max-w-24 rounded" />
+                    </td>
                   ))}
                 </tr>
               ))
-            ) : error ? (
+            ) : pageOrders.length === 0 ? (
               <tr>
-                <td colSpan={7} className="py-16 text-center text-rose-500">
-                  {error}{" "}
-                  <button onClick={() => void loadOrders(currentPage)} className="ml-2 underline">
-                    Retry
+                <td colSpan={7} className="py-16 text-center text-slate-500">
+                  No orders match the current filters.
+                  <button onClick={clearFilters} className="ml-2 text-blue-600 underline">
+                    Clear filters
                   </button>
                 </td>
               </tr>
-            ) : orders.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="py-16 text-center text-slate-500">No orders found.</td>
-              </tr>
             ) : (
-              orders.map((o, idx) => (
+              pageOrders.map((o, idx) => (
                 <tr
                   key={o.orderId}
                   className="animate-fade-in-up border-t border-slate-100 transition-colors hover:bg-blue-50/50"
@@ -239,7 +452,7 @@ export default function OrdersPage() {
                 >
                   <td className="p-4 font-mono-nums font-medium text-slate-800">#{o.orderId}</td>
                   <td>{o.customerName}</td>
-                  <td>{o.itemSummary}</td>
+                  <td className="max-w-[240px] truncate pr-4">{o.itemSummary}</td>
                   <td className="font-mono-nums text-slate-500">{formatDate(o.orderDate)}</td>
                   <td>
                     <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${badge(o.status)}`}>
@@ -251,13 +464,16 @@ export default function OrdersPage() {
                     <div className="flex justify-center gap-2">
                       <Link
                         href={`/orders/${o.orderId}`}
+                        onClick={() => toast.info(`Opening order #${o.orderId}…`)}
+                        title="View order details"
                         className="press rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-blue-50 hover:text-blue-600"
                       >
                         <Eye size={16} />
                       </Link>
                       <button
+                        title="Delete order"
                         className="press rounded-lg p-1.5 text-rose-500 transition-colors hover:bg-rose-50"
-                        onClick={() => void handleDelete(o.orderId)}
+                        onClick={() => handleDelete(o.orderId)}
                       >
                         <Trash2 size={16} />
                       </button>
@@ -270,36 +486,43 @@ export default function OrdersPage() {
         </table>
 
         {/* PAGINATION */}
-        <div className="flex justify-center gap-2 border-t border-slate-100 p-4">
-          {startPage > 1 && (
-            <button
-              onClick={() => setCurrentPage(startPage - 1)}
-              className="press h-9 min-w-9 rounded-lg border border-slate-200 bg-white px-3 text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-600"
-            >
-              «
-            </button>
-          )}
-          {pages.map((p) => (
-            <button
-              key={p}
-              onClick={() => setCurrentPage(p)}
-              className={`press h-9 min-w-9 rounded-lg border px-3 font-medium transition-all ${
-                currentPage === p
-                  ? "border-transparent bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-[0_6px_16px_-6px_rgba(37,99,235,0.6)]"
-                  : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-600"
-              }`}
-            >
-              {p}
-            </button>
-          ))}
-          {endPage < totalPages && (
-            <button
-              onClick={() => setCurrentPage(endPage + 1)}
-              className="press h-9 min-w-9 rounded-lg border border-slate-200 bg-white px-3 text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-600"
-            >
-              »
-            </button>
-          )}
+        <div className="flex items-center justify-between gap-2 border-t border-slate-100 p-4">
+          <p className="text-xs text-slate-500">
+            {loading
+              ? "Loading orders…"
+              : `Showing ${pageOrders.length} of ${visibleOrders.length} orders`}
+          </p>
+          <div className="flex justify-center gap-2">
+            {startPage > 1 && (
+              <button
+                onClick={() => setCurrentPage(startPage - 1)}
+                className="press h-9 min-w-9 rounded-lg border border-slate-200 bg-white px-3 text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-600"
+              >
+                «
+              </button>
+            )}
+            {pages.map((p) => (
+              <button
+                key={p}
+                onClick={() => setCurrentPage(p)}
+                className={`press h-9 min-w-9 rounded-lg border px-3 font-medium transition-all ${
+                  page === p
+                    ? "border-transparent bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-[0_6px_16px_-6px_rgba(37,99,235,0.6)]"
+                    : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-600"
+                }`}
+              >
+                {p}
+              </button>
+            ))}
+            {endPage < totalPages && (
+              <button
+                onClick={() => setCurrentPage(endPage + 1)}
+                className="press h-9 min-w-9 rounded-lg border border-slate-200 bg-white px-3 text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-600"
+              >
+                »
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

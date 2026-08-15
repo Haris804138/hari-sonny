@@ -57,8 +57,8 @@ const mainNav: NavItem[] = [
     icon: ShoppingCart,
     submenu: [
       { label: "All Orders", href: "/orders" },
-      { label: "Returns", href: "/orders" },
-      { label: "Order Tracking", href: "/orders" },
+      { label: "Returns", href: "/orders/returns" },
+      { label: "Order Tracking", href: "/orders/tracking" },
     ],
   },
   { key: "customers", label: "Customers", href: "/customers", icon: Users },
