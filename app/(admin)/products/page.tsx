@@ -1,57 +1,62 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { Filter, Pencil, Trash2, Plus, ChevronLeft, ChevronRight } from "lucide-react";
+import { Filter, Pencil, Trash2, Plus, ChevronLeft, ChevronRight, Package, Layers, UploadCloud } from "lucide-react";
 import SuperAdminAddProduct from "@/components/addProducts/SuperAdminAddProduct";
 
 import { useRole } from "@/components/context/RoleContext";
 import AdminAddProduct from "@/components/addProducts/AdminAddProducts";
 import BulkUploadProduct from "@/components/addProducts/BulkUpLoadProduct";
+import AddVariantModal from "@/components/addProducts/AddVariantModal";
 import { useRouter } from "next/navigation";
 import HeaderActions from "@/components/Dashboard/HeaderActions";
 import { useToast } from "@/components/ui/Toast";
-import { type ProductDetails } from "@/lib/api";
-import { DUMMY_PRODUCTS } from "@/lib/dummyData";
-
-function stockStatus(count: number): { label: string; className: string } {
-  if (count <= 0) return { label: "Out of Stock", className: "bg-rose-50 text-rose-600 ring-1 ring-rose-100" };
-  if (count < 10) return { label: "Low Stock", className: "bg-amber-50 text-amber-600 ring-1 ring-amber-100" };
-  return { label: "In Stock", className: "bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100" };
-}
+import {
+  useProductsStore,
+  getStockStatus,
+  stockStatusClasses,
+  firstProductImage,
+} from "@/lib/productsStore";
 
 export default function ProductsPage() {
   const router = useRouter()
   const toast = useToast();
+
+  // Shared store — the table re-renders automatically when products change.
+  const products = useProductsStore((s) => s.products);
+  const deleteProduct = useProductsStore((s) => s.deleteProduct);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [openModal, setOpenModal] = useState(false);
   const { role } = useRole();
   const [openMenu, setOpenMenu] = useState(false);
   const [openBulkModal, setOpenBulkModal] = useState(false);
+  const [openVariantModal, setOpenVariantModal] = useState(false);
   const [filterActive, setFilterActive] = useState(false);
 
-  const [products, setProducts] = useState<ProductDetails[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
-  // DEMO MODE: load hardcoded dummy products instead of calling the backend.
-  const loadProducts = async () => {
-    setLoading(true);
-    setError(null);
-    // brief delay so the shimmer loading state is visible
-    await new Promise((r) => setTimeout(r, 350));
-    setProducts(DUMMY_PRODUCTS);
-    setLoading(false);
-  };
-
+  // DEMO MODE: brief shimmer so the loading state is visible on first paint.
   useEffect(() => {
-    void loadProducts();
+    const t = setTimeout(() => setLoading(false), 350);
+    return () => clearTimeout(t);
   }, []);
 
-  const handleDelete = async (productId: number, name: string) => {
-    // Demo-only: remove from local state, no backend call.
-    setProducts((prev) => prev.filter((p) => p.productId !== productId));
+  // Close the dropdown when clicking outside it.
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setOpenMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  const handleDelete = (productId: number, name: string) => {
+    deleteProduct(productId);
     toast.success(`Product “${name}” deleted`);
   };
 
@@ -68,12 +73,10 @@ export default function ProductsPage() {
     ? products.filter((p) => p.inventoryCount > 0)
     : products;
 
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-
-  const currentProducts = visibleProducts.slice(indexOfFirstItem, indexOfLastItem);
-
   const totalPages = Math.max(1, Math.ceil(visibleProducts.length / itemsPerPage));
+  // Clamp so deletes/filters never leave us stranded on an empty page.
+  const page = Math.min(currentPage, totalPages);
+  const currentProducts = visibleProducts.slice((page - 1) * itemsPerPage, page * itemsPerPage);
 
   return (
     <div className="min-h-screen bg-slate-50 p-6">
@@ -101,7 +104,7 @@ export default function ProductsPage() {
           {filterActive ? "Filtered" : "Filter"}
         </button>
 
-        <div className="relative">
+        <div ref={menuRef} className="relative">
           <button
             onClick={() => setOpenMenu(!openMenu)}
             className="press flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] transition-all hover:shadow-[0_10px_26px_-6px_rgba(37,99,235,0.65)]"
@@ -110,33 +113,47 @@ export default function ProductsPage() {
           </button>
 
           {openMenu && (
-            <div className="animate-scale-in absolute right-0 z-20 mt-2 w-44 origin-top-right overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+            <div className="animate-scale-in absolute right-0 z-20 mt-2 w-52 origin-top-right overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
               <button
                 onClick={() => {
                   setOpenModal(true);
                   setOpenMenu(false);
                 }}
-                className="block w-full px-4 py-2.5 text-left text-sm text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-600"
+                className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-600"
               >
-                Single Product
+                <Package size={16} /> Add Single
               </button>
               <button
                 onClick={() => {
                   setOpenBulkModal(true);
                   setOpenMenu(false);
                 }}
-                className="block w-full px-4 py-2.5 text-left text-sm text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-600"
+                className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-600"
               >
-                Bulk Upload
+                <UploadCloud size={16} /> Bulk Upload
+              </button>
+              <button
+                onClick={() => {
+                  setOpenVariantModal(true);
+                  setOpenMenu(false);
+                }}
+                className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-600"
+              >
+                <Layers size={16} /> Add Variant
               </button>
             </div>
           )}
         </div>
       </div>
 
-      {/* bulkUpLoadModal  */}
+      {/* bulk upload modal */}
       {openBulkModal && (
         <BulkUploadProduct setOpenBulkModal={setOpenBulkModal} />
+      )}
+
+      {/* add variant modal */}
+      {openVariantModal && (
+        <AddVariantModal setOpen={setOpenVariantModal} />
       )}
 
       {/* Table */}
@@ -167,15 +184,6 @@ export default function ProductsPage() {
                   <td><div className="shimmer mx-auto h-3 w-12 rounded" /></td>
                 </tr>
               ))
-            ) : error ? (
-              <tr>
-                <td colSpan={7} className="py-16 text-center text-rose-500">
-                  {error}{" "}
-                  <button onClick={() => void loadProducts()} className="ml-2 underline">
-                    Retry
-                  </button>
-                </td>
-              </tr>
             ) : currentProducts.length === 0 ? (
               <tr>
                 <td colSpan={7} className="py-16 text-center text-slate-500">
@@ -184,8 +192,8 @@ export default function ProductsPage() {
               </tr>
             ) : (
               currentProducts.map((product, idx) => {
-                const stock = stockStatus(product.inventoryCount);
-                const firstImage = product.productImages?.split(",")[0]?.trim();
+                const status = getStockStatus(product);
+                const firstImage = firstProductImage(product.productImages);
                 return (
                   <tr
                     key={product.productId}
@@ -195,7 +203,7 @@ export default function ProductsPage() {
                   >
                     <td className="p-4">
                       <Image
-                        src={firstImage && firstImage.startsWith("http") ? firstImage : "/apple.png"}
+                        src={firstImage ?? "/apple.png"}
                         alt={product.productName}
                         width={40}
                         height={40}
@@ -211,8 +219,8 @@ export default function ProductsPage() {
                     <td className="text-center font-mono-nums">{product.inventoryCount}</td>
 
                     <td className="text-center">
-                      <span className={`rounded-full px-3 py-1 text-xs font-medium ${stock.className}`}>
-                        {stock.label}
+                      <span className={`rounded-full px-3 py-1 text-xs font-medium ${stockStatusClasses(status)}`}>
+                        {status}
                       </span>
                     </td>
 
@@ -257,8 +265,8 @@ export default function ProductsPage() {
       {/* Pagination */}
       <div className="mt-6 flex justify-center gap-2 text-sm">
         <button
-          disabled={currentPage === 1}
-          onClick={() => setCurrentPage(currentPage - 1)}
+          disabled={page === 1}
+          onClick={() => setCurrentPage(page - 1)}
           className="press flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-600 disabled:opacity-40"
         >
           <ChevronLeft size={16} />
@@ -269,7 +277,7 @@ export default function ProductsPage() {
             key={index}
             onClick={() => setCurrentPage(index + 1)}
             className={`press h-9 min-w-9 rounded-lg border px-3 font-medium transition-all ${
-              currentPage === index + 1
+              page === index + 1
                 ? "border-transparent bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-[0_6px_16px_-6px_rgba(37,99,235,0.6)]"
                 : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-600"
             }`}
@@ -279,8 +287,8 @@ export default function ProductsPage() {
         ))}
 
         <button
-          disabled={currentPage === totalPages}
-          onClick={() => setCurrentPage(currentPage + 1)}
+          disabled={page === totalPages}
+          onClick={() => setCurrentPage(page + 1)}
           className="press flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-600 disabled:opacity-40"
         >
           <ChevronRight size={16} />

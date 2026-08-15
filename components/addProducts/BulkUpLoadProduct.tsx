@@ -1,40 +1,176 @@
 "use client";
 
-import { X } from "lucide-react";
+import { useRef, useState } from "react";
+import { X, UploadCloud, FileText, CheckCircle2, AlertTriangle, Download } from "lucide-react";
+import {
+  useProductsStore,
+  deriveStockStatus,
+  type NewProductInput,
+  type StockStatus,
+} from "@/lib/productsStore";
 import { useToast } from "@/components/ui/Toast";
 
 type Props = {
   setOpenBulkModal: (v: boolean) => void;
 };
 
-export default function BulkUploadProduct({ setOpenBulkModal }: Props) {
-  const toast = useToast();
+type ParsedRow = {
+  input: NewProductInput | null;
+  raw: Record<string, string>;
+  errors: string[];
+};
 
-  const handleAdd = () => {
-    toast.success("Bulk upload started — products are being imported");
+const SAMPLE_CSV = `productName,price,inventory,category,description,status
+Bamboo Cutting Board,29.99,45,Home,Eco-friendly kitchen board,In Stock
+Wireless Earbuds,79.5,8,Electronics,True wireless with charging case,Low Stock`;
+
+function pick(row: Record<string, string>, keys: string[]): string {
+  for (const k of keys) {
+    if (row[k] !== undefined && row[k] !== "") return row[k];
+  }
+  return "";
+}
+
+function normalizeStatus(value: string, inventory: number): StockStatus {
+  const v = value.toLowerCase();
+  if (v.includes("out")) return "Out of Stock";
+  if (v.includes("low")) return "Low Stock";
+  if (v.includes("in")) return "In Stock";
+  return deriveStockStatus(inventory);
+}
+
+function rowToInput(raw: Record<string, string>): ParsedRow {
+  const errors: string[] = [];
+  const name = pick(raw, ["productname", "name", "product_name", "product name"]);
+  const priceStr = pick(raw, ["price", "productprice"]);
+  const invStr = pick(raw, ["inventory", "stock", "inventorycount", "quantity"]);
+  const category = pick(raw, ["category"]);
+  const description = pick(raw, ["description", "productdescription"]);
+  const statusStr = pick(raw, ["status", "stockstatus"]);
+
+  if (!name) errors.push("missing name");
+  const price = Number(priceStr);
+  if (!priceStr || Number.isNaN(price) || price <= 0) errors.push("invalid price");
+  const inventory = Number(invStr);
+  if (invStr === "" || Number.isNaN(inventory) || inventory < 0) errors.push("invalid inventory");
+
+  const input: NewProductInput | null =
+    errors.length === 0
+      ? {
+          productName: name,
+          productPrice: price,
+          inventoryCount: inventory,
+          category: category || "Uncategorized",
+          productDescription: description,
+          stockStatus: normalizeStatus(statusStr, inventory),
+          status: "Active",
+        }
+      : null;
+
+  return { input, raw, errors };
+}
+
+function parseCSV(text: string): ParsedRow[] {
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length < 2) return [];
+  const headers = lines[0].split(",").map((h) => h.trim().toLowerCase());
+  return lines.slice(1).map((line) => {
+    const cells = line.split(",").map((c) => c.trim());
+    const raw: Record<string, string> = {};
+    headers.forEach((h, i) => (raw[h] = cells[i] ?? ""));
+    return rowToInput(raw);
+  });
+}
+
+function parseJSON(text: string): ParsedRow[] {
+  const data = JSON.parse(text);
+  const arr = Array.isArray(data) ? data : [data];
+  return arr.map((item: Record<string, unknown>) => {
+    const raw: Record<string, string> = {};
+    Object.entries(item).forEach(([k, v]) => {
+      raw[k.toLowerCase()] = v == null ? "" : String(v);
+    });
+    return rowToInput(raw);
+  });
+}
+
+export default function BulkUploadProduct({ setOpenBulkModal }: Props) {
+  const addProducts = useProductsStore((s) => s.addProducts);
+  const toast = useToast();
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const [fileName, setFileName] = useState("");
+  const [rows, setRows] = useState<ParsedRow[]>([]);
+  const [parseError, setParseError] = useState("");
+
+  const validRows = rows.filter((r) => r.input);
+  const invalidRows = rows.filter((r) => !r.input);
+
+  const handleFile = async (file: File | null) => {
+    if (!file) return;
+    setParseError("");
+    setRows([]);
+    setFileName(file.name);
+
+    const isJson = file.name.toLowerCase().endsWith(".json") || file.type.includes("json");
+    const isCsv = file.name.toLowerCase().endsWith(".csv") || file.type.includes("csv");
+    if (!isJson && !isCsv) {
+      setParseError("Unsupported file type. Please upload a CSV or JSON file.");
+      return;
+    }
+
+    try {
+      const text = await file.text();
+      const parsed = isJson ? parseJSON(text) : parseCSV(text);
+      if (parsed.length === 0) {
+        setParseError("No rows found in the file.");
+        return;
+      }
+      setRows(parsed);
+    } catch {
+      setParseError("Could not parse the file. Please check the format.");
+    }
+  };
+
+  const handleImport = () => {
+    if (validRows.length === 0) {
+      toast.error("No valid rows to import");
+      return;
+    }
+    const count = addProducts(validRows.map((r) => r.input as NewProductInput));
+    toast.success(`Bulk upload complete — ${count} product${count === 1 ? "" : "s"} added`);
     setOpenBulkModal(false);
   };
 
-  const handleDraft = () => {
-    toast.info("Bulk upload saved as draft");
-    setOpenBulkModal(false);
+  const downloadSample = () => {
+    const blob = new Blob([SAMPLE_CSV], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "sample-products.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.info("Sample template downloaded");
   };
 
   return (
     <div className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
-
-      <div className="animate-pop-in w-200 max-w-[95vw] rounded-2xl bg-white p-8 shadow-2xl">
-
+      <div className="animate-pop-in w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl sm:p-8">
         {/* Header */}
-        <div className="mb-8 flex items-center justify-between">
-          <h2 className="text-xl font-semibold text-[#161A21]">Bulk Upload</h2>
-
+        <div className="mb-6 flex items-center justify-between">
+          <div>
+            <h2 className="text-xl font-bold text-slate-900">Bulk Upload</h2>
+            <p className="text-sm text-slate-500">Import products from a CSV or JSON file.</p>
+          </div>
           <div className="flex items-center gap-3">
             <button
-              onClick={() => toast.info("Sample template downloaded")}
-              className="press rounded-lg border-2 border-blue-500 px-6 py-3 text-sm font-medium text-blue-600 transition-colors hover:bg-blue-50"
+              onClick={downloadSample}
+              className="press flex items-center gap-2 rounded-lg border-2 border-blue-500 px-4 py-2 text-sm font-medium text-blue-600 transition-colors hover:bg-blue-50"
             >
-              Download Sample Template
+              <Download size={16} /> Sample CSV
             </button>
             <button
               onClick={() => setOpenBulkModal(false)}
@@ -46,50 +182,92 @@ export default function BulkUploadProduct({ setOpenBulkModal }: Props) {
           </div>
         </div>
 
-        {/* Upload Section */}
-        <div className="mb-4">
-          <h3 className="mb-1 text-sm font-semibold text-[#161A21]">Upload Files</h3>
+        {/* Upload zone */}
+        <input
+          ref={fileRef}
+          type="file"
+          accept=".csv,.json,text/csv,application/json"
+          className="hidden"
+          onChange={(e) => {
+            handleFile(e.target.files?.[0] ?? null);
+            e.target.value = "";
+          }}
+        />
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          className="flex h-36 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-slate-400 transition-colors hover:border-blue-400 hover:bg-blue-50/40 hover:text-blue-500"
+        >
+          <UploadCloud size={30} />
+          <span className="text-sm font-medium">
+            {fileName ? "Choose a different file" : "Click to upload CSV or JSON"}
+          </span>
+          <span className="text-xs">Supported: .csv, .json</span>
+        </button>
 
-          <div className="mb-3 flex justify-between text-xs text-gray-400">
-            <span>Supported files (CSV or XLSX ONLY)</span>
-            <span>Max 1000 products/upload</span>
+        {fileName && (
+          <div className="mt-3 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
+            <FileText size={16} className="text-blue-500" />
+            <span className="font-medium">{fileName}</span>
           </div>
+        )}
 
-          {/* Drag Drop Area */}
+        {parseError && (
+          <div className="mt-3 flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-600">
+            <AlertTriangle size={16} /> {parseError}
+          </div>
+        )}
+
+        {/* Parse summary */}
+        {rows.length > 0 && (
+          <div className="mt-4">
+            <div className="mb-2 flex items-center gap-4 text-sm">
+              <span className="flex items-center gap-1.5 font-medium text-emerald-600">
+                <CheckCircle2 size={15} /> {validRows.length} valid
+              </span>
+              {invalidRows.length > 0 && (
+                <span className="flex items-center gap-1.5 font-medium text-rose-600">
+                  <AlertTriangle size={15} /> {invalidRows.length} skipped
+                </span>
+              )}
+            </div>
+            <div className="max-h-44 space-y-1.5 overflow-y-auto rounded-lg border border-slate-100 p-2">
+              {rows.map((row, i) => (
+                <div
+                  key={i}
+                  className={`flex items-center justify-between rounded-md px-3 py-1.5 text-sm ${
+                    row.input ? "bg-emerald-50/60" : "bg-rose-50/60"
+                  }`}
+                >
+                  <span className="truncate font-medium text-slate-700">
+                    {pick(row.raw, ["productname", "name", "product_name"]) || "(no name)"}
+                  </span>
+                  <span className={row.input ? "text-xs text-emerald-600" : "text-xs text-rose-500"}>
+                    {row.input ? "Ready" : row.errors.join(", ")}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Footer */}
+        <div className="mt-6 flex justify-end gap-3 border-t border-slate-100 pt-5">
           <button
-            onClick={() => toast.info("File picker opened")}
-            className="flex h-40 w-full items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-sm text-slate-400 transition-colors hover:border-blue-400 hover:bg-blue-50/40 hover:text-blue-500"
+            onClick={() => setOpenBulkModal(false)}
+            className="press rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50"
           >
-            Drag &amp; Drop CSV / XLSX File — or click to browse
+            Cancel
+          </button>
+          <button
+            onClick={handleImport}
+            disabled={validRows.length === 0}
+            className="press rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] transition-all hover:shadow-[0_10px_26px_-6px_rgba(37,99,235,0.65)] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Import {validRows.length > 0 ? `${validRows.length} ` : ""}Product{validRows.length === 1 ? "" : "s"}
           </button>
         </div>
-
-        {/* Progress Bar */}
-        <div className="mb-6 h-1.5 w-full rounded bg-slate-200">
-          <div className="h-1.5 w-1/3 rounded bg-emerald-500 transition-all" />
-        </div>
-
-        {/* Footer Buttons */}
-        <div className="flex justify-center gap-6">
-
-          <button
-            onClick={handleDraft}
-            className="press min-w-40 rounded-lg border border-slate-300 px-8 py-3 text-sm text-gray-700 transition-colors hover:bg-slate-50"
-          >
-            Save as Draft
-          </button>
-
-          <button
-            onClick={handleAdd}
-            className="press min-w-40 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-10 py-3 text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] transition-all hover:shadow-[0_10px_26px_-6px_rgba(37,99,235,0.65)]"
-          >
-            Add
-          </button>
-
-        </div>
-
       </div>
-
     </div>
   );
 }
