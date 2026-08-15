@@ -1,11 +1,25 @@
 // Central client for the Java (Spring Boot) e-commerce backend.
 // All admin dashboard data now flows through these helpers instead of the
-// old local JSON API routes. Requests are made directly from the browser to
-// the backend (CORS is enabled for this origin) with a JWT Bearer token.
+// old local JSON API routes.
+//
+// In the browser, requests go through a same-origin Next.js rewrite proxy
+// ("/api-proxy/...", see next.config.ts) rather than hitting the backend
+// directly. The backend rejects anonymous CORS preflight (OPTIONS) requests on
+// secured routes with 401, which the browser surfaces as "Failed to fetch";
+// routing through the proxy removes the preflight entirely and also avoids
+// http/https mixed-content blocking. On the server we call the backend directly.
 
+// Absolute backend URL, sourced from .env.local (NEXT_PUBLIC_API_BASE_URL) with
+// a hardcoded fallback. Used for server-side calls and diagnostics.
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ||
   "http://3.218.7.19:8080";
+
+// Browser requests are prefixed with this and proxied by Next (next.config.ts).
+const CLIENT_PROXY_PREFIX = "/api-proxy";
+
+// Abort a request that hangs; the backend has been observed responding slowly.
+const REQUEST_TIMEOUT_MS = 20000;
 
 const TOKEN_KEY = "sonny_admin_token";
 const USER_KEY = "sonny_admin_user";
@@ -65,12 +79,21 @@ export function isAuthenticated(): boolean {
 
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  // True when the request never got a response (offline, DNS/connection
+  // failure, CORS block, or timeout) rather than an HTTP error status.
+  isNetworkError: boolean;
+  constructor(message: string, status: number, isNetworkError = false) {
     super(message);
     this.status = status;
+    this.isNetworkError = isNetworkError;
     this.name = "ApiError";
   }
 }
+
+// User-facing copy for the "couldn't reach the backend" case. Surface this in
+// UI (e.g. a toast/banner) when `error instanceof ApiError && error.isNetworkError`.
+export const BACKEND_UNREACHABLE_MESSAGE =
+  "Can't reach the server right now. Please check your connection and try again in a moment.";
 
 type QueryValue = string | number | boolean | undefined | null;
 
@@ -82,9 +105,17 @@ type FetchOptions = {
 };
 
 function buildUrl(path: string, query?: Record<string, QueryValue>): string {
-  const url = new URL(
-    path.startsWith("http") ? path : `${API_BASE_URL}${path}`
-  );
+  let target: string;
+  if (path.startsWith("http")) {
+    target = path;
+  } else if (typeof window !== "undefined") {
+    // Browser: same-origin proxy path (rewritten by Next to the backend).
+    target = `${window.location.origin}${CLIENT_PROXY_PREFIX}${path}`;
+  } else {
+    // Server: hit the backend directly.
+    target = `${API_BASE_URL}${path}`;
+  }
+  const url = new URL(target);
   if (query) {
     for (const [key, value] of Object.entries(query)) {
       if (value !== undefined && value !== null && value !== "") {
@@ -111,11 +142,33 @@ export async function apiFetch<T>(
     if (token) headers["Authorization"] = `Bearer ${token}`;
   }
 
-  const response = await fetch(buildUrl(path, query), {
-    method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  // Time-box the request so a hung/slow backend fails fast with a clear error
+  // instead of leaving the UI spinning indefinitely.
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  let response: Response;
+  try {
+    response = await fetch(buildUrl(path, query), {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: controller.signal,
+    });
+  } catch (err) {
+    // fetch rejects (rather than resolving) on network-level failures:
+    // offline, connection refused, DNS error, CORS block, or an abort/timeout.
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw new ApiError(
+        "The server took too long to respond. Please try again.",
+        0,
+        true
+      );
+    }
+    throw new ApiError(BACKEND_UNREACHABLE_MESSAGE, 0, true);
+  } finally {
+    clearTimeout(timeoutId);
+  }
 
   const text = await response.text();
   let payload: unknown = null;
@@ -201,6 +254,12 @@ export type AdminOrderDetail = {
   orderDate: string;
   status: string;
   paymentStatus: string;
+  paymentMethod?: string;
+  orderType?: string;
+  shippingAddress?: string;
+  trackingNumber?: string;
+  carrier?: string;
+  estimatedDelivery?: string;
   totalAmount: number;
   totals?: {
     subtotal?: number;
@@ -209,11 +268,18 @@ export type AdminOrderDetail = {
     total?: number;
   };
   items?: Array<{
+    productId?: number;
     productName?: string;
     quantity?: number;
     price?: number;
+    image?: string;
   }>;
-  timeline?: Array<{ status?: string }>;
+  timeline?: Array<{
+    status?: string;
+    date?: string;
+    note?: string;
+    completed?: boolean;
+  }>;
 };
 
 export type AdminOrderCustomer = {

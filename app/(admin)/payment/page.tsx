@@ -34,7 +34,7 @@ export default function PaymentPage() {
         action={
           <Link
             href="/settings"
-            className="inline-flex items-center gap-2 rounded-lg bg-[#3C87E9] px-3 py-2 text-sm font-medium text-white transition hover:bg-[#2d72c7]"
+            className="press inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] transition-all hover:shadow-[0_10px_26px_-6px_rgba(37,99,235,0.65)]"
           >
             Review settings
             <ArrowRight className="h-4 w-4" />

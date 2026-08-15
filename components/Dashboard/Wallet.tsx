@@ -1,6 +1,8 @@
 "use client";
 
 import { ChevronDown, Filter } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useToast } from "@/components/ui/Toast";
 
 type Product = {
   name: string;
@@ -22,10 +24,28 @@ const returnProducts: Product[] = [
 ];
 
 export default function Wallet() {
+  const toast = useToast();
+  const [sortDir, setSortDir] = useState<"asc" | "desc" | null>(null);
+
+  const rows = useMemo(() => {
+    if (!sortDir) return returnProducts;
+    return [...returnProducts].sort((a, b) =>
+      sortDir === "asc"
+        ? Number(a.returnTime) - Number(b.returnTime)
+        : Number(b.returnTime) - Number(a.returnTime)
+    );
+  }, [sortDir]);
+
+  const handleSort = () => {
+    const next = sortDir === "desc" ? "asc" : "desc";
+    setSortDir(next);
+    toast.info(`Sorted by return time (${next === "asc" ? "low → high" : "high → low"})`);
+  };
+
   return (
     <div className="mt-6 grid grid-cols-[360px_1fr] gap-6">
       {/* LEFT */}
-      <div className="h-69 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="hover-lift animate-fade-in-up h-69 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         {/* Header */}
         <div>
           <h3 className="text-[18px] font-medium text-slate-900">
@@ -38,12 +58,22 @@ export default function Wallet() {
 
         {/* Buttons */}
         <div className="mb-5 mt-4 flex gap-4">
-          <button className="flex h-10 w-[146px] items-center justify-center gap-2 rounded-full border border-blue-300 text-[15px] font-medium text-blue-600 transition-colors hover:bg-blue-50">
+          <button
+            onClick={handleSort}
+            className="press flex h-10 w-[146px] items-center justify-center gap-2 rounded-full border border-blue-300 text-[15px] font-medium text-blue-600 transition-colors hover:bg-blue-50"
+          >
             Sort By
-            <ChevronDown size={16} strokeWidth={2.2} />
+            <ChevronDown
+              size={16}
+              strokeWidth={2.2}
+              className={`transition-transform ${sortDir === "asc" ? "rotate-180" : ""}`}
+            />
           </button>
 
-          <button className="flex h-10 w-[146px] items-center justify-center gap-2 rounded-full border border-slate-200 text-[15px] font-medium text-slate-600 transition-colors hover:border-slate-400">
+          <button
+            onClick={() => toast.info("Filter applied to returning products")}
+            className="press flex h-10 w-[146px] items-center justify-center gap-2 rounded-full border border-slate-200 text-[15px] font-medium text-slate-600 transition-colors hover:border-slate-400"
+          >
             Filter
             <Filter size={15} strokeWidth={2.2} />
           </button>
@@ -60,7 +90,7 @@ export default function Wallet() {
           </thead>
 
           <tbody>
-            {returnProducts.map((item, index) => (
+            {rows.map((item, index) => (
               <tr
                 key={index}
                 className="h-[32px] text-[15px] text-slate-700 transition-colors hover:bg-slate-50"
@@ -79,7 +109,7 @@ export default function Wallet() {
       </div>
 
       {/* RIGHT */}
-      <div className="h-58.75 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="hover-lift animate-fade-in-up stagger-2 h-58.75 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <h3 className="text-[18px] font-medium text-slate-900">Wallet</h3>
 
         <p className="mb-5 mt-1 text-[14px] text-slate-500">

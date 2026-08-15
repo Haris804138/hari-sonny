@@ -1,15 +1,44 @@
 "use client";
 
-import { ArrowRight, Lock, Mail, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  ShieldCheck,
+  Sparkles,
+  BarChart3,
+  Zap,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { authApi, isAuthenticated, saveSession } from "@/lib/api";
 
+const highlights = [
+  {
+    icon: ShieldCheck,
+    title: "Bank-grade security",
+    desc: "Encrypted sessions with role-based access controls.",
+  },
+  {
+    icon: BarChart3,
+    title: "Real-time insights",
+    desc: "Live revenue, orders, and inventory analytics.",
+  },
+  {
+    icon: Zap,
+    title: "Lightning fast",
+    desc: "A snappy console built for modern commerce teams.",
+  },
+];
+
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -38,54 +67,82 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_#eef6ff,_#f8fbff_48%,_#f3f7fc)] px-4 py-10 sm:px-6 lg:px-8">
-      <div className="mx-auto flex max-w-6xl flex-col overflow-hidden rounded-[28px] border border-[#D9E2EC] bg-white shadow-[0_24px_80px_rgba(22,26,33,0.08)] lg:flex-row">
-        <div className="flex flex-1 flex-col justify-between bg-[#0F172A] p-8 text-white sm:p-10 lg:p-12">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm text-slate-200">
+    <div className="bg-animated-gradient flex min-h-screen items-center justify-center px-4 py-10 sm:px-6 lg:px-8">
+      <div className="animate-scale-in mx-auto flex w-full max-w-5xl flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_30px_90px_-20px_rgba(15,23,42,0.25)] lg:flex-row">
+        {/* ===== LEFT — brand panel ===== */}
+        <div className="relative flex flex-1 flex-col justify-between overflow-hidden bg-gradient-to-br from-[#0F172A] via-[#152242] to-[#1E293B] p-8 text-white sm:p-10 lg:p-12">
+          {/* decorative blobs */}
+          <div className="animate-float pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-blue-500/25 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-20 -left-10 h-56 w-56 rounded-full bg-indigo-500/20 blur-3xl" />
+
+          <div className="relative">
+            <div className="animate-fade-in-down inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-3 py-1 text-sm text-slate-200 backdrop-blur">
               <Sparkles className="h-4 w-4 text-[#7EC8FF]" />
               Sonny Admin Console
             </div>
-            <h1 className="mt-6 text-3xl font-semibold sm:text-4xl">
-              Manage your store with a premium admin experience.
+            <h1 className="animate-fade-in-up mt-6 text-3xl font-bold leading-tight sm:text-4xl">
+              Manage your store with a{" "}
+              <span className="bg-gradient-to-r from-sky-300 to-indigo-300 bg-clip-text text-transparent">
+                premium
+              </span>{" "}
+              admin experience.
             </h1>
-            <p className="mt-4 max-w-md text-sm leading-6 text-slate-300 sm:text-base">
-              Track orders, payments, inventory, and team access from one clean control center designed for modern commerce.
+            <p className="animate-fade-in-up stagger-2 mt-4 max-w-md text-sm leading-6 text-slate-300 sm:text-base">
+              Track orders, payments, inventory, and team access from one clean
+              control center designed for modern commerce.
             </p>
           </div>
 
-          <div className="mt-8 rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur">
-            <div className="flex items-center gap-3">
-              <div className="rounded-full bg-[#3C87E9]/25 p-2 text-[#7EC8FF]">
-                <ShieldCheck className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="font-medium">Secure login</p>
-                <p className="text-sm text-slate-300">Protected sessions with encrypted access and role-based controls.</p>
-              </div>
-            </div>
+          <div className="relative mt-10 space-y-3">
+            {highlights.map((h, i) => {
+              const Icon = h.icon;
+              return (
+                <div
+                  key={h.title}
+                  className="animate-fade-in-left flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur transition-colors hover:bg-white/10"
+                  style={{ animationDelay: `${0.2 + i * 0.1}s` }}
+                >
+                  <div className="rounded-xl bg-[#3C87E9]/25 p-2 text-[#7EC8FF]">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold">{h.title}</p>
+                    <p className="text-xs text-slate-300">{h.desc}</p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
+        {/* ===== RIGHT — form ===== */}
         <div className="flex-1 p-8 sm:p-10 lg:p-12">
           <div className="mx-auto max-w-md">
-            <div className="mb-6">
-              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#3C87E9]">Welcome back</p>
-              <h2 className="mt-2 text-2xl font-semibold text-[#161A21]">Sign in to your dashboard</h2>
-              <p className="mt-2 text-sm text-[#697586]">Enter your credentials to continue managing your store.</p>
+            <div className="animate-fade-in-up mb-6">
+              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#3C87E9]">
+                Welcome back
+              </p>
+              <h2 className="mt-2 text-2xl font-bold text-[#161A21]">
+                Sign in to your dashboard
+              </h2>
+              <p className="mt-2 text-sm text-[#697586]">
+                Enter your credentials to continue managing your store.
+              </p>
             </div>
 
             {error && (
-              <div className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">
+              <div className="animate-fade-in-down mb-4 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-600">
                 {error}
               </div>
             )}
 
-            <form className="space-y-4" onSubmit={handleSubmit}>
+            <form className="animate-fade-in-up stagger-2 space-y-4" onSubmit={handleSubmit}>
               <label className="block">
-                <span className="mb-2 block text-sm font-medium text-[#161A21]">Email address</span>
-                <div className="flex items-center rounded-xl border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-3">
-                  <Mail className="mr-2 h-4 w-4 text-[#697586]" />
+                <span className="mb-2 block text-sm font-medium text-[#161A21]">
+                  Email address
+                </span>
+                <div className="group flex items-center rounded-xl border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-3 transition-all focus-within:border-[#3C87E9] focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100">
+                  <Mail className="mr-2 h-4 w-4 text-[#697586] transition-colors group-focus-within:text-[#3C87E9]" />
                   <input
                     type="email"
                     value={email}
@@ -98,33 +155,75 @@ export default function LoginPage() {
               </label>
 
               <label className="block">
-                <span className="mb-2 block text-sm font-medium text-[#161A21]">Password</span>
-                <div className="flex items-center rounded-xl border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-3">
-                  <Lock className="mr-2 h-4 w-4 text-[#697586]" />
+                <span className="mb-2 block text-sm font-medium text-[#161A21]">
+                  Password
+                </span>
+                <div className="group flex items-center rounded-xl border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-3 transition-all focus-within:border-[#3C87E9] focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100">
+                  <Lock className="mr-2 h-4 w-4 text-[#697586] transition-colors group-focus-within:text-[#3C87E9]" />
                   <input
-                    type="password"
+                    type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
                     className="w-full bg-transparent text-sm outline-none"
                     placeholder="Enter your password"
                     required
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((s) => !s)}
+                    className="ml-2 text-[#697586] transition-colors hover:text-[#3C87E9]"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
                 </div>
               </label>
+
+              <div className="flex items-center justify-between text-sm">
+                <label className="flex cursor-pointer items-center gap-2 text-[#697586]">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 rounded border-slate-300 accent-[#3C87E9]"
+                  />
+                  Remember me
+                </label>
+                <Link
+                  href="#"
+                  className="font-medium text-[#3C87E9] transition-colors hover:text-[#2d72c7]"
+                >
+                  Forgot password?
+                </Link>
+              </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#3C87E9] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#2d72c7] disabled:cursor-not-allowed disabled:bg-[#9CBFE9]"
+                className="press group flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#3C87E9] to-[#2563eb] px-4 py-3 text-sm font-semibold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,0.6)] transition-all hover:shadow-[0_14px_30px_-8px_rgba(37,99,235,0.7)] disabled:cursor-not-allowed disabled:opacity-70"
               >
-                {loading ? "Signing in..." : "Sign in"}
-                <ArrowRight className="h-4 w-4" />
+                {loading ? (
+                  <>
+                    <span className="spinner h-4 w-4" />
+                    Signing in...
+                  </>
+                ) : (
+                  <>
+                    Sign in
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  </>
+                )}
               </button>
             </form>
 
             <div className="mt-6 text-center text-sm text-[#697586]">
-              Don't have an account?{" "}
-              <Link href="/register" className="font-semibold text-[#3C87E9] hover:text-[#2d72c7]">
+              Don&apos;t have an account?{" "}
+              <Link
+                href="/register"
+                className="font-semibold text-[#3C87E9] transition-colors hover:text-[#2d72c7]"
+              >
                 Sign up here
               </Link>
             </div>
