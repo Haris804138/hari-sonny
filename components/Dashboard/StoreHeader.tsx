@@ -25,10 +25,10 @@ export default function StoreHeader({
   plan,
 }: StoreHeaderProps) {
   const pill =
-    "border border-slate-200 bg-white rounded-lg text-slate-600 font-semibold text-[16px]";
+    "border border-slate-200 bg-white rounded-xl text-slate-600 font-semibold text-[16px] transition-all duration-200 hover:border-blue-200 hover:shadow-sm";
 
   return (
-    <div className="my-6 flex w-full items-start justify-between gap-6">
+    <div className="animate-fade-in-up my-6 flex w-full items-start justify-between gap-6">
       {/* LEFT */}
       <div className="flex flex-1 flex-col gap-4">
         {/* TOP */}
@@ -102,7 +102,7 @@ export default function StoreHeader({
       </div>
 
       {/* BUTTON */}
-      <button className="flex h-12 items-center gap-2 rounded-lg bg-blue-600 px-5 shadow-sm transition hover:bg-blue-700">
+      <button className="press flex h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] transition-all hover:shadow-[0_10px_26px_-6px_rgba(37,99,235,0.65)]">
         <FileText size={20} className="text-white" />
         <span className="text-[18px] font-bold text-white">Generate Report</span>
       </button>

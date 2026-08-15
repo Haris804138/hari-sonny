@@ -223,10 +223,10 @@ export default function HelpPage() {
             {loading ? (
               <div className="mt-4 space-y-3">
                 {Array.from({ length: 3 }).map((_, index) => (
-                  <div key={index} className="animate-pulse rounded-xl border border-[#D9E2EC] p-4">
-                    <div className="h-3 w-32 rounded bg-gray-200" />
-                    <div className="mt-3 h-3 w-full rounded bg-gray-200" />
-                    <div className="mt-2 h-3 w-4/5 rounded bg-gray-200" />
+                  <div key={index} className="rounded-xl border border-slate-200 p-4">
+                    <div className="h-3 w-32 rounded shimmer" />
+                    <div className="mt-3 h-3 w-full rounded shimmer" />
+                    <div className="mt-2 h-3 w-4/5 rounded shimmer" />
                   </div>
                 ))}
               </div>

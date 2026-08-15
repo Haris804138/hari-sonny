@@ -53,7 +53,7 @@ function ProductTable({
   positive: boolean;
 }) {
   return (
-    <div className="w-full rounded-xl border border-slate-200 bg-white px-4 py-6 shadow-sm">
+    <div className="hover-lift animate-fade-in-up w-full rounded-2xl border border-slate-200 bg-white px-4 py-6 shadow-sm">
       {/* Header */}
       <div className="flex items-center gap-2">
         <span
@@ -95,7 +95,7 @@ function ProductTable({
             {data.map((item, index) => (
               <tr
                 key={index}
-                className="h-13 rounded-lg text-[15px] text-slate-700 transition-colors hover:bg-slate-50"
+                className="h-13 rounded-lg text-[15px] text-slate-700 transition-colors hover:bg-blue-50/60"
               >
                 <td className="whitespace-pre-line leading-6">{item.name}</td>
                 <td className="text-center font-mono-nums text-slate-500">

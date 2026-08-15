@@ -2,8 +2,20 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Filter, ArrowUpDown, Trash2 } from "lucide-react";
-import Image from "next/image";
+import {
+  Filter,
+  ArrowUpDown,
+  Trash2,
+  Eye,
+  Download,
+  Package,
+  Clock,
+  Loader,
+  Truck,
+  CheckCircle2,
+  ArrowUpRight,
+  type LucideIcon,
+} from "lucide-react";
 import HeaderActions from "@/components/Dashboard/HeaderActions";
 import {
   type AdminOrderListItem,
@@ -16,10 +28,10 @@ const pagesPerGroup = 3;
 
 function badge(status: string) {
   const s = status?.toLowerCase() ?? "";
-  if (s.includes("deliver")) return "bg-green-100 text-green-700";
-  if (s.includes("ship")) return "bg-orange-100 text-orange-700";
-  if (s.includes("process")) return "bg-blue-100 text-blue-700";
-  return "bg-yellow-100 text-yellow-700";
+  if (s.includes("deliver")) return "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100";
+  if (s.includes("ship")) return "bg-orange-50 text-orange-700 ring-1 ring-orange-100";
+  if (s.includes("process")) return "bg-blue-50 text-blue-700 ring-1 ring-blue-100";
+  return "bg-amber-50 text-amber-700 ring-1 ring-amber-100";
 }
 
 function formatDate(value: string) {
@@ -40,6 +52,7 @@ export default function OrdersPage() {
   const loadOrders = async (page: number) => {
     setLoading(true);
     setError(null);
+    await new Promise((r) => setTimeout(r, 300));
     const start = (page - 1) * itemsPerPage;
     setOrders(DUMMY_ORDERS.slice(start, start + itemsPerPage));
     setTotalPages(Math.max(1, Math.ceil(DUMMY_ORDERS.length / itemsPerPage)));
@@ -53,16 +66,21 @@ export default function OrdersPage() {
   }, [currentPage]);
 
   const handleDelete = async (orderId: number) => {
-    // Demo-only: remove from local state, no backend call.
     setOrders((prev) => prev.filter((o) => o.orderId !== orderId));
   };
 
-  const stats = [
-    { title: "All Orders", value: summary?.totalOrders ?? 0, delta: 0, color: "green" },
-    { title: "Pending", value: summary?.pending ?? 0, delta: summary?.pendingDelta ?? 0, color: "green" },
-    { title: "Processing", value: summary?.processing ?? 0, delta: summary?.processingDelta ?? 0, color: "orange" },
-    { title: "Shipped", value: summary?.shipped ?? 0, delta: summary?.shippedDelta ?? 0, color: "red" },
-    { title: "Delivered", value: summary?.delivered ?? 0, delta: summary?.deliveredDelta ?? 0, color: "green" },
+  const stats: {
+    title: string;
+    value: number;
+    delta: number;
+    icon: LucideIcon;
+    tint: string;
+  }[] = [
+    { title: "All Orders", value: summary?.totalOrders ?? 0, delta: 0, icon: Package, tint: "bg-blue-50 text-blue-600" },
+    { title: "Pending", value: summary?.pending ?? 0, delta: summary?.pendingDelta ?? 0, icon: Clock, tint: "bg-amber-50 text-amber-600" },
+    { title: "Processing", value: summary?.processing ?? 0, delta: summary?.processingDelta ?? 0, icon: Loader, tint: "bg-violet-50 text-violet-600" },
+    { title: "Shipped", value: summary?.shipped ?? 0, delta: summary?.shippedDelta ?? 0, icon: Truck, tint: "bg-orange-50 text-orange-600" },
+    { title: "Delivered", value: summary?.delivered ?? 0, delta: summary?.deliveredDelta ?? 0, icon: CheckCircle2, tint: "bg-emerald-50 text-emerald-600" },
   ];
 
   const currentGroup = Math.floor((currentPage - 1) / pagesPerGroup);
@@ -72,64 +90,65 @@ export default function OrdersPage() {
   for (let i = startPage; i <= endPage; i++) pages.push(i);
 
   return (
-    <div className="p-6 bg-gray-50 min-h-screen">
+    <div className="min-h-screen bg-slate-50 p-6">
 
       {/* HEADER */}
-      <header className=" px-6 py-4 flex items-center justify-between">
+      <header className="animate-fade-in-down flex items-center justify-between py-2">
         <div>
-          <h1 className="text-2xl font-bold text-[#161A21]">Orders</h1>
-          <p className="text-sm text-gray-500">Business performance overview</p>
+          <h1 className="text-2xl font-bold text-slate-900">Orders</h1>
+          <p className="text-sm text-slate-500">Track and manage all customer orders</p>
         </div>
-
         <HeaderActions />
       </header>
 
       {/* export btn */}
-      <div className="flex my-5">
-        <div className="ml-auto bg-[#3C87E9] rounded-lg px-5 py-3 flex items-center gap-2 h-12 cursor-pointer">
-          <Image src='/export.png' alt="export icon" width={20} height={20} />
-          <span className="text-[#FEFBF6] text-[20px] font-bold"> Export</span>
-        </div>
+      <div className="my-5 flex">
+        <button className="press ml-auto flex h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] transition-all hover:shadow-[0_10px_26px_-6px_rgba(37,99,235,0.65)]">
+          <Download size={18} />
+          <span className="text-base font-bold">Export</span>
+        </button>
       </div>
 
       {/* STATS */}
-      <div className="flex justify-between mb-6">
+      <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         {stats.map((s, i) => {
-          const badgeColor =
-            s.color === "green" ? "bg-green-600" : s.color === "orange" ? "bg-orange-500" : "bg-red-600";
+          const Icon = s.icon;
           return (
             <div
               key={i}
-              className="border border-[#D3DCE3] rounded-lg px-4 py-6 flex flex-col gap-4 w-43.5 h-40"
+              className="hover-lift animate-fade-in-up flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-5 shadow-sm"
+              style={{ animationDelay: `${i * 0.06}s` }}
             >
               <div className="flex items-center justify-between">
-                <div className="w-6 h-6">📦</div>
-                <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-white text-xs ${badgeColor}`}>
-                  ↗ {s.delta > 0 ? "+" : ""}{s.delta}%
+                <div className={`rounded-xl p-2 ${s.tint}`}>
+                  <Icon size={18} />
+                </div>
+                <div className="flex items-center gap-0.5 rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-600">
+                  <ArrowUpRight size={12} /> {s.delta > 0 ? "+" : ""}{s.delta}%
                 </div>
               </div>
-              <p className="text-[#697586] text-sm">{s.title}</p>
-              <h2 className="text-2xl font-bold text-[#161A21]">{s.value}</h2>
+              <p className="text-sm text-slate-500">{s.title}</p>
+              <h2 className="font-mono-nums text-2xl font-bold text-slate-900">{s.value}</h2>
             </div>
           );
         })}
       </div>
 
       {/* 2 btns */}
-      <div className="flex justify-end gap-2 p-4 text-gray-600 ">
-        <button className="border border-[#D3DCE3] px-3 py-1 rounded-lg flex items-center gap-2 text-sm">
+      <div className="mb-3 flex justify-end gap-2">
+        <button className="press flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition-all hover:border-blue-300 hover:text-blue-600 hover:shadow-sm">
           <Filter size={14} /> Filter
         </button>
-        <button className="border border-[#D3DCE3] px-3 py-1 rounded-lg flex items-center gap-2 text-sm">
+        <button className="press flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition-all hover:border-blue-300 hover:text-blue-600 hover:shadow-sm">
           <ArrowUpDown size={14} /> Sort By
         </button>
       </div>
 
       {/* TABLE */}
-      <div className="bg-white border border-[#D3DCE3] rounded-2xl ">
-        <table className="w-full text-sm rounded-2xl text-[#161A21]">
-          <thead className=" ">
-            <tr className="text-left rounded-2xl">
+      <div className="animate-fade-in-up overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <table className="w-full text-sm text-slate-700">
+          <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <tr className="text-left">
               <th className="p-4">Order ID</th>
               <th>Customer</th>
               <th>Item</th>
@@ -142,12 +161,16 @@ export default function OrdersPage() {
 
           <tbody>
             {loading ? (
-              <tr>
-                <td colSpan={7} className="py-16 text-center text-gray-500">Loading orders…</td>
-              </tr>
+              Array.from({ length: 6 }).map((_, i) => (
+                <tr key={i} className="border-t border-slate-100">
+                  {Array.from({ length: 7 }).map((__, j) => (
+                    <td key={j} className="p-4"><div className="shimmer h-3 w-full max-w-24 rounded" /></td>
+                  ))}
+                </tr>
+              ))
             ) : error ? (
               <tr>
-                <td colSpan={7} className="py-16 text-center text-red-500">
+                <td colSpan={7} className="py-16 text-center text-rose-500">
                   {error}{" "}
                   <button onClick={() => void loadOrders(currentPage)} className="ml-2 underline">
                     Retry
@@ -156,30 +179,40 @@ export default function OrdersPage() {
               </tr>
             ) : orders.length === 0 ? (
               <tr>
-                <td colSpan={7} className="py-16 text-center text-gray-500">No orders found.</td>
+                <td colSpan={7} className="py-16 text-center text-slate-500">No orders found.</td>
               </tr>
             ) : (
-              orders.map((o) => (
-                <tr key={o.orderId} className="border border-[#D3DCE3] hover:bg-gray-50">
-                  <td className="p-4">{o.orderId}</td>
+              orders.map((o, idx) => (
+                <tr
+                  key={o.orderId}
+                  className="animate-fade-in-up border-t border-slate-100 transition-colors hover:bg-blue-50/50"
+                  style={{ animationDelay: `${idx * 0.04}s` }}
+                >
+                  <td className="p-4 font-mono-nums font-medium text-slate-800">#{o.orderId}</td>
                   <td>{o.customerName}</td>
                   <td>{o.itemSummary}</td>
-                  <td>{formatDate(o.orderDate)}</td>
+                  <td className="font-mono-nums text-slate-500">{formatDate(o.orderDate)}</td>
                   <td>
-                    <span className={`px-2 py-1 rounded-full text-xs ${badge(o.status)}`}>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${badge(o.status)}`}>
                       {o.status}
                     </span>
                   </td>
-                  <td>{o.orderType}</td>
-                  <td className="flex justify-center gap-3 py-4">
-                    <Link href={`/orders/${o.orderId}`}>
-                      <Image src="/view.png" alt="view icon" width={20} height={20} className="cursor-pointer" />
-                    </Link>
-                    <Trash2
-                      size={16}
-                      className="text-red-500 cursor-pointer"
-                      onClick={() => void handleDelete(o.orderId)}
-                    />
+                  <td className="text-slate-500">{o.orderType}</td>
+                  <td className="py-4">
+                    <div className="flex justify-center gap-2">
+                      <Link
+                        href={`/orders/${o.orderId}`}
+                        className="press rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-blue-50 hover:text-blue-600"
+                      >
+                        <Eye size={16} />
+                      </Link>
+                      <button
+                        className="press rounded-lg p-1.5 text-rose-500 transition-colors hover:bg-rose-50"
+                        onClick={() => void handleDelete(o.orderId)}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))
@@ -188,9 +221,12 @@ export default function OrdersPage() {
         </table>
 
         {/* PAGINATION */}
-        <div className="flex justify-center gap-2 p-4">
+        <div className="flex justify-center gap-2 border-t border-slate-100 p-4">
           {startPage > 1 && (
-            <button onClick={() => setCurrentPage(startPage - 1)} className="px-3 py-1 border rounded">
+            <button
+              onClick={() => setCurrentPage(startPage - 1)}
+              className="press h-9 min-w-9 rounded-lg border border-slate-200 bg-white px-3 text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-600"
+            >
               «
             </button>
           )}
@@ -198,13 +234,20 @@ export default function OrdersPage() {
             <button
               key={p}
               onClick={() => setCurrentPage(p)}
-              className={`px-3 py-1 rounded ${currentPage === p ? "bg-blue-600 text-white" : "border"}`}
+              className={`press h-9 min-w-9 rounded-lg border px-3 font-medium transition-all ${
+                currentPage === p
+                  ? "border-transparent bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-[0_6px_16px_-6px_rgba(37,99,235,0.6)]"
+                  : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-600"
+              }`}
             >
               {p}
             </button>
           ))}
           {endPage < totalPages && (
-            <button onClick={() => setCurrentPage(endPage + 1)} className="px-3 py-1 border rounded">
+            <button
+              onClick={() => setCurrentPage(endPage + 1)}
+              className="press h-9 min-w-9 rounded-lg border border-slate-200 bg-white px-3 text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-600"
+            >
               »
             </button>
           )}

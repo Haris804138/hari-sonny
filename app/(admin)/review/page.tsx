@@ -238,11 +238,11 @@ export default function ReviewPage() {
             {loading ? (
               <div className="mt-4 space-y-3">
                 {Array.from({ length: 4 }).map((_, index) => (
-                  <div key={index} className="flex items-center gap-3 rounded-xl border border-[#D9E2EC] p-3 animate-pulse">
-                    <div className="h-10 w-10 rounded-full bg-gray-200" />
+                  <div key={index} className="flex items-center gap-3 rounded-xl border border-slate-200 p-3">
+                    <div className="h-10 w-10 rounded-full shimmer" />
                     <div className="flex-1 space-y-2">
-                      <div className="h-3 w-24 rounded bg-gray-200" />
-                      <div className="h-3 w-40 rounded bg-gray-200" />
+                      <div className="h-3 w-24 rounded shimmer" />
+                      <div className="h-3 w-40 rounded shimmer" />
                     </div>
                   </div>
                 ))}

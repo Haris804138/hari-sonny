@@ -12,7 +12,8 @@ import {
   Cell,
   CartesianGrid,
 } from "recharts";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, TrendingUp } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 const revenueData = [
   { year: "2018", oneTime: 5000, recurring: 8000 },
@@ -41,11 +42,27 @@ const tooltipStyle = {
   boxShadow: "0 4px 12px -4px rgba(15, 23, 42, 0.15)",
 };
 
+const periods = ["Yearly", "Monthly", "Weekly"];
+
 const Chart = () => {
+  const [period, setPeriod] = useState("Yearly");
+  const [openPeriod, setOpenPeriod] = useState(false);
+  const periodRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (periodRef.current && !periodRef.current.contains(e.target as Node)) {
+        setOpenPeriod(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
   return (
-    <div className="mt-6 flex gap-4">
+    <div className="mt-6 flex flex-col gap-4 lg:flex-row">
       {/* ================= LEFT: REVENUE CHART ================= */}
-      <div className="h-77.5 w-[58%] rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="hover-lift animate-fade-in-up h-77.5 w-full rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:w-[58%]">
         {/* top header */}
         <div className="flex items-start justify-between">
           <div>
@@ -57,14 +74,43 @@ const Chart = () => {
             </p>
           </div>
 
-          <button className="flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-600 transition-colors hover:border-blue-400 hover:text-blue-600">
-            Yearly <ChevronDown size={16} />
-          </button>
+          <div ref={periodRef} className="relative">
+            <button
+              onClick={() => setOpenPeriod(!openPeriod)}
+              className="press flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-600 transition-colors hover:border-blue-400 hover:text-blue-600"
+            >
+              {period}{" "}
+              <ChevronDown
+                size={16}
+                className={`transition-transform duration-200 ${openPeriod ? "rotate-180" : ""}`}
+              />
+            </button>
+            {openPeriod && (
+              <div className="animate-scale-in absolute right-0 z-20 mt-2 w-32 origin-top-right overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+                {periods.map((p) => (
+                  <button
+                    key={p}
+                    onClick={() => {
+                      setPeriod(p);
+                      setOpenPeriod(false);
+                    }}
+                    className={`block w-full px-4 py-2 text-left text-sm transition-colors hover:bg-blue-50 hover:text-blue-600 ${
+                      period === p ? "font-semibold text-blue-600" : "text-slate-600"
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* growth text */}
-        <p className="mb-3 mt-2 text-sm text-emerald-600">
-          <span className="font-mono-nums">▲ +18.2%</span> Growth
+        <p className="mb-3 mt-2 flex items-center gap-1 text-sm font-medium text-emerald-600">
+          <TrendingUp size={15} />
+          <span className="font-mono-nums">+18.2%</span>
+          <span className="text-slate-400">Growth</span>
         </p>
 
         {/* chart */}
@@ -127,7 +173,7 @@ const Chart = () => {
       </div>
 
       {/* ================= RIGHT: PIE ================= */}
-      <div className="h-78.75 w-146.25 rounded-xl border border-slate-200 bg-white px-4 py-6 shadow-sm">
+      <div className="hover-lift animate-fade-in-up stagger-2 h-78.75 w-full flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-6 shadow-sm">
         {/* Header */}
         <div className="mb-6 flex items-start justify-between">
           <div>

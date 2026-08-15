@@ -13,8 +13,8 @@ export default function ReactivateModal({ open, onClose, user, onReactivate }: P
   if (!open || !user) return null;
 
   return (
-    <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/40">
-      <div className="bg-white rounded-2xl w-110 p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-200">
+    <div className="animate-fade-in fixed inset-0 z-60 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+      <div className="animate-pop-in relative w-110 max-w-full rounded-2xl bg-white p-6 shadow-2xl">
         <h2 className="text-[20px] font-bold text-[#161A21] mb-1">
           Reactivate Admin?
         </h2>

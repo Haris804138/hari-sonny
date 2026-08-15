@@ -25,7 +25,7 @@ export default function Wallet() {
   return (
     <div className="mt-6 grid grid-cols-[360px_1fr] gap-6">
       {/* LEFT */}
-      <div className="h-69 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="hover-lift animate-fade-in-up h-69 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         {/* Header */}
         <div>
           <h3 className="text-[18px] font-medium text-slate-900">
@@ -79,7 +79,7 @@ export default function Wallet() {
       </div>
 
       {/* RIGHT */}
-      <div className="h-58.75 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="hover-lift animate-fade-in-up stagger-2 h-58.75 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <h3 className="text-[18px] font-medium text-slate-900">Wallet</h3>
 
         <p className="mb-5 mt-1 text-[14px] text-slate-500">

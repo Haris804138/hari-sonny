@@ -187,9 +187,9 @@ export default function ManageUser() {
   const isSelected = (id: number) => selectedIds.includes(id);
 
   return (
-    <div className="flex-1 bg-[#F5F7FA] min-h-screen">
+    <div className="flex-1 bg-slate-50 min-h-screen">
       {/* HEADER */}
-      <header className="px-8 py-4 flex items-center justify-between border-b border-gray-200 bg-white">
+      <header className="animate-fade-in-down sticky top-0 z-20 flex items-center justify-between border-b border-slate-200/70 bg-white/70 px-8 py-4 backdrop-blur-md">
         <h1 className="text-2xl font-bold text-[#161A21]">Admin Management</h1>
 
         <div className="flex items-center gap-4">

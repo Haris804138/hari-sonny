@@ -82,9 +82,9 @@ export default function Modal({ open, onClose, onSubmit }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+    <div className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
       {/* modal box */}
-      <div className="bg-white w-110 rounded-2xl p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-200">
+      <div className="animate-pop-in relative w-110 max-w-full rounded-2xl bg-white p-6 shadow-2xl">
         {/* header */}
         <h2 className="text-[20px] font-bold text-[#161A21] mb-1">Add Admin</h2>
         <p className="text-[13px] text-gray-500 mb-5">
@@ -166,14 +166,14 @@ export default function Modal({ open, onClose, onSubmit }: Props) {
         <div className="flex justify-end gap-3 mt-6 border-t border-gray-100 pt-4">
           <button
             onClick={onClose}
-            className="px-4 py-2 border border-[#B8C4D4] rounded-lg text-sm text-[#161A21] hover:bg-gray-50 transition"
+            className="press rounded-lg border border-slate-200 px-4 py-2 text-sm text-[#161A21] transition hover:bg-gray-50"
           >
             Cancel
           </button>
 
           <button
             onClick={handleSubmit}
-            className="bg-[#3C87E9] text-white px-5 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-blue-600 transition"
+            className="press flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] transition-all hover:shadow-[0_10px_26px_-6px_rgba(37,99,235,0.65)]"
           >
             <Plus size={16} /> Add Admin
           </button>

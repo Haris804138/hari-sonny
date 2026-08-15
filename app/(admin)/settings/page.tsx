@@ -129,11 +129,11 @@ export default function SettingsPage() {
 
       {loading ? (
         <div className="rounded-2xl border border-[#D9E2EC] bg-white p-6 shadow-sm">
-          <div className="animate-pulse space-y-4">
-            <div className="h-4 w-40 rounded bg-gray-200" />
-            <div className="h-10 rounded-lg bg-gray-200" />
-            <div className="h-10 rounded-lg bg-gray-200" />
-            <div className="h-10 rounded-lg bg-gray-200" />
+          <div className="space-y-4">
+            <div className="h-4 w-40 rounded shimmer" />
+            <div className="h-10 rounded-lg shimmer" />
+            <div className="h-10 rounded-lg shimmer" />
+            <div className="h-10 rounded-lg shimmer" />
           </div>
         </div>
       ) : (

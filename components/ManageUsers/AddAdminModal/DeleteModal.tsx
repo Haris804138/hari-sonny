@@ -20,8 +20,8 @@ export default function DeleteModal({ open, user, onClose, onDelete }: Props) {
   if (!open || !user) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="bg-white w-110 rounded-2xl p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-200">
+    <div className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+      <div className="animate-pop-in relative w-110 max-w-full rounded-2xl bg-white p-6 shadow-2xl">
         {/* title */}
         <h2 className="text-[20px] font-bold text-[#161A21] mb-1">Delete Admin</h2>
         <p className="text-[13px] text-gray-500 mb-5">

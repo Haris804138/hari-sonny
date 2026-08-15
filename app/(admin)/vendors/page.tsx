@@ -97,16 +97,16 @@ export default function VendorsPage() {
   };
 
   return (
-    <div className="p-6 min-h-screen bg-[#f7f9fc]">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+    <div className="min-h-screen bg-slate-50 p-6">
+      <div className="animate-fade-in-down mb-6 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold">Vendor Management</h1>
-          <p className="text-sm text-gray-500">Register sellers and look them up via the Java backend.</p>
+          <h1 className="text-2xl font-bold text-slate-900">Vendor Management</h1>
+          <p className="text-sm text-slate-500">Register sellers and look them up via the Java backend.</p>
         </div>
 
         <button
           onClick={openAdd}
-          className="bg-[#3C87E9] text-white px-4 py-2 rounded-lg flex items-center gap-2"
+          className="press flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] transition-all hover:shadow-[0_10px_26px_-6px_rgba(37,99,235,0.65)]"
         >
           <Plus size={16} /> Add Vendor
         </button>

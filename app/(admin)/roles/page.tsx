@@ -1,8 +1,7 @@
 "use client";
 
-import { Bell, ChevronDown } from "lucide-react";
-import Image from "next/image";
 import { useEffect, useState } from "react";
+import HeaderActions from "@/components/Dashboard/HeaderActions";
 import { type RoleResponse } from "@/lib/api";
 import { DUMMY_ROLES } from "@/lib/dummyData";
 
@@ -104,28 +103,14 @@ export default function RolesPage() {
   };
 
   return (
-    <div className="p-8 min-h-screen">
-      <header className=" px-6 py-4 flex items-center justify-between">
+    <div className="min-h-screen bg-slate-50 p-8">
+      <header className="animate-fade-in-down flex items-center justify-between py-2">
         <div>
-          <h1 className="text-2xl font-bold text-[#161A21]">Roles</h1>
-          <p className="text-sm text-[#697586]">Roles Permission and Details</p>
+          <h1 className="text-2xl font-bold text-slate-900">Roles</h1>
+          <p className="text-sm text-slate-500">Roles Permission and Details</p>
         </div>
 
-        <div className="flex items-center gap-4">
-          <button className="relative flex h-11.5 w-11.5 items-center justify-center rounded-full border border-gray-300 bg-white hover:bg-gray-100 transition">
-            <Bell className="w-5 h-5 text-gray-700" />
-            <span className="absolute top-3 right-3 h-2 w-2 rounded-full bg-red-500" />
-          </button>
-
-          <button className="flex items-center gap-3 rounded-xl border border-gray-300 bg-white px-4 py-2 hover:bg-gray-50 transition">
-            <Image src="/pic1.png" alt="Profile" width={42} height={42} className="rounded-full object-cover" />
-            <div className="text-left leading-tight">
-              <h3 className="text-[15px] font-semibold text-[#161A21]">John Doe</h3>
-              <p className="text-[13px] text-gray-500">Admin</p>
-            </div>
-            <ChevronDown className="w-4 h-4 text-gray-500" />
-          </button>
-        </div>
+        <HeaderActions />
       </header>
 
       {/* EXISTING ROLES */}

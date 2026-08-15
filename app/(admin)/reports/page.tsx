@@ -157,19 +157,20 @@ export default function ReportsPage() {
       <div className="grid gap-4 xl:grid-cols-[1.75fr_0.95fr]">
         <div className="space-y-4">
           <div className="grid gap-4 md:grid-cols-3">
-            {summaryCards.map((card) => (
+            {summaryCards.map((card, i) => (
               <div
                 key={card.title}
-                className="rounded-2xl border border-[#D9E2EC] bg-white p-5 shadow-sm"
+                className="hover-lift animate-fade-in-up rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                style={{ animationDelay: `${i * 0.08}s` }}
               >
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <p className="text-sm text-[#697586]">{card.title}</p>
-                    <p className="mt-3 text-3xl font-semibold text-[#161A21]">
+                    <p className="mt-3 font-mono-nums text-3xl font-bold text-slate-900">
                       {card.value}
                     </p>
                   </div>
-                  <div className="rounded-2xl bg-[#F4F8FF] p-3">
+                  <div className="rounded-2xl bg-blue-50 p-3 transition-transform duration-300 hover:scale-110">
                     {card.icon}
                   </div>
                 </div>
@@ -251,8 +252,8 @@ export default function ReportsPage() {
                   {filteredReports.map((report, index) => (
                     <tr
                       key={report.id}
-                      className={`border-t border-[#E7EDF4] ${
-                        index % 2 === 0 ? "bg-white" : "bg-[#FCFDFF]"
+                      className={`border-t border-slate-100 transition-colors hover:bg-blue-50/50 ${
+                        index % 2 === 0 ? "bg-white" : "bg-slate-50/40"
                       }`}
                     >
                       <td className="px-4 py-4 text-[#161A21] font-medium">
