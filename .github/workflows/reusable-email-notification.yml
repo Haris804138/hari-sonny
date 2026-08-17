@@ -47,8 +47,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Send build status email
-        run: |
-         curl -v --connect-timeout 10 smtp://smtp.gmail.com:587
         continue-on-error: true
         uses: dawidd6/action-send-mail@v3
         with:
