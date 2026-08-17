@@ -48,11 +48,11 @@ jobs:
 
     steps:
     - name: Test Gmail SMTP connectivity
-      run: |
-        echo "Testing connection to SMTP server on port..."
-        timeout 10 bash -c '</dev/tcp/${{ secrets.SMTP_SERVER }}/${{ secrets.SMTP_PORT }}' \
-          && echo "SMTP connection successful" \
-          || echo "SMTP connection FAILED"
+     run: |
+       echo "Testing smtp.gmail.com:587..."
+       timeout 10 bash -c '</dev/tcp/smtp.gmail.com/587' \
+       && echo "Gmail SMTP port 587 is reachable" \
+       || echo "Gmail SMTP port 587 is NOT reachable"
 
     - name: Send build status email
       continue-on-error: true
