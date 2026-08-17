@@ -1,8 +1,8 @@
 name: Upload FrontEnd Admin Dashboard to S3 Admin Dev
 
 on:
-#  push:
-#    branches: [ "development" ]
+  push:
+    branches: [ "development" ]
 
   workflow_dispatch:
 
