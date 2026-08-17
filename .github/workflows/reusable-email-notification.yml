@@ -46,7 +46,7 @@ on:
      email_notification:
       runs-on: ubuntu-latest
 
-     steps:
+      steps:
       - name: Test Gmail SMTP connectivity
         run: |
           echo "Testing connection to SMTP server on port..."
