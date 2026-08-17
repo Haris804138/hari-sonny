@@ -41,11 +41,18 @@ on:
         required: true
       NOTIFICATION_EMAIL:
         required: true
-
-jobs:
+        
   email_notification:
     runs-on: ubuntu-latest
-    steps:
+ jobs:
+  steps:
+      - name: Test Gmail SMTP connectivity
+        run: |
+          echo "Testing connection to SMTP server on port..."
+          timeout 10 bash -c '</dev/tcp/${{ secrets.SMTP_SERVER }}/${{ secrets.SMTP_PORT }}' \
+            && echo "SMTP connection successful" \
+            || echo "SMTP connection FAILED"
+
       - name: Send build status email
         continue-on-error: true
         uses: dawidd6/action-send-mail@v3
