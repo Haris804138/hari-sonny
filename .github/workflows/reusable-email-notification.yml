@@ -45,29 +45,7 @@ on:
 jobs:      
   email_notification:
     runs-on: ubuntu-latest
-    steps:
-   
-    - name: Test SMTP configuration
-      run: |
-       if [ "${{ secrets.SMTP_SERVER }}" = "smtp.gmail.com" ]; then
-          echo "SMTP_SERVER is correct"
-       else
-        echo "SMTP_SERVER is NOT smtp.gmail.com"
-       fi
-
-       if [ "${{ secrets.SMTP_PORT }}" = "587" ]; then
-        echo "SMTP_PORT is correct"
-       else
-         echo "SMTP_PORT is NOT 587"
-       fi
-
-    - name: Test Gmail SMTP connectivity
-      run: |
-        echo "Testing smtp.gmail.com:587..."
-        timeout 10 bash -c '</dev/tcp/smtp.gmail.com/587' \
-        && echo "Gmail SMTP port 587 is reachable" \
-        || echo "Gmail SMTP port 587 is NOT reachable"
-
+    steps: 
     - name: Send build status email
       continue-on-error: true
       uses: dawidd6/action-send-mail@v3
