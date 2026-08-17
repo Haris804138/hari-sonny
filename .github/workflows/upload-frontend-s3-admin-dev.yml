@@ -65,10 +65,10 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: us-east-1
 
-      - name: Upload build to S3
-        run: |
-          aws s3 sync dist/ s3://sonny-frontend-s3-admin-dev/ --delete
-          echo "✅ Successfully uploaded to s3://sonny-frontend-s3-admin-dev"
+    #  - name: Upload build to S3
+      #  run: |
+       #  aws s3 sync dist/ s3://sonny-frontend-s3-admin-dev/ --delete
+       #   echo "✅ Successfully uploaded to s3://sonny-frontend-s3-admin-dev"
 
   # =========================================
   # EMAIL NOTIFICATION
