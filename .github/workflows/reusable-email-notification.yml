@@ -46,26 +46,26 @@ jobs:
   email_notification:
     runs-on: ubuntu-latest
 
-  steps:
-  - name: Test Gmail SMTP connectivity
-    run: |
+    steps:
+    - name: Test Gmail SMTP connectivity
+      run: |
         echo "Testing connection to SMTP server on port..."
         timeout 10 bash -c '</dev/tcp/${{ secrets.SMTP_SERVER }}/${{ secrets.SMTP_PORT }}' \
           && echo "SMTP connection successful" \
           || echo "SMTP connection FAILED"
 
-  - name: Send build status email
-    continue-on-error: true
-    uses: dawidd6/action-send-mail@v3
-    with:
-     server_address: ${{ secrets.SMTP_SERVER }}
-     server_port: ${{ secrets.SMTP_PORT }}
-     username: ${{ secrets.SMTP_USERNAME }}
-     password: ${{ secrets.SMTP_PASSWORD }}
-     subject: "[${{ inputs.status }}] ${{ inputs.workflow_name }} - ${{ inputs.repository }}"
-      to: ${{ secrets.NOTIFICATION_EMAIL }}
-      from: DevOps Notifications <${{ secrets.SMTP_USERNAME }}>
-      html_body: |
+    - name: Send build status email
+      continue-on-error: true
+      uses: dawidd6/action-send-mail@v3
+      with:
+       server_address: ${{ secrets.SMTP_SERVER }}
+       server_port: ${{ secrets.SMTP_PORT }}
+       username: ${{ secrets.SMTP_USERNAME }}
+       password: ${{ secrets.SMTP_PASSWORD }}
+       subject: "[${{ inputs.status }}] ${{ inputs.workflow_name }} - ${{ inputs.repository }}"
+       to: ${{ secrets.NOTIFICATION_EMAIL }}
+       from: DevOps Notifications <${{ secrets.SMTP_USERNAME }}>
+       html_body: |
             <!DOCTYPE html>
             <html>
             <head>
