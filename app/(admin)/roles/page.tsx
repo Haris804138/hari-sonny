@@ -1,8 +1,8 @@
 "use client";
 
-import { Bell, ChevronDown } from "lucide-react";
-import Image from "next/image";
 import { useEffect, useState } from "react";
+import HeaderActions from "@/components/Dashboard/HeaderActions";
+import { useToast } from "@/components/ui/Toast";
 import { type RoleResponse } from "@/lib/api";
 import { DUMMY_ROLES } from "@/lib/dummyData";
 
@@ -27,6 +27,7 @@ const EMPTY_PERMS: Record<PermissionKey, boolean> = {
 };
 
 export default function RolesPage() {
+  const toast = useToast();
   const [roleName, setRoleName] = useState("");
   const [description, setDescription] = useState("");
   const [perms, setPerms] = useState<Record<PermissionKey, boolean>>({ ...EMPTY_PERMS });
@@ -76,10 +77,14 @@ export default function RolesPage() {
 
   // Demo-only: create/update roles in local state, no backend call.
   const handleSave = async () => {
-    if (!roleName.trim()) return;
+    if (!roleName.trim()) {
+      toast.warning("Role name is required");
+      return;
+    }
     setSaving(true);
     setError(null);
     const body = { name: roleName.trim(), description: description.trim(), ...perms };
+    const wasEditing = !!editingId;
     if (editingId) {
       setRoles((prev) =>
         prev.map((r) => (r.id === editingId ? { ...r, ...body } : r))
@@ -95,37 +100,26 @@ export default function RolesPage() {
     }
     resetForm();
     setSaving(false);
+    toast.success(wasEditing ? `Role “${body.name}” updated` : `Role “${body.name}” created`);
   };
 
   const handleDelete = async (id: number) => {
     // Demo-only: remove from local state, no backend call.
+    const role = roles.find((r) => r.id === id);
     setRoles((prev) => prev.filter((r) => r.id !== id));
     if (editingId === id) resetForm();
+    toast.success(`Role ${role ? `“${role.name}” ` : ""}deleted`);
   };
 
   return (
-    <div className="p-8 min-h-screen">
-      <header className=" px-6 py-4 flex items-center justify-between">
+    <div className="min-h-screen bg-slate-50 p-8">
+      <header className="animate-fade-in-down flex items-center justify-between py-2">
         <div>
-          <h1 className="text-2xl font-bold text-[#161A21]">Roles</h1>
-          <p className="text-sm text-[#697586]">Roles Permission and Details</p>
+          <h1 className="text-2xl font-bold text-slate-900">Roles</h1>
+          <p className="text-sm text-slate-500">Roles Permission and Details</p>
         </div>
 
-        <div className="flex items-center gap-4">
-          <button className="relative flex h-11.5 w-11.5 items-center justify-center rounded-full border border-gray-300 bg-white hover:bg-gray-100 transition">
-            <Bell className="w-5 h-5 text-gray-700" />
-            <span className="absolute top-3 right-3 h-2 w-2 rounded-full bg-red-500" />
-          </button>
-
-          <button className="flex items-center gap-3 rounded-xl border border-gray-300 bg-white px-4 py-2 hover:bg-gray-50 transition">
-            <Image src="/pic1.png" alt="Profile" width={42} height={42} className="rounded-full object-cover" />
-            <div className="text-left leading-tight">
-              <h3 className="text-[15px] font-semibold text-[#161A21]">John Doe</h3>
-              <p className="text-[13px] text-gray-500">Admin</p>
-            </div>
-            <ChevronDown className="w-4 h-4 text-gray-500" />
-          </button>
-        </div>
+        <HeaderActions />
       </header>
 
       {/* EXISTING ROLES */}
@@ -244,7 +238,7 @@ export default function RolesPage() {
             <button
               onClick={handleSave}
               disabled={saving || !roleName.trim()}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg disabled:opacity-50"
+              className="press rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] transition-all hover:shadow-[0_10px_26px_-6px_rgba(37,99,235,0.65)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? "Saving…" : editingId ? "Update Role" : "Save Changes"}
             </button>

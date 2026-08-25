@@ -1,4 +1,8 @@
+"use client";
+
 import { ChevronDown, Filter } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useToast } from "@/components/ui/Toast";
 
 type Product = {
   name: string;
@@ -6,6 +10,10 @@ type Product = {
   revenue: string;
   earnings: string;
 };
+
+function toNumber(currency: string) {
+  return Number(currency.replace(/[^0-9.]/g, "")) || 0;
+}
 
 const topProducts = [
   {
@@ -52,8 +60,39 @@ function ProductTable({
   data: Product[];
   positive: boolean;
 }) {
+  const toast = useToast();
+  const [sortDir, setSortDir] = useState<"asc" | "desc" | null>(null);
+  const [filterActive, setFilterActive] = useState(false);
+
+  const rows = useMemo(() => {
+    let result = [...data];
+    if (filterActive) {
+      result = result.filter((item) => toNumber(item.earnings) >= 2000);
+    }
+    if (sortDir) {
+      result.sort((a, b) =>
+        sortDir === "asc"
+          ? toNumber(a.earnings) - toNumber(b.earnings)
+          : toNumber(b.earnings) - toNumber(a.earnings)
+      );
+    }
+    return result;
+  }, [data, sortDir, filterActive]);
+
+  const handleSort = () => {
+    const next = sortDir === "desc" ? "asc" : "desc";
+    setSortDir(next);
+    toast.info(`Sorted by earnings (${next === "asc" ? "low → high" : "high → low"})`);
+  };
+
+  const handleFilter = () => {
+    const next = !filterActive;
+    setFilterActive(next);
+    toast.info(next ? "Filter applied: earnings ≥ $2,000" : "Filter cleared");
+  };
+
   return (
-    <div className="w-full rounded-xl border border-slate-200 bg-white px-4 py-6 shadow-sm">
+    <div className="hover-lift animate-fade-in-up w-full rounded-2xl border border-slate-200 bg-white px-4 py-6 shadow-sm">
       {/* Header */}
       <div className="flex items-center gap-2">
         <span
@@ -68,12 +107,25 @@ function ProductTable({
 
       {/* Buttons */}
       <div className="mb-5 mt-4 flex gap-4">
-        <button className="flex h-10 w-36 items-center justify-center gap-2 rounded-full border border-blue-300 text-[15px] font-medium text-blue-600 transition-colors hover:bg-blue-50">
+        <button
+          onClick={handleSort}
+          className="press flex h-10 w-36 items-center justify-center gap-2 rounded-full border border-blue-300 text-[15px] font-medium text-blue-600 transition-colors hover:bg-blue-50"
+        >
           Sort By
-          <ChevronDown size={16} />
+          <ChevronDown
+            size={16}
+            className={`transition-transform ${sortDir === "asc" ? "rotate-180" : ""}`}
+          />
         </button>
 
-        <button className="flex h-10 w-36 items-center justify-center gap-2 rounded-full border border-slate-200 text-[15px] font-medium text-slate-600 transition-colors hover:border-slate-400">
+        <button
+          onClick={handleFilter}
+          className={`press flex h-10 w-36 items-center justify-center gap-2 rounded-full border text-[15px] font-medium transition-colors ${
+            filterActive
+              ? "border-blue-400 bg-blue-50 text-blue-600"
+              : "border-slate-200 text-slate-600 hover:border-slate-400"
+          }`}
+        >
           Filter
           <Filter size={15} />
         </button>
@@ -92,10 +144,10 @@ function ProductTable({
           </thead>
 
           <tbody>
-            {data.map((item, index) => (
+            {rows.map((item, index) => (
               <tr
                 key={index}
-                className="h-13 rounded-lg text-[15px] text-slate-700 transition-colors hover:bg-slate-50"
+                className="h-13 rounded-lg text-[15px] text-slate-700 transition-colors hover:bg-blue-50/60"
               >
                 <td className="whitespace-pre-line leading-6">{item.name}</td>
                 <td className="text-center font-mono-nums text-slate-500">

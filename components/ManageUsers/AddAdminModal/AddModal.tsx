@@ -2,8 +2,18 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { Plus } from "lucide-react";
+import { useToast } from "@/components/ui/Toast";
 
 type Status = "Active" | "Suspended" | "Deactivated";
+
+// Only company email addresses may be provisioned as admin accounts.
+const AUTHORIZED_DOMAINS = ["sonny.com"];
+
+function RequiredMark() {
+  return <span className="text-rose-500"> *</span>;
+}
+
+type Errors = Partial<Record<"name" | "email" | "phone" | "password", string>>;
 
 type Permissions = {
   active: boolean;
@@ -28,6 +38,7 @@ interface Props {
 }
 
 export default function Modal({ open, onClose, onSubmit }: Props) {
+  const toast = useToast();
   const [inviteMethod, setInviteMethod] = useState("invite");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -41,11 +52,20 @@ export default function Modal({ open, onClose, onSubmit }: Props) {
     edit: false,
     orders: false,
   });
+  const [errors, setErrors] = useState<Errors>({});
   const [, startTransition] = useTransition();
 
   const toggle = (key: keyof typeof permissions) => {
     setPermissions((prev) => ({ ...prev, [key]: !prev[key] }));
   };
+
+  const clearError = (key: keyof Errors) =>
+    setErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "auto";
@@ -62,17 +82,45 @@ export default function Modal({ open, onClose, onSubmit }: Props) {
         setStatus("Active");
         setInviteMethod("invite");
         setPermissions({ active: true, reports: false, edit: false, orders: false });
+        setErrors({});
       });
     }
   }, [open, startTransition]);
 
   if (!open) return null;
 
+  const validate = (): Errors => {
+    const next: Errors = {};
+    if (!name.trim()) next.name = "Username is required";
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      next.email = "Email address is required";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      next.email = "Enter a valid email address";
+    } else {
+      const domain = trimmedEmail.split("@")[1]?.toLowerCase() ?? "";
+      if (!AUTHORIZED_DOMAINS.includes(domain)) {
+        next.email = `Unauthorized email domain — only @${AUTHORIZED_DOMAINS.join(", @")} addresses are allowed`;
+      }
+    }
+
+    if (!phone.trim()) next.phone = "Phone number is required";
+    if (!password.trim()) next.password = "A temporary password is required";
+    return next;
+  };
+
   const handleSubmit = () => {
+    const nextErrors = validate();
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) {
+      toast.error(nextErrors.email ?? "Please fix the highlighted fields");
+      return;
+    }
     onSubmit({
-      name,
-      email,
-      phone,
+      name: name.trim(),
+      email: email.trim(),
+      phone: phone.trim(),
       password,
       role,
       status,
@@ -82,9 +130,9 @@ export default function Modal({ open, onClose, onSubmit }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+    <div className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
       {/* modal box */}
-      <div className="bg-white w-110 rounded-2xl p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-200">
+      <div className="animate-pop-in relative w-110 max-w-full rounded-2xl bg-white p-6 shadow-2xl">
         {/* header */}
         <h2 className="text-[20px] font-bold text-[#161A21] mb-1">Add Admin</h2>
         <p className="text-[13px] text-gray-500 mb-5">
@@ -93,52 +141,100 @@ export default function Modal({ open, onClose, onSubmit }: Props) {
 
         {/* username */}
         <div className="mb-4">
-          <label className="text-sm font-semibold text-[#161A21] block mb-1.5">Username</label>
+          <label className="text-sm font-semibold text-[#161A21] block mb-1.5">
+            Username<RequiredMark />
+          </label>
           <input
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              clearError("name");
+            }}
             placeholder="e.g. johndoe"
-            className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#3C87E9] focus:ring-1 focus:ring-[#3C87E9] transition-colors"
+            className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 transition-colors ${
+              errors.name
+                ? "border-rose-300 focus:border-rose-400 focus:ring-rose-200"
+                : "border-gray-200 focus:border-[#3C87E9] focus:ring-[#3C87E9]"
+            }`}
           />
+          {errors.name && <p className="mt-1 text-xs text-rose-500">{errors.name}</p>}
         </div>
 
         {/* email */}
         <div className="mb-4">
-          <label className="text-sm font-semibold text-[#161A21] block mb-1.5">Email Address</label>
+          <label className="text-sm font-semibold text-[#161A21] block mb-1.5">
+            Email Address<RequiredMark />
+          </label>
           <input
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="e.g. example@gmail.com"
-            className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#3C87E9] focus:ring-1 focus:ring-[#3C87E9] transition-colors"
+            onChange={(e) => {
+              setEmail(e.target.value);
+              clearError("email");
+            }}
+            placeholder="e.g. jane.doe@sonny.com"
+            className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 transition-colors ${
+              errors.email
+                ? "border-rose-300 focus:border-rose-400 focus:ring-rose-200"
+                : "border-gray-200 focus:border-[#3C87E9] focus:ring-[#3C87E9]"
+            }`}
           />
+          {errors.email ? (
+            <p className="mt-1 text-xs text-rose-500">{errors.email}</p>
+          ) : (
+            <p className="mt-1 text-xs text-gray-400">
+              Must be a company address (@{AUTHORIZED_DOMAINS.join(", @")}).
+            </p>
+          )}
         </div>
 
         {/* phone */}
         <div className="mb-4">
-          <label className="text-sm font-semibold text-[#161A21] block mb-1.5">Phone Number</label>
+          <label className="text-sm font-semibold text-[#161A21] block mb-1.5">
+            Phone Number<RequiredMark />
+          </label>
           <input
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => {
+              setPhone(e.target.value);
+              clearError("phone");
+            }}
             placeholder="e.g. +1 555 000 0000"
-            className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#3C87E9] focus:ring-1 focus:ring-[#3C87E9] transition-colors"
+            className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 transition-colors ${
+              errors.phone
+                ? "border-rose-300 focus:border-rose-400 focus:ring-rose-200"
+                : "border-gray-200 focus:border-[#3C87E9] focus:ring-[#3C87E9]"
+            }`}
           />
+          {errors.phone && <p className="mt-1 text-xs text-rose-500">{errors.phone}</p>}
         </div>
 
         {/* password */}
         <div className="mb-4">
-          <label className="text-sm font-semibold text-[#161A21] block mb-1.5">Temporary Password</label>
+          <label className="text-sm font-semibold text-[#161A21] block mb-1.5">
+            Temporary Password<RequiredMark />
+          </label>
           <input
             type="password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              clearError("password");
+            }}
             placeholder="Set an initial password"
-            className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#3C87E9] focus:ring-1 focus:ring-[#3C87E9] transition-colors"
+            className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 transition-colors ${
+              errors.password
+                ? "border-rose-300 focus:border-rose-400 focus:ring-rose-200"
+                : "border-gray-200 focus:border-[#3C87E9] focus:ring-[#3C87E9]"
+            }`}
           />
+          {errors.password && <p className="mt-1 text-xs text-rose-500">{errors.password}</p>}
         </div>
 
         {/* role */}
         <div className="mb-5">
-          <label className="text-sm font-semibold text-[#161A21] block mb-1.5">Role</label>
+          <label className="text-sm font-semibold text-[#161A21] block mb-1.5">
+            Role<RequiredMark />
+          </label>
           <select
             value={role}
             onChange={(e) => setRole(e.target.value)}
@@ -166,14 +262,14 @@ export default function Modal({ open, onClose, onSubmit }: Props) {
         <div className="flex justify-end gap-3 mt-6 border-t border-gray-100 pt-4">
           <button
             onClick={onClose}
-            className="px-4 py-2 border border-[#B8C4D4] rounded-lg text-sm text-[#161A21] hover:bg-gray-50 transition"
+            className="press rounded-lg border border-slate-200 px-4 py-2 text-sm text-[#161A21] transition hover:bg-gray-50"
           >
             Cancel
           </button>
 
           <button
             onClick={handleSubmit}
-            className="bg-[#3C87E9] text-white px-5 py-2 rounded-lg flex items-center gap-2 text-sm font-semibold hover:bg-blue-600 transition"
+            className="press flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] transition-all hover:shadow-[0_10px_26px_-6px_rgba(37,99,235,0.65)]"
           >
             <Plus size={16} /> Add Admin
           </button>

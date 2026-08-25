@@ -197,79 +197,435 @@ export function getDummyProduct(id: number | string): ProductDetails {
   );
 }
 
-// ---- Orders ----------------------------------------------------------------
+// ---- Store profile ---------------------------------------------------------
+// Central store record used by the dashboard header. Product-derived figures
+// (counts, review totals, rating) are computed from DUMMY_PRODUCTS so nothing
+// is hardcoded twice.
 
+export type StoreProfile = {
+  storeName: string;
+  merchantId: string;
+  totalProducts: number;
+  activeProducts: number;
+  rating: number;
+  reviewsCount: number;
+  since: string;
+  location: string;
+  status: "Active" | "Inactive";
+  plan: "Standard" | "Premium";
+};
+
+const _totalReviews = DUMMY_PRODUCTS.reduce(
+  (sum, p) => sum + (p.reviewsCount ?? 0),
+  0
+);
+const _avgRating =
+  Math.round(
+    (DUMMY_PRODUCTS.reduce((sum, p) => sum + (p.averageRating ?? 0), 0) /
+      Math.max(DUMMY_PRODUCTS.length, 1)) *
+      10
+  ) / 10;
+
+export const DUMMY_STORE: StoreProfile = {
+  storeName: "Sonny Electronics Store",
+  merchantId: "MID-100294",
+  totalProducts: DUMMY_PRODUCTS.length,
+  activeProducts: DUMMY_PRODUCTS.filter((p) => p.inventoryCount > 0).length,
+  rating: _avgRating,
+  reviewsCount: _totalReviews,
+  since: "2023-05-01",
+  location: "San Francisco, CA",
+  status: "Active",
+  plan: "Standard",
+};
+
+// ---- Orders ----------------------------------------------------------------
+//
+// Orders are generated from a single seed list so every screen agrees: the list
+// row, the summary cards, the detail page, the returns queue, and the tracking
+// timeline all read from the same records. Line items reference real products
+// from DUMMY_PRODUCTS, so names, prices, and totals never drift apart.
+
+export type OrderStatus = "Pending" | "Processing" | "Shipped" | "Delivered";
+
+// Stand-in product photos from /public for the demo catalog.
+const PRODUCT_IMAGES: Record<number, string> = {
+  1001: "/pic1.png",
+  1002: "/product-watch.png",
+  1003: "/pic2.png",
+  1004: "/pic3.png",
+  1005: "/pic4.png",
+  1006: "/s1.png",
+  1007: "/s2.png",
+  1008: "/apple.png",
+  1009: "/s3.png",
+  1010: "/s4.png",
+};
+
+export function getDummyProductImage(productId: number): string {
+  return PRODUCT_IMAGES[productId] ?? "/apple.png";
+}
+
+type OrderSeed = {
+  orderId: number;
+  customerName: string;
+  /** Local ISO date-time — the list shows the date, the detail page the time too. */
+  orderDate: string;
+  status: OrderStatus;
+  orderType: "Standard" | "Express";
+  paymentMethod: string;
+  paymentStatus: "Paid" | "Pending" | "Unpaid";
+  lines: Array<{ productId: number; quantity: number }>;
+};
+
+const ORDER_SEEDS: OrderSeed[] = [
+  { orderId: 50231, customerName: "Olivia Bennett", orderDate: "2026-08-12T14:32:00", status: "Delivered", orderType: "Standard", paymentMethod: "Visa •••• 4242", paymentStatus: "Paid", lines: [{ productId: 1001, quantity: 1 }, { productId: 1007, quantity: 1 }, { productId: 1008, quantity: 1 }] },
+  { orderId: 50230, customerName: "Liam Carter", orderDate: "2026-08-12T11:05:00", status: "Shipped", orderType: "Express", paymentMethod: "Mastercard •••• 8813", paymentStatus: "Paid", lines: [{ productId: 1002, quantity: 1 }] },
+  { orderId: 50229, customerName: "Emma Rodriguez", orderDate: "2026-08-11T16:48:00", status: "Processing", orderType: "Standard", paymentMethod: "PayPal", paymentStatus: "Paid", lines: [{ productId: 1004, quantity: 1 }] },
+  { orderId: 50228, customerName: "Noah Patel", orderDate: "2026-08-11T09:20:00", status: "Pending", orderType: "Standard", paymentMethod: "Cash on Delivery", paymentStatus: "Unpaid", lines: [{ productId: 1006, quantity: 1 }, { productId: 1005, quantity: 1 }] },
+  { orderId: 50227, customerName: "Ava Thompson", orderDate: "2026-08-10T18:02:00", status: "Delivered", orderType: "Express", paymentMethod: "Visa •••• 1199", paymentStatus: "Paid", lines: [{ productId: 1005, quantity: 2 }] },
+  { orderId: 50226, customerName: "William Nguyen", orderDate: "2026-08-10T13:15:00", status: "Shipped", orderType: "Standard", paymentMethod: "Apple Pay", paymentStatus: "Paid", lines: [{ productId: 1003, quantity: 1 }, { productId: 1007, quantity: 1 }, { productId: 1008, quantity: 2 }, { productId: 1009, quantity: 1 }] },
+  { orderId: 50225, customerName: "Sophia Martinez", orderDate: "2026-08-09T10:41:00", status: "Processing", orderType: "Standard", paymentMethod: "Mastercard •••• 5521", paymentStatus: "Paid", lines: [{ productId: 1007, quantity: 2 }] },
+  { orderId: 50224, customerName: "James Wilson", orderDate: "2026-08-09T08:27:00", status: "Delivered", orderType: "Express", paymentMethod: "Visa •••• 7734", paymentStatus: "Paid", lines: [{ productId: 1010, quantity: 1 }] },
+  { orderId: 50223, customerName: "Isabella Lee", orderDate: "2026-08-08T19:55:00", status: "Pending", orderType: "Standard", paymentMethod: "PayPal", paymentStatus: "Pending", lines: [{ productId: 1009, quantity: 3 }, { productId: 1008, quantity: 1 }, { productId: 1005, quantity: 1 }] },
+  { orderId: 50222, customerName: "Benjamin Clark", orderDate: "2026-08-08T12:10:00", status: "Delivered", orderType: "Standard", paymentMethod: "Google Pay", paymentStatus: "Paid", lines: [{ productId: 1008, quantity: 1 }] },
+  { orderId: 50221, customerName: "Mia Anderson", orderDate: "2026-08-07T15:30:00", status: "Shipped", orderType: "Express", paymentMethod: "Visa •••• 3021", paymentStatus: "Paid", lines: [{ productId: 1002, quantity: 1 }, { productId: 1005, quantity: 1 }] },
+  { orderId: 50220, customerName: "Ethan Brooks", orderDate: "2026-08-07T09:12:00", status: "Processing", orderType: "Standard", paymentMethod: "Mastercard •••• 6642", paymentStatus: "Paid", lines: [{ productId: 1006, quantity: 1 }] },
+  { orderId: 50219, customerName: "Olivia Bennett", orderDate: "2026-08-06T17:44:00", status: "Delivered", orderType: "Standard", paymentMethod: "Visa •••• 4242", paymentStatus: "Paid", lines: [{ productId: 1003, quantity: 2 }] },
+  { orderId: 50218, customerName: "Sophia Martinez", orderDate: "2026-08-06T11:23:00", status: "Shipped", orderType: "Standard", paymentMethod: "Apple Pay", paymentStatus: "Paid", lines: [{ productId: 1010, quantity: 1 }, { productId: 1009, quantity: 2 }] },
+  { orderId: 50217, customerName: "Noah Patel", orderDate: "2026-08-05T14:05:00", status: "Delivered", orderType: "Express", paymentMethod: "Amex •••• 2004", paymentStatus: "Paid", lines: [{ productId: 1001, quantity: 1 }] },
+  { orderId: 50216, customerName: "Liam Carter", orderDate: "2026-08-05T10:38:00", status: "Pending", orderType: "Standard", paymentMethod: "Cash on Delivery", paymentStatus: "Unpaid", lines: [{ productId: 1007, quantity: 1 }] },
+  { orderId: 50215, customerName: "Ava Thompson", orderDate: "2026-08-04T16:19:00", status: "Processing", orderType: "Standard", paymentMethod: "PayPal", paymentStatus: "Paid", lines: [{ productId: 1004, quantity: 1 }, { productId: 1008, quantity: 1 }] },
+  { orderId: 50214, customerName: "Emma Rodriguez", orderDate: "2026-08-04T09:47:00", status: "Shipped", orderType: "Express", paymentMethod: "Visa •••• 9087", paymentStatus: "Paid", lines: [{ productId: 1009, quantity: 1 }] },
+  { orderId: 50213, customerName: "James Wilson", orderDate: "2026-08-03T18:31:00", status: "Delivered", orderType: "Standard", paymentMethod: "Mastercard •••• 3388", paymentStatus: "Paid", lines: [{ productId: 1005, quantity: 1 }, { productId: 1007, quantity: 1 }] },
+  { orderId: 50212, customerName: "Mia Anderson", orderDate: "2026-08-03T12:52:00", status: "Processing", orderType: "Standard", paymentMethod: "Google Pay", paymentStatus: "Paid", lines: [{ productId: 1002, quantity: 1 }] },
+  { orderId: 50211, customerName: "Benjamin Clark", orderDate: "2026-08-02T15:08:00", status: "Shipped", orderType: "Standard", paymentMethod: "Visa •••• 5566", paymentStatus: "Paid", lines: [{ productId: 1006, quantity: 1 }, { productId: 1008, quantity: 2 }] },
+  { orderId: 50210, customerName: "Isabella Lee", orderDate: "2026-08-02T10:26:00", status: "Pending", orderType: "Standard", paymentMethod: "PayPal", paymentStatus: "Pending", lines: [{ productId: 1010, quantity: 1 }] },
+  { orderId: 50209, customerName: "Ethan Brooks", orderDate: "2026-08-01T17:14:00", status: "Delivered", orderType: "Express", paymentMethod: "Amex •••• 7719", paymentStatus: "Paid", lines: [{ productId: 1001, quantity: 1 }, { productId: 1003, quantity: 1 }] },
+  { orderId: 50208, customerName: "William Nguyen", orderDate: "2026-08-01T09:03:00", status: "Pending", orderType: "Standard", paymentMethod: "Cash on Delivery", paymentStatus: "Unpaid", lines: [{ productId: 1004, quantity: 1 }] },
+];
+
+export type OrderItemLine = {
+  productId: number;
+  productName: string;
+  quantity: number;
+  price: number;
+  image: string;
+};
+
+function round2(value: number) {
+  return Math.round(value * 100) / 100;
+}
+
+/** Shift a local ISO date-time by whole days without crossing into UTC. */
+function shiftDate(iso: string, days: number, hour?: number) {
+  const date = new Date(iso);
+  date.setDate(date.getDate() + days);
+  if (hour !== undefined) date.setHours(hour, 15, 0, 0);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:00`;
+}
+
+function seedLines(seed: OrderSeed): OrderItemLine[] {
+  return seed.lines.map((line) => {
+    const product = DUMMY_PRODUCTS.find((p) => p.productId === line.productId);
+    return {
+      productId: line.productId,
+      productName: product?.productName ?? "Unknown product",
+      quantity: line.quantity,
+      price: product?.productPrice ?? 0,
+      image: getDummyProductImage(line.productId),
+    };
+  });
+}
+
+function seedSummaryText(seed: OrderSeed) {
+  const lines = seedLines(seed);
+  const [first, ...rest] = lines;
+  if (!first) return "—";
+  return rest.length > 0
+    ? `${first.productName} +${rest.length} more`
+    : first.productName;
+}
+
+function seedTotals(seed: OrderSeed) {
+  const subtotal = round2(
+    seedLines(seed).reduce((sum, l) => sum + l.price * l.quantity, 0)
+  );
+  const shipping = seed.orderType === "Express" ? 14.99 : 9.99;
+  const tax = round2(subtotal * 0.08);
+  return { subtotal, tax, shipping, total: round2(subtotal + tax + shipping) };
+}
+
+export const DUMMY_ORDERS: AdminOrderListItem[] = ORDER_SEEDS.map((seed) => ({
+  orderId: seed.orderId,
+  customerName: seed.customerName,
+  itemSummary: seedSummaryText(seed),
+  orderDate: seed.orderDate,
+  status: seed.status,
+  orderType: seed.orderType,
+}));
+
+function countByStatus(status: OrderStatus) {
+  return ORDER_SEEDS.filter((seed) => seed.status === status).length;
+}
+
+// Counts are derived from the seed list so the cards always match the table.
 export const DUMMY_ORDER_SUMMARY: AdminOrderSummary = {
-  totalOrders: 1284,
-  pending: 42,
-  processing: 87,
-  shipped: 156,
-  delivered: 999,
+  totalOrders: ORDER_SEEDS.length,
+  pending: countByStatus("Pending"),
+  processing: countByStatus("Processing"),
+  shipped: countByStatus("Shipped"),
+  delivered: countByStatus("Delivered"),
   pendingDelta: 12,
   processingDelta: 5,
   shippedDelta: -3,
   deliveredDelta: 8,
 };
 
-export const DUMMY_ORDERS: AdminOrderListItem[] = [
-  { orderId: 50231, customerName: "Olivia Bennett", itemSummary: "Wireless Headphones +2 more", orderDate: "2026-08-12", status: "Delivered", orderType: "Standard" },
-  { orderId: 50230, customerName: "Liam Carter", itemSummary: "Smart Fitness Watch", orderDate: "2026-08-12", status: "Shipped", orderType: "Express" },
-  { orderId: 50229, customerName: "Emma Rodriguez", itemSummary: "4K Action Camera", orderDate: "2026-08-11", status: "Processing", orderType: "Standard" },
-  { orderId: 50228, customerName: "Noah Patel", itemSummary: "Mechanical Keyboard +1 more", orderDate: "2026-08-11", status: "Pending", orderType: "Standard" },
-  { orderId: 50227, customerName: "Ava Thompson", itemSummary: "Ergonomic Wireless Mouse", orderDate: "2026-08-10", status: "Delivered", orderType: "Express" },
-  { orderId: 50226, customerName: "William Nguyen", itemSummary: "Bluetooth Speaker +3 more", orderDate: "2026-08-10", status: "Shipped", orderType: "Standard" },
-  { orderId: 50225, customerName: "Sophia Martinez", itemSummary: "USB-C Fast Charger", orderDate: "2026-08-09", status: "Processing", orderType: "Standard" },
-  { orderId: 50224, customerName: "James Wilson", itemSummary: "Leather Laptop Sleeve", orderDate: "2026-08-09", status: "Delivered", orderType: "Express" },
-  { orderId: 50223, customerName: "Isabella Lee", itemSummary: "Organic Cotton T-Shirt +4 more", orderDate: "2026-08-08", status: "Pending", orderType: "Standard" },
-  { orderId: 50222, customerName: "Benjamin Clark", itemSummary: "Stainless Steel Water Bottle", orderDate: "2026-08-08", status: "Delivered", orderType: "Standard" },
-];
+// ---- Order customers -------------------------------------------------------
 
-const DUMMY_ORDER_CUSTOMERS: Record<string, AdminOrderCustomer> = {
-  default: {
-    fullName: "Olivia Bennett",
-    email: "olivia.bennett@example.com",
-    phone: "+1 (415) 555-0138",
-    shippingAddress: "482 Maple Avenue, Apt 5B, San Francisco, CA 94110",
-  },
+const CUSTOMER_DIRECTORY: Record<string, AdminOrderCustomer> = {
+  "Olivia Bennett": { fullName: "Olivia Bennett", email: "olivia.bennett@example.com", phone: "+1 (415) 555-0138", shippingAddress: "482 Maple Avenue, Apt 5B, San Francisco, CA 94110" },
+  "Liam Carter": { fullName: "Liam Carter", email: "liam.carter@example.com", phone: "+1 (312) 555-0164", shippingAddress: "77 West Adams Street, Unit 1204, Chicago, IL 60603" },
+  "Emma Rodriguez": { fullName: "Emma Rodriguez", email: "emma.rodriguez@example.com", phone: "+1 (206) 555-0199", shippingAddress: "1915 Pine Street, Seattle, WA 98101" },
+  "Noah Patel": { fullName: "Noah Patel", email: "noah.patel@example.com", phone: "+1 (646) 555-0122", shippingAddress: "230 East 44th Street, Apt 12C, New York, NY 10017" },
+  "Ava Thompson": { fullName: "Ava Thompson", email: "ava.thompson@example.com", phone: "+1 (503) 555-0177", shippingAddress: "3410 SE Belmont Street, Portland, OR 97214" },
+  "William Nguyen": { fullName: "William Nguyen", email: "william.nguyen@example.com", phone: "+1 (713) 555-0155", shippingAddress: "905 Westheimer Road, Houston, TX 77006" },
+  "Sophia Martinez": { fullName: "Sophia Martinez", email: "sophia.martinez@example.com", phone: "+1 (305) 555-0143", shippingAddress: "1420 Ocean Drive, Suite 8, Miami Beach, FL 33139" },
+  "James Wilson": { fullName: "James Wilson", email: "james.wilson@example.com", phone: "+1 (617) 555-0110", shippingAddress: "58 Beacon Street, Boston, MA 02108" },
+  "Isabella Lee": { fullName: "Isabella Lee", email: "isabella.lee@example.com", phone: "+1 (408) 555-0191", shippingAddress: "2265 Winchester Boulevard, San Jose, CA 95128" },
+  "Benjamin Clark": { fullName: "Benjamin Clark", email: "benjamin.clark@example.com", phone: "+1 (602) 555-0188", shippingAddress: "744 North 3rd Avenue, Phoenix, AZ 85003" },
+  "Mia Anderson": { fullName: "Mia Anderson", email: "mia.anderson@example.com", phone: "+1 (720) 555-0166", shippingAddress: "1188 Sherman Street, Apt 7A, Denver, CO 80203" },
+  "Ethan Brooks": { fullName: "Ethan Brooks", email: "ethan.brooks@example.com", phone: "+1 (404) 555-0129", shippingAddress: "620 Peachtree Street NE, Atlanta, GA 30308" },
 };
 
-export function getDummyOrderDetail(id: number | string): AdminOrderDetail {
-  const numeric = Number(id) || 50231;
-  const listItem = DUMMY_ORDERS.find((o) => o.orderId === numeric);
-  const subtotal = 259.97;
-  const tax = 20.8;
-  const shipping = 9.99;
+const FALLBACK_CUSTOMER = CUSTOMER_DIRECTORY["Olivia Bennett"];
+
+function findSeed(id: number | string): OrderSeed | undefined {
+  return ORDER_SEEDS.find((seed) => seed.orderId === Number(id));
+}
+
+export function getDummyOrderCustomer(id: number | string): AdminOrderCustomer {
+  const seed = findSeed(id);
+  if (!seed) return FALLBACK_CUSTOMER;
+  return CUSTOMER_DIRECTORY[seed.customerName] ?? FALLBACK_CUSTOMER;
+}
+
+export function getDummyOrderDetail(id: number | string): AdminOrderDetail | null {
+  const seed = findSeed(id);
+  if (!seed) return null;
+
+  const totals = seedTotals(seed);
+  const tracking = getDummyTracking(seed.orderId);
+
   return {
-    orderId: numeric,
-    orderDate: listItem?.orderDate ?? "2026-08-12",
-    status: listItem?.status?.toUpperCase() ?? "PROCESSING",
-    paymentStatus: "PAID",
-    totalAmount: subtotal + tax + shipping,
-    totals: { subtotal, tax, shipping, total: subtotal + tax + shipping },
-    items: [
-      { productName: "Wireless Noise-Cancelling Headphones", quantity: 1, price: 199.99 },
-      { productName: "USB-C Fast Charger 65W", quantity: 1, price: 39.99 },
-      { productName: "Stainless Steel Water Bottle", quantity: 1, price: 19.99 },
-    ],
-    timeline: [
-      { status: "PENDING" },
-      { status: "PROCESSING" },
-      { status: "SHIPPED" },
-    ],
+    orderId: seed.orderId,
+    orderDate: seed.orderDate,
+    status: seed.status,
+    orderType: seed.orderType,
+    paymentStatus: seed.paymentStatus,
+    paymentMethod: seed.paymentMethod,
+    shippingAddress: getDummyOrderCustomer(seed.orderId).shippingAddress,
+    trackingNumber: tracking?.trackingNumber,
+    carrier: tracking?.carrier,
+    estimatedDelivery: tracking?.estimatedDelivery,
+    totalAmount: totals.total,
+    totals,
+    items: seedLines(seed),
+    timeline:
+      tracking?.steps.map((step) => ({
+        status: step.label,
+        date: step.date,
+        note: step.description,
+        completed: step.completed,
+      })) ?? [{ status: "Order Placed", date: seed.orderDate, note: "Order received", completed: true }],
   };
 }
 
-export function getDummyOrderCustomer(
-  id: number | string
-): AdminOrderCustomer {
-  const listItem = DUMMY_ORDERS.find((o) => o.orderId === Number(id));
-  if (!listItem) return DUMMY_ORDER_CUSTOMERS.default;
+// ---- Order tracking --------------------------------------------------------
+
+export type TrackingStep = {
+  label: "Order Placed" | "Shipped" | "In Transit" | "Delivered";
+  description: string;
+  date: string;
+  completed: boolean;
+  current: boolean;
+};
+
+export type OrderTracking = {
+  orderId: number;
+  trackingNumber: string;
+  carrier: string;
+  customerName: string;
+  orderStatus: OrderStatus;
+  /** Human-readable current tracking state, e.g. "In Transit". */
+  currentStatus: string;
+  estimatedDelivery: string;
+  shippedDate: string;
+  destination: string;
+  itemSummary: string;
+  steps: TrackingStep[];
+};
+
+const CARRIERS: Array<{ name: string; code: string }> = [
+  { name: "FedEx", code: "FDX" },
+  { name: "UPS", code: "1Z" },
+  { name: "DHL Express", code: "DHL" },
+  { name: "USPS", code: "USP" },
+];
+
+const STEP_LABELS: TrackingStep["label"][] = [
+  "Order Placed",
+  "Shipped",
+  "In Transit",
+  "Delivered",
+];
+
+/** How far along the four-step journey each order status sits. */
+const STAGE_BY_STATUS: Record<OrderStatus, number> = {
+  Pending: 0,
+  Processing: 0,
+  Shipped: 2,
+  Delivered: 3,
+};
+
+function buildTracking(seed: OrderSeed): OrderTracking {
+  const carrier = CARRIERS[seed.orderId % CARRIERS.length];
+  const stage = STAGE_BY_STATUS[seed.status];
+  const transitDays = seed.orderType === "Express" ? 2 : 4;
+  const customer = getDummyOrderCustomer(seed.orderId);
+
+  const stepDates = [
+    seed.orderDate,
+    shiftDate(seed.orderDate, 1, 9),
+    shiftDate(seed.orderDate, 2, 13),
+    shiftDate(seed.orderDate, transitDays, 16),
+  ];
+  const descriptions = [
+    "Order received and payment confirmed.",
+    `Package handed to ${carrier.name} at the Sonny fulfilment centre.`,
+    "Package is moving through the carrier network.",
+    `Delivered to ${customer.shippingAddress.split(",")[0]}.`,
+  ];
+
+  const steps: TrackingStep[] = STEP_LABELS.map((label, index) => ({
+    label,
+    description: descriptions[index],
+    date: stepDates[index],
+    completed: index <= stage,
+    current: index === stage,
+  }));
+
   return {
-    ...DUMMY_ORDER_CUSTOMERS.default,
-    fullName: listItem.customerName,
-    email: `${listItem.customerName.toLowerCase().replace(/\s+/g, ".")}@example.com`,
+    orderId: seed.orderId,
+    trackingNumber: `${carrier.code}-${seed.orderId}-${(seed.orderId % 97) + 100}`,
+    carrier: carrier.name,
+    customerName: seed.customerName,
+    orderStatus: seed.status,
+    currentStatus:
+      seed.status === "Delivered"
+        ? "Delivered"
+        : seed.status === "Shipped"
+          ? "In Transit"
+          : "Preparing for Dispatch",
+    estimatedDelivery: shiftDate(seed.orderDate, transitDays, 16),
+    shippedDate: stepDates[1],
+    destination: customer.shippingAddress,
+    itemSummary: seedSummaryText(seed),
+    steps,
   };
 }
+
+// Pending orders have no shipment yet, so they carry no tracking record.
+export const DUMMY_TRACKING: OrderTracking[] = ORDER_SEEDS.filter(
+  (seed) => seed.status !== "Pending"
+).map(buildTracking);
+
+export function getDummyTracking(id: number | string): OrderTracking | null {
+  return DUMMY_TRACKING.find((t) => t.orderId === Number(id)) ?? null;
+}
+
+// ---- Order returns ---------------------------------------------------------
+
+// A return request moves Pending → Accepted / Partially Accepted / Rejected.
+// "Accepted" refunds the full requested quantity, "Partially Accepted" refunds
+// only `acceptedQuantity` of it, and "Rejected" refunds nothing.
+export type ReturnStatus = "Pending" | "Accepted" | "Partially Accepted" | "Rejected";
+
+export type OrderReturn = {
+  returnId: string;
+  orderId: number;
+  customerName: string;
+  productId: number;
+  productName: string;
+  productImage: string;
+  quantity: number;
+  /** Units approved for refund — equals `quantity` when fully accepted, 0 when pending/rejected. */
+  acceptedQuantity: number;
+  reason: string;
+  status: ReturnStatus;
+  requestedDate: string;
+  unitPrice: number;
+  refundAmount: number;
+};
+
+type ReturnSeed = {
+  returnId: string;
+  orderId: number;
+  productId: number;
+  quantity: number;
+  reason: string;
+  status: ReturnStatus;
+  requestedDate: string;
+  /** Only meaningful for a "Partially Accepted" seed; defaults sensibly otherwise. */
+  acceptedQuantity?: number;
+};
+
+const RETURN_SEEDS: ReturnSeed[] = [
+  { returnId: "RET-1048", orderId: 50231, productId: 1008, quantity: 1, reason: "Arrived damaged", status: "Pending", requestedDate: "2026-08-14T10:12:00" },
+  { returnId: "RET-1047", orderId: 50227, productId: 1005, quantity: 2, reason: "Ordered by mistake", status: "Accepted", requestedDate: "2026-08-13T15:40:00" },
+  { returnId: "RET-1046", orderId: 50224, productId: 1010, quantity: 1, reason: "Not as described", status: "Pending", requestedDate: "2026-08-13T09:05:00" },
+  { returnId: "RET-1045", orderId: 50222, productId: 1008, quantity: 1, reason: "Changed mind", status: "Rejected", requestedDate: "2026-08-12T18:22:00" },
+  { returnId: "RET-1044", orderId: 50223, productId: 1009, quantity: 3, reason: "Two of three arrived defective", status: "Partially Accepted", acceptedQuantity: 2, requestedDate: "2026-08-11T13:31:00" },
+  { returnId: "RET-1043", orderId: 50217, productId: 1001, quantity: 1, reason: "Better price elsewhere", status: "Rejected", requestedDate: "2026-08-10T11:47:00" },
+  { returnId: "RET-1042", orderId: 50226, productId: 1008, quantity: 2, reason: "Wrong size delivered", status: "Accepted", requestedDate: "2026-08-10T08:58:00" },
+  { returnId: "RET-1041", orderId: 50213, productId: 1007, quantity: 1, reason: "Missing accessories in box", status: "Pending", requestedDate: "2026-08-09T16:14:00" },
+  { returnId: "RET-1040", orderId: 50209, productId: 1003, quantity: 1, reason: "Arrived damaged", status: "Accepted", requestedDate: "2026-08-08T12:03:00" },
+  { returnId: "RET-1039", orderId: 50218, productId: 1009, quantity: 2, reason: "Item no longer needed", status: "Pending", requestedDate: "2026-08-07T17:26:00" },
+  { returnId: "RET-1038", orderId: 50221, productId: 1002, quantity: 1, reason: "Screen has dead pixels", status: "Accepted", requestedDate: "2026-08-07T10:39:00" },
+  { returnId: "RET-1037", orderId: 50211, productId: 1006, quantity: 1, reason: "Duplicate order", status: "Rejected", requestedDate: "2026-08-06T14:52:00" },
+];
+
+/** Units approved for refund based on the request's resolution state. */
+function seedAcceptedQuantity(seed: ReturnSeed): number {
+  if (seed.status === "Accepted") return seed.quantity;
+  if (seed.status === "Partially Accepted")
+    return Math.min(seed.acceptedQuantity ?? Math.max(1, seed.quantity - 1), seed.quantity);
+  return 0; // Pending or Rejected → nothing refunded yet.
+}
+
+export const DUMMY_RETURNS: OrderReturn[] = RETURN_SEEDS.map((seed) => {
+  const order = findSeed(seed.orderId);
+  const product = DUMMY_PRODUCTS.find((p) => p.productId === seed.productId);
+  const unitPrice = product?.productPrice ?? 0;
+  const acceptedQuantity = seedAcceptedQuantity(seed);
+  return {
+    returnId: seed.returnId,
+    orderId: seed.orderId,
+    customerName: order?.customerName ?? "Unknown customer",
+    productId: seed.productId,
+    productName: product?.productName ?? "Unknown product",
+    productImage: getDummyProductImage(seed.productId),
+    quantity: seed.quantity,
+    acceptedQuantity,
+    reason: seed.reason,
+    status: seed.status,
+    requestedDate: seed.requestedDate,
+    unitPrice: round2(unitPrice),
+    refundAmount: round2(unitPrice * acceptedQuantity),
+  };
+});
 
 // ---- Customers -------------------------------------------------------------
 
