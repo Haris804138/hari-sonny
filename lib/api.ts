@@ -139,7 +139,8 @@ export async function apiFetch<T>(
 
   if (auth) {
     const token = getToken();
-    if (token) headers["Authorization"] = `Bearer ${token}`;
+    if (!token) throw new ApiError("Your session has expired. Please sign in again.", 401);
+    headers["Authorization"] = `Bearer ${token}`;
   }
 
   // Time-box the request so a hung/slow backend fails fast with a clear error
@@ -282,6 +283,20 @@ export type AdminOrderDetail = {
   }>;
 };
 
+export type OrderTracking = {
+  orderId: number;
+  trackingNumber: string;
+  carrier: string;
+  customerName: string;
+  orderStatus: string;
+  currentStatus: string;
+  estimatedDelivery: string;
+  shippedDate: string;
+  destination: string;
+  itemSummary: string;
+  steps: Array<{ label: string; description: string; date: string; completed: boolean; current: boolean }>;
+};
+
 export type AdminOrderCustomer = {
   fullName: string;
   email: string;
@@ -378,7 +393,7 @@ export const productsApi = {
   }) =>
     apiFetch<ProductDetails[]>("/api/products/search", { query: params }),
   get: (productId: number | string) =>
-    apiFetch<ProductDetails>(`/api/products/${productId}`),
+    apiFetch<ProductDetails>(`/api/products/${encodeURIComponent(String(productId))}`),
   create: (
     input: {
       productName: string;
@@ -392,12 +407,12 @@ export const productsApi = {
     query: { categoryName: string; subCategoryName: string; userName: string }
   ) => apiFetch<boolean>("/api/products", { method: "POST", body: input, query }),
   update: (productId: number | string, input: Partial<ProductDetails>) =>
-    apiFetch<boolean>(`/api/products/${productId}`, {
+    apiFetch<boolean>(`/api/products/${encodeURIComponent(String(productId))}`, {
       method: "PUT",
       body: input,
     }),
   remove: (productId: number | string) =>
-    apiFetch<boolean>(`/api/products/${productId}`, { method: "DELETE" }),
+    apiFetch<boolean>(`/api/products/${encodeURIComponent(String(productId))}`, { method: "DELETE" }),
 };
 
 export const ordersApi = {
@@ -413,22 +428,26 @@ export const ordersApi = {
   summary: (params?: { startDate?: string; endDate?: string }) =>
     apiFetch<AdminOrderSummary>("/api/admin/orders/summary", { query: params }),
   get: (orderId: number | string) =>
-    apiFetch<AdminOrderDetail>(`/api/admin/orders/${orderId}`),
+    apiFetch<AdminOrderDetail>(`/api/admin/orders/${encodeURIComponent(String(orderId))}`),
+  tracking: (orderId: number | string) =>
+    apiFetch<OrderTracking>(`/api/admin/orders/${encodeURIComponent(String(orderId))}/tracking`),
   customer: (orderId: number | string) =>
-    apiFetch<AdminOrderCustomer>(`/api/admin/orders/${orderId}/customer`),
+    apiFetch<AdminOrderCustomer>(`/api/admin/orders/${encodeURIComponent(String(orderId))}/customer`),
   updateStatus: (orderId: number | string, status: string) =>
-    apiFetch<unknown>(`/api/admin/orders/${orderId}/status`, {
+    apiFetch<unknown>(`/api/admin/orders/${encodeURIComponent(String(orderId))}/status`, {
       method: "PATCH",
       body: { status },
     }),
   remove: (orderId: number | string) =>
-    apiFetch<unknown>(`/api/admin/orders/${orderId}`, { method: "DELETE" }),
+    apiFetch<unknown>(`/api/admin/orders/${encodeURIComponent(String(orderId))}`, { method: "DELETE" }),
 };
 
 export const customersApi = {
   list: (params?: {
     search?: string;
     status?: string;
+    startDate?: string;
+    endDate?: string;
     page?: number;
     size?: number;
     sortBy?: string;
@@ -436,9 +455,9 @@ export const customersApi = {
   }) =>
     apiFetch<Page<BuyerResponse>>("/api/admin/customers", { query: params }),
   get: (customerId: string) =>
-    apiFetch<BuyerResponse>(`/api/admin/customers/${customerId}`),
+    apiFetch<BuyerResponse>(`/api/admin/customers/${encodeURIComponent(customerId)}`),
   setStatus: (customerId: string, status: string) =>
-    apiFetch<unknown>(`/api/admin/customers/${customerId}/status`, {
+    apiFetch<unknown>(`/api/admin/customers/${encodeURIComponent(customerId)}/status`, {
       method: "PATCH",
       body: { status },
     }),
@@ -457,18 +476,18 @@ export const adminUsersApi = {
   create: (input: UserRegister) =>
     apiFetch<boolean>("/api/admin/users", { method: "POST", body: input }),
   update: (userName: string, input: Partial<UserRegister>) =>
-    apiFetch<unknown>(`/api/admin/users/${userName}`, {
+    apiFetch<unknown>(`/api/admin/users/${encodeURIComponent(userName)}`, {
       method: "PUT",
       body: input,
     }),
   remove: (userName: string) =>
-    apiFetch<unknown>(`/api/admin/users/${userName}`, { method: "DELETE" }),
+    apiFetch<unknown>(`/api/admin/users/${encodeURIComponent(userName)}`, { method: "DELETE" }),
   suspend: (userName: string) =>
-    apiFetch<unknown>(`/api/admin/users/${userName}/suspend`, {
+    apiFetch<unknown>(`/api/admin/users/${encodeURIComponent(userName)}/suspend`, {
       method: "POST",
     }),
   reactivate: (userName: string) =>
-    apiFetch<unknown>(`/api/admin/users/${userName}/reactivate`, {
+    apiFetch<unknown>(`/api/admin/users/${encodeURIComponent(userName)}/reactivate`, {
       method: "POST",
     }),
 };
@@ -488,7 +507,7 @@ export const rolesApi = {
 
 export const reviewsApi = {
   list: (params: {
-    userName: string;
+    userName?: string;
     page?: number;
     size?: number;
     buyerUserName?: string;
@@ -499,7 +518,7 @@ export const reviewsApi = {
       query: params,
     }),
   remove: (reviewId: number | string) =>
-    apiFetch<unknown>(`/api/admin/reviews/${reviewId}`, { method: "DELETE" }),
+    apiFetch<unknown>(`/api/admin/reviews/${encodeURIComponent(String(reviewId))}`, { method: "DELETE" }),
 };
 
 // The backend exposes seller create + lookups but no "list all sellers"
@@ -507,11 +526,11 @@ export const reviewsApi = {
 export const sellersApi = {
   create: (input: UserRegister) =>
     apiFetch<unknown>("/api/sellers", { method: "POST", body: input }),
-  byEmail: (email: string) => apiFetch<unknown>(`/api/sellers/email/${email}`),
+  byEmail: (email: string) => apiFetch<unknown>(`/api/sellers/email/${encodeURIComponent(email)}`),
   byBusiness: (businessName: string) =>
-    apiFetch<unknown>(`/api/sellers/business/${businessName}`),
+    apiFetch<unknown>(`/api/sellers/business/${encodeURIComponent(businessName)}`),
   update: (id: number | string, input: Partial<UserRegister>) =>
-    apiFetch<unknown>(`/api/sellers/${id}`, { method: "PUT", body: input }),
+    apiFetch<unknown>(`/api/sellers/${encodeURIComponent(String(id))}`, { method: "PUT", body: input }),
   remove: (id: number | string) =>
-    apiFetch<unknown>(`/api/sellers/${id}`, { method: "DELETE" }),
+    apiFetch<unknown>(`/api/sellers/${encodeURIComponent(String(id))}`, { method: "DELETE" }),
 };

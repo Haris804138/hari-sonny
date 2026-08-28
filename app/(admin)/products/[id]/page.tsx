@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Star, Pencil, Check, X, Package2 } from "lucide-react";
 import HeaderActions from "@/components/Dashboard/HeaderActions";
 import { useToast } from "@/components/ui/Toast";
+import { ApiError, productsApi } from "@/lib/api";
 import {
   useProductsStore,
   getStockStatus,
@@ -28,6 +29,7 @@ export default function ProductDetailsPage() {
     s.products.find((p) => p.productId === Number(id))
   );
   const updateProduct = useProductsStore((s) => s.updateProduct);
+  const hydrate = useProductsStore((s) => s.hydrate);
 
   const [selectedImage, setSelectedImage] = useState(0);
   const [editing, setEditing] = useState(false);
@@ -81,7 +83,7 @@ export default function ProductDetailsPage() {
   const mainImage = images[selectedImage] ?? firstProductImage(product.productImages) ?? "/s.png";
   const currentStatus = getStockStatus(product);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const nextErrors: { price?: string; inventory?: string } = {};
     if (!price.trim() || Number.isNaN(Number(price)) || Number(price) <= 0)
       nextErrors.price = "Enter a valid price";
@@ -93,15 +95,19 @@ export default function ProductDetailsPage() {
       return;
     }
 
-    updateProduct(product.productId, {
-      productPrice: Number(price),
-      inventoryCount: Number(inventory),
-      productDescription: description.trim(),
-      stockStatus,
-      status,
-    });
-    setEditing(false);
-    toast.success("Product updated successfully");
+    try {
+      await productsApi.update(product.productId, {
+        productPrice: Number(price),
+        inventoryCount: Number(inventory),
+        productDescription: description.trim(),
+      });
+      updateProduct(product.productId, { productPrice: Number(price), inventoryCount: Number(inventory), productDescription: description.trim(), stockStatus, status });
+      await hydrate();
+      setEditing(false);
+      toast.success("Product updated successfully");
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Unable to update product");
+    }
   };
 
   const fieldLabel = "mb-1.5 block text-sm font-semibold text-slate-700";

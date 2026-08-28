@@ -8,15 +8,13 @@ import LowStockAlert from "@/components/Dashboard/LowStockAlert";
 import OverView from "@/components/Dashboard/OverView";
 import StoreHeader from "@/components/Dashboard/StoreHeader";
 import Wallet from "@/components/Dashboard/Wallet";
-import { type AdminOrderSummary } from "@/lib/api";
-import { DUMMY_ORDER_SUMMARY } from "@/lib/dummyData";
+import { ordersApi, type AdminOrderSummary } from "@/lib/api";
 
 const Page = () => {
   const [summary, setSummary] = useState<AdminOrderSummary | null>(null);
 
-  // DEMO MODE: populate from hardcoded dummy data instead of the backend.
   useEffect(() => {
-    setSummary(DUMMY_ORDER_SUMMARY);
+    void ordersApi.summary().then(setSummary).catch(() => setSummary(null));
   }, []);
 
   return (

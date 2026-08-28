@@ -22,8 +22,7 @@ import {
 } from "lucide-react";
 import HeaderActions from "@/components/Dashboard/HeaderActions";
 import { useToast } from "@/components/ui/Toast";
-import { type AdminOrderListItem, type AdminOrderSummary } from "@/lib/api";
-import { DUMMY_ORDERS, DUMMY_ORDER_SUMMARY } from "@/lib/dummyData";
+import { ApiError, ordersApi, type AdminOrderListItem, type AdminOrderSummary } from "@/lib/api";
 
 const itemsPerPage = 8;
 const pagesPerGroup = 3;
@@ -63,6 +62,11 @@ export default function OrdersPage() {
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [exporting, setExporting] = useState(false);
+  const [totalOrders, setTotalOrders] = useState(0);
+  const [serverTotalPages, setServerTotalPages] = useState(1);
+  const [error, setError] = useState<string | null>(null);
+  const [deletingOrderId, setDeletingOrderId] = useState<number | null>(null);
+  const [summaryFromApi, setSummaryFromApi] = useState<AdminOrderSummary | null>(null);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("All");
@@ -70,29 +74,51 @@ export default function OrdersPage() {
   const [sortKey, setSortKey] = useState<SortKey>("date-desc");
   const [openMenu, setOpenMenu] = useState<"filter" | "sort" | null>(null);
 
-  // DEMO MODE: read the hardcoded dummy orders instead of the backend.
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setAllOrders(DUMMY_ORDERS);
-      setLoading(false);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, []);
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    void Promise.all([
+      ordersApi.list({
+        page: currentPage - 1,
+        limit: itemsPerPage,
+        search: search.trim() || undefined,
+        status: statusFilter === "All" ? undefined : statusFilter,
+        orderType: typeFilter === "All" ? undefined : typeFilter,
+      }),
+      ordersApi.summary(),
+    ]).then(([response, summaryResponse]) => {
+      if (cancelled) return;
+      const content = Array.isArray(response) ? response : response.content;
+      setAllOrders(content);
+      setTotalOrders(Array.isArray(response) ? content.length : response.totalElements);
+      setServerTotalPages(Array.isArray(response) ? Math.max(1, Math.ceil(content.length / itemsPerPage)) : response.totalPages);
+      setSummaryFromApi(summaryResponse);
+    }).catch((err: unknown) => {
+      if (!cancelled) setError(err instanceof ApiError ? err.message : "Unable to load orders");
+    }).finally(() => {
+      if (!cancelled) setLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [currentPage, search, statusFilter, typeFilter]);
 
   // Counts come straight off the order list, so the cards stay accurate even
   // after a row is deleted.
   const summary: AdminOrderSummary = useMemo(() => {
     const count = (status: string) =>
       allOrders.filter((o) => o.status === status).length;
-    return {
-      ...DUMMY_ORDER_SUMMARY,
-      totalOrders: allOrders.length,
+    return summaryFromApi ?? {
+      totalOrders,
       pending: count("Pending"),
       processing: count("Processing"),
       shipped: count("Shipped"),
       delivered: count("Delivered"),
+      pendingDelta: 0,
+      processingDelta: 0,
+      shippedDelta: 0,
+      deliveredDelta: 0,
     };
-  }, [allOrders]);
+  }, [allOrders, summaryFromApi, totalOrders]);
 
   const visibleOrders = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -123,13 +149,22 @@ export default function OrdersPage() {
     });
   }, [allOrders, search, statusFilter, typeFilter, sortKey]);
 
-  const totalPages = Math.max(1, Math.ceil(visibleOrders.length / itemsPerPage));
+  const totalPages = serverTotalPages;
   const page = Math.min(currentPage, totalPages);
-  const pageOrders = visibleOrders.slice((page - 1) * itemsPerPage, page * itemsPerPage);
+  const pageOrders = visibleOrders;
 
-  const handleDelete = (orderId: number) => {
-    setAllOrders((prev) => prev.filter((o) => o.orderId !== orderId));
-    toast.success(`Order #${orderId} deleted`);
+  const handleDelete = async (orderId: number) => {
+    if (deletingOrderId !== null) return;
+    setDeletingOrderId(orderId);
+    try {
+      await ordersApi.remove(orderId);
+      setAllOrders((prev) => prev.filter((o) => o.orderId !== orderId));
+      toast.success(`Order #${orderId} deleted`);
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Unable to delete order");
+    } finally {
+      setDeletingOrderId(null);
+    }
   };
 
   const handleExport = () => {
@@ -434,6 +469,10 @@ export default function OrdersPage() {
                   ))}
                 </tr>
               ))
+            ) : error ? (
+              <tr>
+                <td colSpan={7} className="py-16 text-center text-rose-600">{error}</td>
+              </tr>
             ) : pageOrders.length === 0 ? (
               <tr>
                 <td colSpan={7} className="py-16 text-center text-slate-500">

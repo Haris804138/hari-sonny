@@ -22,8 +22,7 @@ import EditModal, { AdminUser } from "@/components/ManageUsers/AddAdminModal/Edi
 import DeleteModal, { DeleteUser } from "@/components/ManageUsers/AddAdminModal/DeleteModal";
 import FilterPanel from "@/components/ManageUsers/Filters/FilterPanel";
 import { useToast } from "@/components/ui/Toast";
-import { type AdminUserDto } from "@/lib/api";
-import { DUMMY_ADMIN_USERS } from "@/lib/dummyData";
+import { adminUsersApi, type AdminUserDto, ApiError } from "@/lib/api";
 
 type Status = "Active" | "Suspended" | "Deactivated";
 
@@ -100,18 +99,25 @@ export default function ManageUser() {
   const [openFilter, setOpenFilter] = useState(false);
   const [filterRoles, setFilterRoles] = useState<string[]>([]);
   const [filterStatus, setFilterStatus] = useState<string[]>([]);
+  const [busyUserName, setBusyUserName] = useState<string | null>(null);
 
-  // DEMO MODE: map hardcoded dummy admins instead of calling the backend.
   const loadAdmins = async () => {
     setLoading(true);
     setError(null);
-    setUsers(DUMMY_ADMIN_USERS.map(mapAdmin));
-    setLoading(false);
+    try {
+      const response = await adminUsersApi.list({ page: page - 1, size: 100, search });
+      const content = Array.isArray(response) ? response : response.content;
+      setUsers(content.map(mapAdmin));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Unable to load admin users");
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
-    loadAdmins();
-  }, []);
+    void loadAdmins();
+  }, [page]);
 
   const filtered = users.filter((u) => {
     const matchesSearch =
@@ -133,42 +139,63 @@ export default function ManageUser() {
     setSelectedIds([]);
   };
 
-  // Demo-only mutations: update local state, no backend calls.
   const handleCreateAdmin = async (payload: NewAdminPayload) => {
-    setUsers((prev) => [
-      ...prev,
-      {
-        id: prev.length > 0 ? Math.max(...prev.map((u) => u.id)) + 1 : 1,
+    if (busyUserName) return;
+    setBusyUserName(payload.name);
+    try {
+      await adminUsersApi.create({
         userName: payload.name,
-        name: payload.name,
         email: payload.email,
+        phone: payload.phone,
+        password: payload.password,
         role: payload.role,
-        status: payload.status,
-        avatar: payload.avatar || "/pic4.png",
-        permissions: payload.permissions,
-      },
-    ]);
-    setOpenModal(false);
-    toast.success(`Admin “${payload.name}” added`);
+      });
+      setOpenModal(false);
+      toast.success(`Admin “${payload.name}” added`);
+      await loadAdmins();
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Unable to create admin");
+    } finally {
+      setBusyUserName(null);
+    }
   };
 
   const handleUpdateAdmin = async (updated: AdminUser) => {
-    setUsers((prev) =>
-      prev.map((u) =>
-        u.userName === updated.userName
-          ? { ...u, role: updated.role, status: updated.status ?? u.status }
-          : u
-      )
-    );
-    setOpenEdit(false);
-    toast.success(`Admin “${updated.userName}” updated`);
+    if (busyUserName) return;
+    setBusyUserName(updated.userName);
+    const current = users.find((user) => user.userName === updated.userName);
+    try {
+      if (current?.status === "Suspended" && updated.status === "Active") {
+        await adminUsersApi.reactivate(updated.userName);
+      } else {
+        await adminUsersApi.update(updated.userName, { role: updated.role });
+      }
+      setOpenEdit(false);
+      toast.success(current?.status === "Suspended" && updated.status === "Active"
+        ? `Admin “${updated.userName}” reactivated`
+        : `Admin “${updated.userName}” updated`);
+      await loadAdmins();
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Unable to update admin");
+    } finally {
+      setBusyUserName(null);
+    }
   };
 
   const handleDeleteAdmin = async (id: number) => {
     const user = users.find((u) => u.id === id);
-    setUsers((prev) => prev.filter((u) => u.id !== id));
-    setOpenDelete(false);
-    toast.success(`Admin ${user ? `“${user.name}” ` : ""}deleted`);
+    if (!user || busyUserName) return;
+    setBusyUserName(user.userName);
+    try {
+      await adminUsersApi.remove(user.userName);
+      setOpenDelete(false);
+      toast.success(`Admin “${user.name}” deleted`);
+      await loadAdmins();
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Unable to delete admin");
+    } finally {
+      setBusyUserName(null);
+    }
   };
 
   const cancelSelectMode = () => {

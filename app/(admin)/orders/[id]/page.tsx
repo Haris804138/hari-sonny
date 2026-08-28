@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   CalendarClock,
@@ -21,13 +21,7 @@ import {
 } from "lucide-react";
 import HeaderActions from "@/components/Dashboard/HeaderActions";
 import { useToast } from "@/components/ui/Toast";
-import { type AdminOrderCustomer, type AdminOrderDetail } from "@/lib/api";
-import {
-  getDummyOrderCustomer,
-  getDummyOrderDetail,
-  getDummyTracking,
-  type OrderTracking,
-} from "@/lib/dummyData";
+import { ApiError, ordersApi, type AdminOrderCustomer, type AdminOrderDetail, type OrderTracking } from "@/lib/api";
 
 const STATUS_OPTIONS = ["Pending", "Processing", "Shipped", "Delivered"];
 
@@ -82,28 +76,52 @@ export default function OrderDetails() {
   const id = params.id as string;
   const toast = useToast();
 
-  // Demo-only status edits, scoped to the order currently on screen.
   const [statusEdit, setStatusEdit] = useState<{ id: string; status: string } | null>(
     null
   );
+  const [detail, setDetail] = useState<AdminOrderDetail | null>(null);
+  const [customer, setCustomer] = useState<AdminOrderCustomer | null>(null);
+  const [tracking, setTracking] = useState<OrderTracking | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [savingStatus, setSavingStatus] = useState(false);
   // Partial-accept dialog: units accepted per line item, keyed by item index.
   const [partialOpen, setPartialOpen] = useState(false);
   const [acceptedQty, setAcceptedQty] = useState<Record<number, number>>({});
 
-  // DEMO MODE: build order + customer + tracking from hardcoded dummy data.
-  const detail: AdminOrderDetail | null = useMemo(() => getDummyOrderDetail(id), [id]);
-  const customer: AdminOrderCustomer | null = useMemo(
-    () => (getDummyOrderDetail(id) ? getDummyOrderCustomer(id) : null),
-    [id]
-  );
-  const tracking: OrderTracking | null = useMemo(() => getDummyTracking(id), [id]);
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    void Promise.all([ordersApi.get(id), ordersApi.customer(id), ordersApi.tracking(id)])
+      .then(([nextDetail, nextCustomer, nextTracking]) => {
+        if (cancelled) return;
+        setDetail(nextDetail);
+        setCustomer(nextCustomer);
+        setTracking(nextTracking);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) toast.error(err instanceof ApiError ? err.message : "Unable to load order details");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [id]);
 
   const status = statusEdit?.id === id ? statusEdit.status : detail?.status ?? "";
   const order = detail ? { ...detail, status } : null;
 
-  const handleStatusChange = (next: string) => {
-    setStatusEdit({ id, status: next });
-    toast.success(`Order #${id} marked as ${next}`);
+  const handleStatusChange = async (next: string) => {
+    if (savingStatus || next === status) return;
+    setSavingStatus(true);
+    try {
+      await ordersApi.updateStatus(id, next);
+      setStatusEdit({ id, status: next });
+      toast.success(`Order #${id} marked as ${next}`);
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Unable to update order status");
+    } finally {
+      setSavingStatus(false);
+    }
   };
 
   const itemCount = (order?.items ?? []).reduce(
@@ -194,7 +212,9 @@ export default function OrderDetails() {
         </button>
       </div>
 
-      {!order ? (
+      {loading ? (
+        <div className="rounded-2xl border border-slate-200 bg-white py-24 text-center text-slate-500">Loading order details…</div>
+      ) : !order ? (
         <div className="rounded-2xl border border-slate-200 bg-white py-24 text-center">
           <p className="text-slate-600">Order #{id} was not found.</p>
           <Link href="/orders" className="mt-2 inline-block text-sm text-blue-600 underline">

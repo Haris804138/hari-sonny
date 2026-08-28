@@ -18,6 +18,7 @@ import {
   stockStatusClasses,
   firstProductImage,
 } from "@/lib/productsStore";
+import { ApiError, productsApi } from "@/lib/api";
 
 export default function ProductsPage() {
   const router = useRouter()
@@ -26,6 +27,7 @@ export default function ProductsPage() {
   // Shared store — the table re-renders automatically when products change.
   const products = useProductsStore((s) => s.products);
   const deleteProduct = useProductsStore((s) => s.deleteProduct);
+  const hydrate = useProductsStore((s) => s.hydrate);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [openModal, setOpenModal] = useState(false);
@@ -36,13 +38,18 @@ export default function ProductsPage() {
   const [filterActive, setFilterActive] = useState(false);
 
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // DEMO MODE: brief shimmer so the loading state is visible on first paint.
   useEffect(() => {
-    const t = setTimeout(() => setLoading(false), 350);
-    return () => clearTimeout(t);
-  }, []);
+    let cancelled = false;
+    void hydrate().catch((err: unknown) => {
+      if (!cancelled) setError(err instanceof ApiError ? err.message : "Unable to load products");
+    }).finally(() => {
+      if (!cancelled) setLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [hydrate]);
 
   // Close the dropdown when clicking outside it.
   useEffect(() => {
@@ -55,9 +62,14 @@ export default function ProductsPage() {
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
-  const handleDelete = (productId: number, name: string) => {
-    deleteProduct(productId);
-    toast.success(`Product “${name}” deleted`);
+  const handleDelete = async (productId: number, name: string) => {
+    try {
+      await productsApi.remove(productId);
+      deleteProduct(productId);
+      toast.success(`Product “${name}” deleted`);
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Unable to delete product");
+    }
   };
 
   const handleFilter = () => {
@@ -184,6 +196,8 @@ export default function ProductsPage() {
                   <td><div className="shimmer mx-auto h-3 w-12 rounded" /></td>
                 </tr>
               ))
+            ) : error ? (
+              <tr><td colSpan={7} className="py-16 text-center text-rose-600">{error}</td></tr>
             ) : currentProducts.length === 0 ? (
               <tr>
                 <td colSpan={7} className="py-16 text-center text-slate-500">
