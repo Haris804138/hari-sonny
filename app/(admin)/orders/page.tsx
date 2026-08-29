@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import {
   Filter,
   ArrowUpDown,
@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import HeaderActions from "@/components/Dashboard/HeaderActions";
 import { useToast } from "@/components/ui/Toast";
-import { type AdminOrderListItem, type AdminOrderSummary } from "@/lib/api";
+import { ordersApi, type AdminOrderListItem, type AdminOrderSummary } from "@/lib/api";
 import { DUMMY_ORDERS, DUMMY_ORDER_SUMMARY } from "@/lib/dummyData";
 
 const itemsPerPage = 8;
@@ -63,6 +63,13 @@ export default function OrdersPage() {
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [exporting, setExporting] = useState(false);
+  const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+    };
+  }, []);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("All");
@@ -132,35 +139,47 @@ export default function OrdersPage() {
     toast.success(`Order #${orderId} deleted`);
   };
 
-  const handleExport = () => {
+  const handleExport = async () => {
     if (exporting) return;
     setExporting(true);
     toast.info("Preparing orders export…");
 
-    setTimeout(() => {
-      const header = ["Order ID", "Customer", "Items", "Order Date", "Status", "Type"];
-      const rows = visibleOrders.map((o) => [
-        o.orderId,
-        o.customerName,
-        o.itemSummary,
-        formatDate(o.orderDate),
-        o.status,
-        o.orderType,
-      ]);
-      const csv = [header, ...rows]
-        .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
-        .join("\n");
-
-      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "orders.csv";
-      link.click();
-      URL.revokeObjectURL(url);
-
+    try {
+      const jobId = await ordersApi.export();
+      
+      pollIntervalRef.current = setInterval(async () => {
+        try {
+          const status = await ordersApi.exportStatus(jobId);
+          
+          if (status === "COMPLETED") {
+            if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+            toast.info("Export completed, downloading...");
+            
+            const csvData = await ordersApi.exportDownload(jobId);
+            const url = URL.createObjectURL(new Blob([csvData], { type: "text/csv;charset=utf-8;" }));
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "orders.csv";
+            link.click();
+            URL.revokeObjectURL(url);
+            
+            setExporting(false);
+            toast.success("Export ready — orders downloaded");
+          } else if (status === "FAILED") {
+            if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+            setExporting(false);
+            toast.error("Export job failed on the server.");
+          }
+        } catch (error) {
+          if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+          setExporting(false);
+          toast.error(error instanceof Error ? error.message : "Error checking export status");
+        }
+      }, 2000);
+    } catch (error) {
       setExporting(false);
-      toast.success(`Export ready — ${visibleOrders.length} orders downloaded`);
-    }, 900);
+      toast.error(error instanceof Error ? error.message : "Failed to start export job");
+    }
   };
 
   const handleSearch = (value: string) => {
