@@ -43,7 +43,7 @@ jobs:
 
       - name: Build the project
         id: build-step
-        run: npm run build:s3admindev
+        run: npm run build
         continue-on-error: false
 
       - name: Run Snyk to check for vulnerabilities
