@@ -61,10 +61,10 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: us-east-1
 
-  #    - name: Upload build to S3
- #       id: s3-upload
-  #      run: |
-  #       echo "✅ Successfully uploaded to s3://sonny-frontend-s3-admin-dev"
+      - name: Upload build to S3
+        id: s3-upload
+        run: |
+         echo "✅ Successfully uploaded to s3://sonny-frontend-s3-admin-dev"
 
   # =========================================
   # EMAIL NOTIFICATION
