@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { BookOpen, CircleHelp, LifeBuoy, Mail, RefreshCw, Search, ShieldCheck, Sparkles } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
+import { useToast } from "@/components/ui/Toast";
 
 type HelpCategory = {
   id: string;
@@ -96,6 +97,7 @@ const helpArticlesSeed: HelpArticle[] = [
 ];
 
 export default function HelpPage() {
+  const toast = useToast();
   const [categories, setCategories] = useState<HelpCategory[]>([]);
   const [articles, setArticles] = useState<HelpArticle[]>([]);
   const [activeCategory, setActiveCategory] = useState("all");
@@ -132,14 +134,17 @@ export default function HelpPage() {
   }, [activeCategory, articles, search]);
 
   return (
-    <div className="space-y-5 dark:bg-slate-950 dark:text-slate-100">
+    <div className="space-y-5">
       <PageHeader
         title="Help"
         description="Find answers fast, browse common guidance, and reach support when you need a hand."
         action={
           <button
-            onClick={() => void loadHelpResources()}
-            className="flex items-center gap-2 rounded-lg border border-[#D9E2EC] bg-white px-3 py-2 text-sm font-medium text-[#161A21] transition hover:bg-[#F5F8FC] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+            onClick={() => {
+              void loadHelpResources();
+              toast.success("Help center refreshed");
+            }}
+            className="press flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-[#161A21] transition hover:bg-slate-50"
           >
             <RefreshCw className="h-4 w-4" />
             Refresh
@@ -149,14 +154,14 @@ export default function HelpPage() {
 
       <div className="grid gap-4 xl:grid-cols-[1.25fr_0.75fr]">
         <div className="space-y-4">
-          <div className="rounded-2xl border border-[#D9E2EC] bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+          <div className="rounded-2xl border border-[#D9E2EC] bg-white p-4 shadow-sm">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#697586] dark:text-slate-400" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#697586]" />
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search help articles"
-                className="w-full rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] py-2.5 pl-10 pr-3 text-sm outline-none ring-0 focus:border-[#3C87E9] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                className="w-full rounded-lg border border-[#D9E2EC] bg-[#F7FAFD] py-2.5 pl-10 pr-3 text-sm outline-none ring-0 focus:border-[#3C87E9]"
               />
             </div>
 
@@ -195,21 +200,21 @@ export default function HelpPage() {
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className="rounded-xl bg-[#EAF4FF] p-2.5 text-[#3C87E9] dark:bg-slate-800 dark:text-slate-200">
+                    <div className="rounded-xl bg-[#EAF4FF] p-2.5 text-[#3C87E9]">
                       <Icon className="h-5 w-5" />
                     </div>
                     <div>
-                      <p className="font-semibold text-[#161A21] dark:text-slate-100">{category.title}</p>
-                      <p className="text-sm text-[#697586] dark:text-slate-400">{category.articles} articles</p>
+                      <p className="font-semibold text-[#161A21]">{category.title}</p>
+                      <p className="text-sm text-[#697586]">{category.articles} articles</p>
                     </div>
                   </div>
-                  <p className="mt-3 text-sm text-[#697586] dark:text-slate-400">{category.description}</p>
+                  <p className="mt-3 text-sm text-[#697586]">{category.description}</p>
                 </button>
               );
             })}
           </div>
 
-          <div className="rounded-2xl border border-[#D9E2EC] bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+          <div className="rounded-2xl border border-[#D9E2EC] bg-white p-4 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-[#697586]">Frequently asked questions</p>
@@ -223,28 +228,28 @@ export default function HelpPage() {
             {loading ? (
               <div className="mt-4 space-y-3">
                 {Array.from({ length: 3 }).map((_, index) => (
-                  <div key={index} className="animate-pulse rounded-xl border border-[#D9E2EC] p-4 dark:border-slate-700 dark:bg-slate-800">
-                    <div className="h-3 w-32 rounded bg-gray-200 dark:bg-slate-700" />
-                    <div className="mt-3 h-3 w-full rounded bg-gray-200 dark:bg-slate-700" />
-                    <div className="mt-2 h-3 w-4/5 rounded bg-gray-200 dark:bg-slate-700" />
+                  <div key={index} className="rounded-xl border border-slate-200 p-4">
+                    <div className="h-3 w-32 rounded shimmer" />
+                    <div className="mt-3 h-3 w-full rounded shimmer" />
+                    <div className="mt-2 h-3 w-4/5 rounded shimmer" />
                   </div>
                 ))}
               </div>
             ) : error ? (
-              <div className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center dark:bg-rose-900">
+              <div className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center">
                 <p className="font-medium text-rose-700">We could not load help articles right now.</p>
                 <p className="mt-1 text-sm text-rose-600">Please try again in a moment.</p>
               </div>
             ) : filteredArticles.length === 0 ? (
-              <div className="mt-4 rounded-2xl border border-dashed border-[#D9E2EC] bg-[#F7FAFD] p-6 text-center text-sm text-[#697586] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+              <div className="mt-4 rounded-2xl border border-dashed border-[#D9E2EC] bg-[#F7FAFD] p-6 text-center text-sm text-[#697586]">
                 No articles matched your search. Try a broader keyword or switch topics.
               </div>
             ) : (
               <div className="mt-4 space-y-3">
                 {filteredArticles.map((article) => (
-                  <div key={article.id} className="rounded-xl border border-[#D9E2EC] bg-[#F7FAFD] p-4 dark:border-slate-700 dark:bg-slate-800">
-                    <p className="font-semibold text-[#161A21] dark:text-slate-100">{article.question}</p>
-                    <p className="mt-2 text-sm leading-6 text-[#697586] dark:text-slate-400">{article.answer}</p>
+                  <div key={article.id} className="rounded-xl border border-[#D9E2EC] bg-[#F7FAFD] p-4">
+                    <p className="font-semibold text-[#161A21]">{article.question}</p>
+                    <p className="mt-2 text-sm leading-6 text-[#697586]">{article.answer}</p>
                   </div>
                 ))}
               </div>
@@ -253,38 +258,42 @@ export default function HelpPage() {
         </div>
 
         <aside className="space-y-4">
-          <div className="rounded-2xl border border-[#D9E2EC] bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+          <div className="rounded-2xl border border-[#D9E2EC] bg-white p-5 shadow-sm">
             <div className="flex items-center gap-3">
-                <div className="rounded-full bg-[#EAF4FF] p-2.5 text-[#3C87E9] dark:bg-slate-800 dark:text-slate-200">
+              <div className="rounded-full bg-[#EAF4FF] p-2.5 text-[#3C87E9]">
                 <Mail className="h-5 w-5" />
               </div>
               <div>
-                <p className="font-semibold text-[#161A21] dark:text-slate-100">Contact support</p>
-                <p className="text-sm text-[#697586] dark:text-slate-400">Need a faster response?</p>
+                <p className="font-semibold text-[#161A21]">Contact support</p>
+                <p className="text-sm text-[#697586]">Need a faster response?</p>
               </div>
             </div>
-            <p className="mt-4 text-sm leading-6 text-[#697586] dark:text-slate-400">
+            <p className="mt-4 text-sm leading-6 text-[#697586]">
               Reach the operations team directly for urgent issues, account access questions, or merchant escalations.
             </p>
-            <a href="mailto:support@sonnyadmin.com" className="mt-4 inline-flex items-center rounded-lg bg-[#3C87E9] px-3 py-2 text-sm font-medium text-white transition hover:bg-[#2d72c7]">
+            <a
+              href="mailto:support@sonnyadmin.com"
+              onClick={() => toast.info("Opening your email client…")}
+              className="press mt-4 inline-flex items-center rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] transition-all hover:shadow-[0_10px_26px_-6px_rgba(37,99,235,0.65)]"
+            >
               Email support team
             </a>
           </div>
 
-          <div className="rounded-2xl border border-[#D9E2EC] bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+          <div className="rounded-2xl border border-[#D9E2EC] bg-white p-5 shadow-sm">
             <p className="text-sm font-medium text-[#697586]">Support snapshot</p>
             <div className="mt-4 space-y-3 text-sm text-[#697586]">
-              <div className="flex items-center justify-between rounded-xl bg-[#F7FAFD] p-3 dark:bg-slate-800">
+              <div className="flex items-center justify-between rounded-xl bg-[#F7FAFD] p-3">
                 <span>Average response</span>
-                <span className="font-semibold text-[#161A21] dark:text-slate-100">Under 2 hrs</span>
+                <span className="font-semibold text-[#161A21]">Under 2 hrs</span>
               </div>
-              <div className="flex items-center justify-between rounded-xl bg-[#F7FAFD] p-3 dark:bg-slate-800">
+              <div className="flex items-center justify-between rounded-xl bg-[#F7FAFD] p-3">
                 <span>Priority queue</span>
-                <span className="font-semibold text-[#161A21] dark:text-slate-100">24/7 live</span>
+                <span className="font-semibold text-[#161A21]">24/7 live</span>
               </div>
-              <div className="flex items-center justify-between rounded-xl bg-[#F7FAFD] p-3 dark:bg-slate-800">
+              <div className="flex items-center justify-between rounded-xl bg-[#F7FAFD] p-3">
                 <span>Escalation path</span>
-                <span className="font-semibold text-[#161A21] dark:text-slate-100">Tier-2 team</span>
+                <span className="font-semibold text-[#161A21]">Tier-2 team</span>
               </div>
             </div>
           </div>

@@ -1,303 +1,299 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { Filter, Pencil, Trash2 } from "lucide-react";
+import { Filter, Pencil, Trash2, Plus, ChevronLeft, ChevronRight, Package, Layers, UploadCloud } from "lucide-react";
 import SuperAdminAddProduct from "@/components/addProducts/SuperAdminAddProduct";
 
 import { useRole } from "@/components/context/RoleContext";
 import AdminAddProduct from "@/components/addProducts/AdminAddProducts";
 import BulkUploadProduct from "@/components/addProducts/BulkUpLoadProduct";
+import AddVariantModal from "@/components/addProducts/AddVariantModal";
 import { useRouter } from "next/navigation";
 import HeaderActions from "@/components/Dashboard/HeaderActions";
-
-
-
-
-import { productsData, type Product } from "@/data/dummyProducts";
+import { useToast } from "@/components/ui/Toast";
+import {
+  useProductsStore,
+  getStockStatus,
+  stockStatusClasses,
+  firstProductImage,
+} from "@/lib/productsStore";
 
 export default function ProductsPage() {
   const router = useRouter()
+  const toast = useToast();
 
-  const [search, setSearch] = useState("");
+  // Shared store — the table re-renders automatically when products change.
+  const products = useProductsStore((s) => s.products);
+  const deleteProduct = useProductsStore((s) => s.deleteProduct);
 
   const [currentPage, setCurrentPage] = useState(1);
-  //   const [role, setRole] = useState<"super-admin" | "admin">("super-admin");
   const [openModal, setOpenModal] = useState(false);
   const { role } = useRole();
   const [openMenu, setOpenMenu] = useState(false);
   const [openBulkModal, setOpenBulkModal] = useState(false);
-  const [productList, setProductList] = useState<Product[]>(productsData);
-  const [productToDelete, setProductToDelete] = useState<Product | null>(null);
-  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [openVariantModal, setOpenVariantModal] = useState(false);
+  const [filterActive, setFilterActive] = useState(false);
+
+  const [loading, setLoading] = useState(true);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // DEMO MODE: brief shimmer so the loading state is visible on first paint.
+  useEffect(() => {
+    const t = setTimeout(() => setLoading(false), 350);
+    return () => clearTimeout(t);
+  }, []);
+
+  // Close the dropdown when clicking outside it.
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setOpenMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  const handleDelete = (productId: number, name: string) => {
+    deleteProduct(productId);
+    toast.success(`Product “${name}” deleted`);
+  };
+
+  const handleFilter = () => {
+    const next = !filterActive;
+    setFilterActive(next);
+    setCurrentPage(1);
+    toast.info(next ? "Filter applied: in-stock only" : "Filter cleared");
+  };
 
   const itemsPerPage = 8;
 
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const visibleProducts = filterActive
+    ? products.filter((p) => p.inventoryCount > 0)
+    : products;
 
-  const filteredProducts = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return productList;
-
-    return productList.filter((p) => {
-      return (
-        p.name.toLowerCase().includes(q) ||
-        p.sku.toLowerCase().includes(q) ||
-        p.id.toString().includes(q)
-      );
-    });
-  }, [search, productList]);
-
-  const currentProducts = filteredProducts.slice(indexOfFirstItem, indexOfLastItem);
-
-  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / itemsPerPage));
+  const totalPages = Math.max(1, Math.ceil(visibleProducts.length / itemsPerPage));
+  // Clamp so deletes/filters never leave us stranded on an empty page.
+  const page = Math.min(currentPage, totalPages);
+  const currentProducts = visibleProducts.slice((page - 1) * itemsPerPage, page * itemsPerPage);
 
   return (
-    <div className="p-6 bg-gray-50 dark:bg-slate-950 dark:text-slate-100 min-h-screen">
+    <div className="min-h-screen bg-slate-50 p-6">
 
       {/* Header */}
-      <div className="flex justify-between items-center mb-6">
-
-        <h1 className="text-xl font-semibold text-[#161A21] dark:text-slate-100">Products</h1>
-
-        {/* Header Actions */}
-        <HeaderActions
-          searchPlaceholder="Search by SKU, ID, or name"
-          searchValue={search}
-          onSearchChange={setSearch}
-        />
+      <div className="animate-fade-in-down mb-6 flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Products</h1>
+          <p className="text-sm text-slate-500">Manage your catalog &amp; inventory</p>
+        </div>
+        <HeaderActions />
       </div>
 
       {/* Buttons */}
-      <div className="flex justify-end gap-3 mb-4">
-
-        <button className="flex items-center gap-2 border text-[#697586] border-[#D3DCE3] px-4 py-2 rounded-lg bg-white text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+      <div className="animate-fade-in-up mb-4 flex justify-end gap-3">
+        <button
+          onClick={handleFilter}
+          className={`press flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition-all hover:shadow-sm ${
+            filterActive
+              ? "border-blue-400 bg-blue-50 text-blue-600"
+              : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-600"
+          }`}
+        >
           <Filter size={16} />
-          Filter
+          {filterActive ? "Filtered" : "Filter"}
         </button>
 
-        <div className="relative">
-
+        <div ref={menuRef} className="relative">
           <button
             onClick={() => setOpenMenu(!openMenu)}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm"
+            className="press flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] transition-all hover:shadow-[0_10px_26px_-6px_rgba(37,99,235,0.65)]"
           >
-            + Add Product
+            <Plus size={16} /> Add Product
           </button>
 
           {openMenu && (
-            <div className="absolute right-0 mt-2 w-40 bg-white  border border-[#D3DCE3] rounded-lg shadow-md z-20 dark:border-slate-700 dark:bg-slate-800">
-
+            <div className="animate-scale-in absolute right-0 z-20 mt-2 w-52 origin-top-right overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
               <button
                 onClick={() => {
                   setOpenModal(true);
                   setOpenMenu(false);
                 }}
-                className="block w-full text-left px-4 py-2 text-sm text-[#697586] hover:bg-gray-100 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-600"
               >
-                Single Product
+                <Package size={16} /> Add Single
               </button>
-
               <button
                 onClick={() => {
                   setOpenBulkModal(true);
                   setOpenMenu(false);
                 }}
-                className="block w-full text-left px-4 py-2 text-sm text-[#697586] hover:bg-gray-100 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-600"
               >
-                Bulk Upload
+                <UploadCloud size={16} /> Bulk Upload
               </button>
-
+              <button
+                onClick={() => {
+                  setOpenVariantModal(true);
+                  setOpenMenu(false);
+                }}
+                className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-slate-600 transition-colors hover:bg-blue-50 hover:text-blue-600"
+              >
+                <Layers size={16} /> Add Variant
+              </button>
             </div>
           )}
-
         </div>
-
       </div>
 
-      {/* bulkUpLoadModal  */}
+      {/* bulk upload modal */}
       {openBulkModal && (
         <BulkUploadProduct setOpenBulkModal={setOpenBulkModal} />
       )}
 
+      {/* add variant modal */}
+      {openVariantModal && (
+        <AddVariantModal setOpen={setOpenVariantModal} />
+      )}
+
       {/* Table */}
-      <div className="bg-white  border border-[#D3DCE3] rounded-xl overflow-hidden dark:bg-slate-900 dark:border-slate-700">
-
+      <div className="animate-fade-in-up overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <table className="w-full text-sm">
-
-          <thead className="bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-slate-300">
+          <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
             <tr>
-              <th className="p-3 text-left">Image</th>
+              <th className="p-4 text-left">Image</th>
               <th className="text-left">Product Name</th>
-              <th>Category</th>
               <th>Price</th>
-              <th>Piece</th>
+              <th>Inventory</th>
               <th>Status</th>
-              <th>Sku</th>
+              <th>ID</th>
               <th>Action</th>
             </tr>
           </thead>
 
           <tbody>
-
-            {currentProducts.map((product) => (
-
-              <tr
-                key={product.id}
-                onClick={() => router.push(`/products/${product.id}`)}
-                className="border-t  border-[#D3DCE3] cursor-pointer text-[#161A21] hover:bg-gray-50 dark:border-slate-700 dark:text-slate-100 dark:hover:bg-slate-800"
-              >
-
-                {/* Image */}
-                <td className="p-3">
-                  <Image
-                    src="/apple.png"
-                    alt="product"
-                    width={40}
-                    height={40}
-                    className="rounded"
-                  />
+            {loading ? (
+              Array.from({ length: 6 }).map((_, i) => (
+                <tr key={i} className="border-t border-slate-100">
+                  <td className="p-4"><div className="shimmer h-10 w-10 rounded-lg" /></td>
+                  <td><div className="shimmer h-3 w-32 rounded" /></td>
+                  <td><div className="shimmer mx-auto h-3 w-12 rounded" /></td>
+                  <td><div className="shimmer mx-auto h-3 w-10 rounded" /></td>
+                  <td><div className="shimmer mx-auto h-6 w-20 rounded-full" /></td>
+                  <td><div className="shimmer mx-auto h-3 w-8 rounded" /></td>
+                  <td><div className="shimmer mx-auto h-3 w-12 rounded" /></td>
+                </tr>
+              ))
+            ) : currentProducts.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="py-16 text-center text-slate-500">
+                  No products found.
                 </td>
-
-                <td>{product.name}</td>
-
-                <td className="text-center">{product.category}</td>
-
-                <td className="text-center">{product.price}</td>
-
-                <td className="text-center">{product.piece}</td>
-
-                <td className="text-center">
-                  <span
-                    className={`px-3 py-1 text-xs rounded-full ${product.status === "Approved"
-                        ? "bg-green-100 text-green-600"
-                        : "bg-yellow-100 text-yellow-700"
-                      }`}
-                  >
-                    {product.status}
-                  </span>
-                </td>
-
-                <td className="text-center text-xs">
-                  {product.sku}
-                </td>
-
-                {/* Action */}
-                <td className="flex justify-center gap-3 py-3">
-
-                  <Pencil
-                    size={16}
-                    className="text-gray-500 cursor-pointer dark:text-slate-300"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      router.push(`/products/${product.id}`);
-                    }}
-                  />
-
-                  <Trash2
-                    size={16}
-                    className="text-red-500 cursor-pointer"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setProductToDelete(product);
-                      setDeleteOpen(true);
-                    }}
-                  />
-
-                </td>
-
               </tr>
+            ) : (
+              currentProducts.map((product, idx) => {
+                const status = getStockStatus(product);
+                const firstImage = firstProductImage(product.productImages);
+                return (
+                  <tr
+                    key={product.productId}
+                    onClick={() => router.push(`/products/${product.productId}`)}
+                    className="animate-fade-in-up cursor-pointer border-t border-slate-100 text-slate-700 transition-colors hover:bg-blue-50/50"
+                    style={{ animationDelay: `${idx * 0.04}s` }}
+                  >
+                    <td className="p-4">
+                      <Image
+                        src={firstImage ?? "/apple.png"}
+                        alt={product.productName}
+                        width={40}
+                        height={40}
+                        className="h-10 w-10 rounded-lg object-cover ring-1 ring-slate-100 transition-transform hover:scale-110"
+                        unoptimized
+                      />
+                    </td>
 
-            ))}
+                    <td className="font-medium text-slate-800">{product.productName}</td>
 
+                    <td className="text-center font-mono-nums">${product.productPrice?.toFixed(2)}</td>
+
+                    <td className="text-center font-mono-nums">{product.inventoryCount}</td>
+
+                    <td className="text-center">
+                      <span className={`rounded-full px-3 py-1 text-xs font-medium ${stockStatusClasses(status)}`}>
+                        {status}
+                      </span>
+                    </td>
+
+                    <td className="text-center text-xs text-slate-400">{product.productId}</td>
+
+                    <td className="py-3">
+                      <div className="flex justify-center gap-2">
+                        <button
+                          className="press rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-blue-50 hover:text-blue-600"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            router.push(`/products/${product.productId}`);
+                          }}
+                        >
+                          <Pencil size={16} />
+                        </button>
+                        <button
+                          className="press rounded-lg p-1.5 text-rose-500 transition-colors hover:bg-rose-50"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void handleDelete(product.productId, product.productName);
+                          }}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
           </tbody>
-
         </table>
 
-          {openModal && (
+        {openModal && (
           role === "super-admin"
             ? <SuperAdminAddProduct setOpenModal={setOpenModal} />
             : <AdminAddProduct setOpenModal={setOpenModal} />
         )}
-
-        {/* Delete confirmation modal */}
-          {deleteOpen && productToDelete && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-            <div className="bg-white w-96 rounded-2xl p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-200 dark:bg-slate-900 dark:text-slate-100">
-              <h2 className="text-lg font-bold text-[#161A21] mb-2 dark:text-slate-100">Delete Product</h2>
-              <p className="text-sm text-gray-500 mb-4 dark:text-slate-400">Are you sure you want to delete <strong>{productToDelete.name}</strong>?</p>
-
-              <div className="flex justify-end gap-3 mt-6 border-t border-gray-100 pt-4 dark:border-slate-700">
-                <button
-                  onClick={() => {
-                    setDeleteOpen(false);
-                    setProductToDelete(null);
-                  }}
-                  className="px-4 py-2 border border-[#B8C4D4] rounded-lg text-sm text-[#161A21] hover:bg-gray-50 transition dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-                >
-                  Cancel
-                </button>
-
-                <button
-                  onClick={() => {
-                    if (!productToDelete) return;
-                    const next = productList.filter((p) => p.id !== productToDelete.id);
-                    setProductList(next);
-                    setDeleteOpen(false);
-                    setProductToDelete(null);
-
-                    const newTotalPages = Math.max(1, Math.ceil(next.length / itemsPerPage));
-                    if (currentPage > newTotalPages) setCurrentPage(newTotalPages);
-                  }}
-                  className="bg-[#D92D20] text-white px-5 py-2 rounded-lg text-sm font-semibold hover:bg-red-700 transition"
-                >
-                  Delete Product
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
       </div>
 
       {/* Pagination */}
-
-      <div className="flex justify-center mt-6 gap-2 text-sm">
-
+      <div className="mt-6 flex justify-center gap-2 text-sm">
         <button
-          disabled={currentPage === 1}
-          onClick={() => setCurrentPage(currentPage - 1)}
-          className="px-3 py-1 border rounded disabled:opacity-40"
+          disabled={page === 1}
+          onClick={() => setCurrentPage(page - 1)}
+          className="press flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-600 disabled:opacity-40"
         >
-          ‹
+          <ChevronLeft size={16} />
         </button>
 
         {[...Array(totalPages)].map((_, index) => (
-
           <button
             key={index}
             onClick={() => setCurrentPage(index + 1)}
-            className={`px-3 py-1 border rounded ${currentPage === index + 1
-                ? "bg-blue-600 text-white"
-                : ""
-              }`}
+            className={`press h-9 min-w-9 rounded-lg border px-3 font-medium transition-all ${
+              page === index + 1
+                ? "border-transparent bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-[0_6px_16px_-6px_rgba(37,99,235,0.6)]"
+                : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-600"
+            }`}
           >
             {index + 1}
           </button>
-
         ))}
 
         <button
-          disabled={currentPage === totalPages}
-          onClick={() => setCurrentPage(currentPage + 1)}
-          className="px-3 py-1 border rounded disabled:opacity-40"
+          disabled={page === totalPages}
+          onClick={() => setCurrentPage(page + 1)}
+          className="press flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-600 disabled:opacity-40"
         >
-          ›
+          <ChevronRight size={16} />
         </button>
-
       </div>
-
     </div>
   );
 }

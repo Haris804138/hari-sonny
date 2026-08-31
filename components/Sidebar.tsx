@@ -16,521 +16,310 @@ import {
   Star,
   Lock,
   ChevronRight,
-  Store,
+  Shield,
+  UserCog,
+  type LucideIcon,
 } from "lucide-react";
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter, usePathname } from "next/navigation";
-import { useState, useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
 import logo from "../public/image 1.png";
 import { useRole } from "./context/RoleContext";
+import { clearSession } from "@/lib/api";
 
-const getActiveMenu = (path: string) => {
-  if (path.startsWith("/dashboard")) return "dashboard";
-  if (
-    path.startsWith("/products") ||
-    path.startsWith("/categories") ||
-    path.startsWith("/inventory")
-  ) {
-    return "products";
-  }
-  if (path.startsWith("/orders")) return "orders";
-  if (path.startsWith("/customers")) return "customers";
-  if (path.startsWith("/vendors")) return "vendors";
-  if (path.startsWith("/review")) return "review";
-  if (path.startsWith("/payment")) return "payment";
-  if (path.startsWith("/reports")) return "reports";
-  if (path.startsWith("/settings")) return "settings";
-  if (path.startsWith("/roles")) return "roles";
-  if (path.startsWith("/help")) return "help";
-  if (path.startsWith("/manage-user")) return "manage-user";
-  return "dashboard";
+type NavItem = {
+  key: string;
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  submenu?: { label: string; href: string }[];
 };
 
-const getOpenMenu = (path: string) => {
-  if (
-    path.startsWith("/products") ||
-    path.startsWith("/categories") ||
-    path.startsWith("/inventory")
-  ) {
-    return "products";
-  }
-  if (path.startsWith("/orders")) return "orders";
-  if (path.startsWith("/roles")) return "roles";
-  return "";
-};
+const mainNav: NavItem[] = [
+  { key: "dashboard", label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  {
+    key: "products",
+    label: "Products",
+    href: "/products",
+    icon: Package,
+    submenu: [
+      { label: "Product List", href: "/products" },
+      { label: "Categories", href: "/products" },
+      { label: "Inventory", href: "/products" },
+    ],
+  },
+  {
+    key: "orders",
+    label: "Orders",
+    href: "/orders",
+    icon: ShoppingCart,
+    submenu: [
+      { label: "All Orders", href: "/orders" },
+      { label: "Returns", href: "/orders/returns" },
+      { label: "Order Tracking", href: "/orders/tracking" },
+    ],
+  },
+  { key: "customers", label: "Customers", href: "/customers", icon: Users },
+  { key: "review", label: "Review", href: "/review", icon: Star },
+  { key: "payment", label: "Payment", href: "/payment", icon: CreditCard },
+  { key: "reports", label: "Reports", href: "/reports", icon: FileText },
+];
 
-const isAllOrdersActive = (path: string) => {
-  return path.startsWith("/orders") && !path.startsWith("/orders/returns") && !path.startsWith("/orders/tracking");
-};
+const accountNav: NavItem[] = [
+  { key: "settings", label: "Settings", href: "/settings", icon: Settings },
+  { key: "help", label: "Help", href: "/help", icon: HelpCircle },
+  { key: "manage-user", label: "Manage Users", href: "/manage-user", icon: UserCog },
+];
 
 export default function Sidebar() {
-  const pathname = usePathname();
+  const [openMenu, setOpenMenu] = useState<string>("");
+  const [collapsed, setCollapsed] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
+
   const { setRole } = useRole();
 
-  const [activeMenu, setActiveMenu] = useState<string>(() => getActiveMenu(pathname || "/dashboard"));
-  const [openMenu, setOpenMenu] = useState<string>(() => getOpenMenu(pathname || ""));
-  const [collapsed, setCollapsed] = useState(false);
+  const isActive = (href: string) =>
+    pathname === href || (href !== "/dashboard" && pathname.startsWith(href));
 
-  useEffect(() => {
-    if (pathname) {
-      const nextActive = getActiveMenu(pathname);
-      setActiveMenu(nextActive);
-
-      // Only auto-open the submenu if we transitioned to a different main menu
-      if (nextActive !== activeMenu) {
-        setOpenMenu(getOpenMenu(pathname));
-      }
-    }
-  }, [pathname, activeMenu]);
-
-  const toggleMenu = (menu: string) => {
+  const toggleMenu = (menu: string) =>
     setOpenMenu(openMenu === menu ? "" : menu);
-  };
 
   const handleLogout = () => {
     setRole("super-admin");
-    if (typeof window !== "undefined") {
-      window.localStorage.removeItem("adminSession");
-      window.sessionStorage.removeItem("adminSession");
-    }
+    clearSession();
     router.push("/logout");
   };
 
-  return (
-    <div
-      className={`flex flex-col flex-shrink-0 h-screen max-h-screen bg-[#F7F7F7] border-r border-gray-200 dark:border-slate-800 transition-all duration-300 ease-in-out overflow-hidden
-    ${collapsed ? "w-18" : "w-70"}
-  `}
-    >
-      {/* LOGO */}
-      <div className="h-16 px-4 flex items-center justify-between border-b border-gray-200 dark:border-slate-800">
-        <div className="flex items-center gap-3 overflow-hidden">
-          <Image
-            src={logo}
-            alt="SONNY Logo"
-            width={40}
-            height={40}
-            className="rounded-md"
-          />
-          {!collapsed && (
-            <span className="text-[15px] font-semibold whitespace-nowrap transition-all duration-200 text-[#161A21]">
-              SONNY Admin
+  const NavLink = ({
+    item,
+    index,
+  }: {
+    item: NavItem;
+    index: number;
+  }) => {
+    const active = isActive(item.href);
+    const Icon = item.icon;
+    const hasSub = !!item.submenu?.length;
+
+    return (
+      <div
+        className="animate-fade-in-left"
+        style={{ animationDelay: `${index * 0.04}s` }}
+      >
+        <div className="group relative">
+          <Link
+            href={item.href}
+            onClick={() => hasSub && toggleMenu(item.key)}
+            className={`relative flex items-center ${collapsed ? "justify-center" : "justify-between"} gap-3 rounded-xl px-3 py-2.5 transition-all duration-200
+              ${
+                active
+                  ? "bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-[0_6px_18px_-6px_rgba(37,99,235,0.6)]"
+                  : "text-slate-600 hover:bg-white hover:text-blue-600 hover:shadow-sm"
+              }`}
+          >
+            {/* active accent bar */}
+            {active && !collapsed && (
+              <span className="absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-blue-600" />
+            )}
+
+            <div className="flex items-center gap-3">
+              <Icon
+                className={`h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
+                  active ? "text-white" : ""
+                }`}
+              />
+              {!collapsed && (
+                <span className="whitespace-nowrap text-sm font-semibold">
+                  {item.label}
+                </span>
+              )}
+            </div>
+
+            {!collapsed && hasSub && (
+              <ChevronDown
+                className={`h-4 w-4 transition-transform duration-300 ${
+                  openMenu === item.key ? "rotate-180" : ""
+                }`}
+              />
+            )}
+          </Link>
+
+          {/* Tooltip when collapsed */}
+          {collapsed && (
+            <span className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 scale-95 whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-all duration-150 group-hover:scale-100 group-hover:opacity-100">
+              {item.label}
             </span>
           )}
         </div>
 
-        {/* collapse btn */}
+        {/* Submenu */}
+        {!collapsed && hasSub && (
+          <div
+            className={`grid overflow-hidden transition-all duration-300 ease-out ${
+              openMenu === item.key
+                ? "grid-rows-[1fr] opacity-100"
+                : "grid-rows-[0fr] opacity-0"
+            }`}
+          >
+            <div className="min-h-0">
+              <div className="ml-6 mt-1 space-y-0.5 border-l border-slate-200 pl-4">
+                {item.submenu!.map((sub) => (
+                  <Link
+                    key={sub.label}
+                    href={sub.href}
+                    className="block rounded-md px-2 py-1.5 text-sm text-slate-500 transition-colors hover:bg-blue-50 hover:text-blue-600"
+                  >
+                    {sub.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div
+      className={`flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-[#F8FAFC] shadow-sm transition-all duration-300 ease-in-out
+      ${collapsed ? "w-20" : "w-68"}`}
+    >
+      {/* LOGO */}
+      <div className="flex h-16 items-center justify-between border-b border-slate-200 px-4">
+        <div className="flex items-center gap-3 overflow-hidden">
+          <div className="rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 p-0.5 shadow-md">
+            <Image
+              src={logo}
+              alt="SONNY Logo"
+              width={36}
+              height={36}
+              className="rounded-md bg-white"
+            />
+          </div>
+          {!collapsed && (
+            <span className="animate-fade-in whitespace-nowrap text-[15px] font-bold text-slate-800">
+              SONNY <span className="text-blue-600">Admin</span>
+            </span>
+          )}
+        </div>
+
         <button
           onClick={() => setCollapsed(!collapsed)}
-          className=" h-8 w-8 rounded-md flex items-center justify-center text-[#161A21] hover:bg-gray-100 dark:bg-slate-800 dark:hover:bg-slate-800 transition-colors"
+          className="press flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-white hover:text-blue-600"
+          aria-label="Toggle sidebar"
         >
           {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
         </button>
       </div>
 
       {/* MENU */}
-      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
         {!collapsed && (
-          <div className="text-xs text-gray-500 dark:text-slate-400 mb-1 font-semibold">Main</div>
+          <p className="mb-2 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            Main
+          </p>
         )}
+        {mainNav.map((item, i) => (
+          <NavLink key={item.key} item={item} index={i} />
+        ))}
 
-        {/* Dashboard */}
-        <Link
-          href="/dashboard"
-          onClick={() => setActiveMenu("dashboard")}
-          className={`flex items-center gap-3 px-3 py-2 rounded-lg mb-2 ${activeMenu === "dashboard"
-            ? "bg-[#D8E6F4] text-[#3C87E9]"
-            : "hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-300"
-            }`}
-        >
-          <LayoutDashboard className="w-5 h-5" />
-          {!collapsed && (
-            <span className={`font-medium ${activeMenu === "dashboard" ? "text-[#3C87E9]" : "text-[#161A21]"}`}>
-              Dashboard
-            </span>
-          )}
-        </Link>
-
-        {/* PRODUCTS */}
-        <div >
-          {!collapsed && (
-            <div className="text-xs  text-gray-500 dark:text-slate-400 font-semibold">
-              Products
-            </div>
-          )}
-
-          <Link
-            href="/products"
-            onClick={() => {
-              toggleMenu("products");
-              setActiveMenu("products");
-            }}
-            className={`w-full flex items-center justify-between px-3 py-2 rounded-lg ${activeMenu === "products"
-              ? "bg-[#D8E6F4] text-[#3C87E9]"
-              : "hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-300"
-              }`}
-          >
-            <div className="flex items-center gap-3 font-semibold">
-              <Package className="w-5 h-5" />
-              {!collapsed && (
-                <span className={activeMenu === "products" ? "text-[#3C87E9]" : "text-[#161A21]"}>
-                  Products
-                </span>
-              )}
-            </div>
-
-            {!collapsed && (
-              <ChevronDown
-                className={`w-4 h-4 transition-transform ${openMenu === "products" ? "rotate-180" : ""
-                  }`}
-              />
-            )}
-          </Link>
-
-          {!collapsed && openMenu === "products" && (
-            <div className="ml-11 mt-1 space-y-1">
-              <Link href="/products">
-                <div
-                  className={`text-sm py-1.5 hover:text-blue-600 cursor-pointer transition-colors ${pathname?.startsWith("/products")
-                    ? "text-[#3C87E9] font-medium"
-                    : "text-gray-600 dark:text-slate-400"
-                    }`}
-                >
-                  Product List
-                </div>
-              </Link>
-
-              <Link href="/categories">
-                <div
-                  className={`text-sm py-1.5 hover:text-blue-600 cursor-pointer transition-colors ${pathname?.startsWith("/categories")
-                    ? "text-[#3C87E9] font-medium"
-                    : "text-gray-600 dark:text-slate-400"
-                    }`}
-                >
-                  Categories
-                </div>
-              </Link>
-
-              <Link href="/inventory">
-                <div
-                  className={`text-sm py-1.5 hover:text-blue-600 cursor-pointer transition-colors ${pathname?.startsWith("/inventory")
-                    ? "text-[#3C87E9] font-medium"
-                    : "text-gray-600 dark:text-slate-400"
-                    }`}
-                >
-                  Inventory
-                </div>
-              </Link>
-            </div>
-          )}
-        </div>
-
-        {/* ORDERS */}
-        <div>
-          {!collapsed && (
-            <div className="text-xs text-[#161A21] font-semibold">Orders</div>
-          )}
-
-          <Link
-            href="/orders"
-            onClick={() => {
-              toggleMenu("orders");
-              setActiveMenu("orders");
-            }}
-            className={`w-full flex items-center justify-between px-3 py-2 rounded-lg ${activeMenu === "orders"
-              ? "bg-[#D8E6F4] text-[#3C87E9]"
-              : "hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-300"
-              }`}
-          >
-            <div className="flex items-center gap-3 font-semibold">
-              <ShoppingCart className="w-5 h-5" />
-              {!collapsed && (
-                <span className={activeMenu === "orders" ? "text-[#3C87E9]" : "text-[#161A21]"}>
-                  Orders
-                </span>
-              )}
-            </div>
-
-            {!collapsed && (
-              <ChevronDown
-                className={`w-4 h-4 transition-transform ${openMenu === "orders" ? "rotate-180" : ""
-                  }`}
-              />
-            )}
-          </Link>
-
-          {!collapsed && openMenu === "orders" && (
-            <div className="ml-11 mt-1 space-y-1">
-              <Link
-                href="/orders"
-                className={`block text-sm py-1.5 hover:text-blue-600 transition-colors ${isAllOrdersActive(pathname || "")
-                  ? "text-[#3C87E9] font-medium"
-                  : "text-gray-600 dark:text-slate-400"
-                  }`}
-              >
-                All Orders
-              </Link>
-
-              <Link
-                href="/orders/returns"
-                className={`block text-sm py-1.5 hover:text-blue-600 transition-colors ${pathname?.startsWith("/orders/returns")
-                  ? "text-[#3C87E9] font-medium"
-                  : "text-gray-600 dark:text-slate-400"
-                  }`}
-              >
-                Returns
-              </Link>
-
-              <Link
-                href="/orders/tracking"
-                className={`block text-sm py-1.5 hover:text-blue-600 transition-colors ${pathname?.startsWith("/orders/tracking")
-                  ? "text-[#3C87E9] font-medium"
-                  : "text-gray-600 dark:text-slate-400"
-                  }`}
-              >
-                Order Tracking
-              </Link>
-            </div>
-          )}
-        </div>
-
-        {/* Customers */}
-        <Link
-          href="/customers"
-          onClick={() => setActiveMenu("customers")}
-          className={`flex items-center gap-3 px-3 py-2 font-semibold rounded-lg ${activeMenu === "customers"
-            ? "bg-[#D8E6F4] text-[#3C87E9]"
-            : "hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-300"
-            }`}
-        >
-          <Users className="w-5 h-5" />
-          {!collapsed && (
-            <span className={activeMenu === "customers" ? "text-[#3C87E9]" : "text-[#161A21]"}>
-              Customers
-            </span>
-          )}
-        </Link>
-
-        {/* Vendors */}
-        <Link
-          href="/vendors"
-          onClick={() => setActiveMenu("vendors")}
-          className={`flex items-center gap-3 px-3 py-2 font-semibold rounded-lg ${activeMenu === "vendors"
-            ? "bg-[#D8E6F4] text-[#3C87E9]"
-            : "hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-300"
-            }`}
-        >
-          <Store className="w-5 h-5" />
-          {!collapsed && (
-            <span className={activeMenu === "vendors" ? "text-[#3C87E9]" : "text-[#161A21]"}>
-              Vendors
-            </span>
-          )}
-        </Link>
-
-        {/* Review */}
-        <Link
-          href="/review"
-          onClick={() => setActiveMenu("review")}
-          className={`flex items-center gap-3 font-semibold px-3 py-2 rounded-lg ${activeMenu === "review"
-            ? "bg-[#D8E6F4] text-[#3C87E9]"
-            : "hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-300"
-            }`}
-        >
-          <Star className="w-5 h-5" />
-          {!collapsed && (
-            <span className={activeMenu === "review" ? "text-[#3C87E9]" : "text-[#161A21]"}>
-              Review
-            </span>
-          )}
-        </Link>
-
-        {/* Payment */}
-        <Link
-          href="/payment"
-          onClick={() => setActiveMenu("payment")}
-          className={`flex items-center gap-3 px-3 py-2 font-semibold rounded-lg ${activeMenu === "payment"
-            ? "bg-[#D8E6F4] text-[#3C87E9]"
-            : "hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-300"
-            }`}
-        >
-          <CreditCard className="w-5 h-5" />
-          {!collapsed && (
-            <span className={activeMenu === "payment" ? "text-[#3C87E9]" : "text-[#161A21]"}>
-              Payment
-            </span>
-          )}
-        </Link>
-
-        {/* Reports */}
-        <Link
-          href="/reports"
-          onClick={() => setActiveMenu("reports")}
-          className={`flex items-center gap-3 px-3 py-2 font-semibold rounded-lg ${activeMenu === "reports"
-            ? "bg-[#D8E6F4] text-[#3C87E9]"
-            : "hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-300"
-            }`}
-        >
-          <FileText className="w-5 h-5" />
-          {!collapsed && (
-            <span className={activeMenu === "reports" ? "text-[#3C87E9]" : "text-[#161A21]"}>
-              Reports
-            </span>
-          )}
-        </Link>
-      </nav>
-
-      {/* BOTTOM */}
-      <div>
+        {/* ACCOUNT */}
         {!collapsed && (
-          <div className="text-xs text-gray-500 dark:text-slate-400  font-semibold">
-            ACCOUNT
-          </div>
+          <p className="mb-2 mt-5 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            Account
+          </p>
         )}
+        {collapsed && <div className="my-3 border-t border-slate-200" />}
 
-        <Link
-          href="/settings"
-          onClick={() => setActiveMenu("settings")}
-          className={`flex items-center gap-3 px-3 py-2 rounded-lg ${activeMenu === "settings"
-            ? "bg-[#D8E6F4] text-[#3C87E9]"
-            : "hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-300"
-            }`}
-        >
-          <Settings className="w-5 h-5" />
-          {!collapsed && (
-            <span className={`font-semibold ${activeMenu === "settings" ? "text-[#3C87E9]" : "text-[#161A21]"}`}>
-              Settings
-            </span>
-          )}
-        </Link>
+        <NavLink item={accountNav[0]} index={mainNav.length} />
 
-
-        {/* ROLES */}
-        <div className="text-[#161A21]">
-
-
-          <Link href="/roles"
+        {/* ROLES with dropdown */}
+        <div className="group relative animate-fade-in-left" style={{ animationDelay: `${(mainNav.length + 1) * 0.04}s` }}>
+          <button
             onClick={() => toggleMenu("roles")}
-            className="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-100 dark:bg-slate-800 dark:hover:bg-slate-800"
+            className={`flex w-full items-center ${collapsed ? "justify-center" : "justify-between"} gap-3 rounded-xl px-3 py-2.5 text-slate-600 transition-all duration-200 hover:bg-white hover:text-blue-600 hover:shadow-sm`}
           >
             <div className="flex items-center gap-3">
-              <Settings className="w-5 h-5" />
-              {!collapsed && <span className="font-semibold">Roles</span>}
+              <Shield className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-110" />
+              {!collapsed && <span className="text-sm font-semibold">Roles</span>}
             </div>
-
             {!collapsed && (
               <ChevronDown
-                className={`w-4 h-4 transition-transform ${openMenu === "roles" ? "rotate-180" : ""
-                  }`}
+                className={`h-4 w-4 transition-transform duration-300 ${
+                  openMenu === "roles" ? "rotate-180" : ""
+                }`}
               />
             )}
-          </Link>
+          </button>
 
-          {/* DROPDOWN */}
-          {!collapsed && openMenu === "roles" && (
-            <div className="mt-2 space-y-2">
+          {!collapsed && (
+            <div
+              className={`grid overflow-hidden transition-all duration-300 ease-out ${
+                openMenu === "roles"
+                  ? "grid-rows-[1fr] opacity-100"
+                  : "grid-rows-[0fr] opacity-0"
+              }`}
+            >
+              <div className="min-h-0">
+                <div className="mt-2 space-y-2 px-1 pb-1">
+                  <div
+                    onClick={() => setRole("super-admin")}
+                    className="flex cursor-pointer items-center justify-between rounded-xl bg-slate-100 px-3 py-2.5 transition-colors hover:bg-slate-200"
+                  >
+                    <div>
+                      <p className="text-sm font-semibold text-slate-800">Super Admin</p>
+                      <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">System Role</p>
+                    </div>
+                    <Lock className="h-4 w-4 text-slate-400" />
+                  </div>
 
-              {/* SUPER ADMIN */}
-              <div
-                onClick={() => setRole("super-admin")}
-                className="bg-gray-100 dark:bg-slate-800 rounded-xl px-4 py-3 flex justify-between items-center cursor-pointer hover:bg-gray-200"
-              >
-                <div>
-                  <p className="text-sm font-medium">Super Admin</p>
-                  <p className="text-xs text-gray-400 dark:text-slate-500">SYSTEM ROLE</p>
+                  <div
+                    onClick={() => setRole("admin")}
+                    className="flex cursor-pointer items-center justify-between rounded-xl border-l-4 border-blue-500 bg-blue-50 px-3 py-2.5 transition-colors hover:bg-blue-100"
+                  >
+                    <div>
+                      <p className="text-sm font-semibold text-slate-800">Admin</p>
+                      <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">Custom Role</p>
+                    </div>
+                    <ChevronRight className="h-4 w-4 text-slate-400" />
+                  </div>
+
+                  <Link href="/roles" className="block rounded-md px-3 py-1.5 text-sm text-slate-500 transition-colors hover:text-blue-600">
+                    Editor
+                  </Link>
+                  <Link href="/roles" className="block rounded-md px-3 py-1.5 text-sm text-slate-500 transition-colors hover:text-blue-600">
+                    Viewer
+                  </Link>
+                  <Link
+                    href="/roles"
+                    className="block rounded-lg border border-slate-200 py-2 text-center text-sm font-medium text-slate-600 transition-colors hover:border-blue-400 hover:bg-blue-50 hover:text-blue-600"
+                  >
+                    + Create New Role
+                  </Link>
                 </div>
-                <Lock className="w-4 h-4 text-gray-400 dark:text-slate-500" />
               </div>
-
-              {/* ADMIN */}
-              <div
-                onClick={() => setRole("admin")}
-                className="bg-blue-100 dark:bg-blue-900/40 border-l-4 border-blue-500 dark:border-blue-400 rounded-xl px-4 py-3 flex justify-between items-center cursor-pointer"
-              >
-                <div>
-                  <p className="text-sm font-medium">Admin</p>
-                  <p className="text-xs text-gray-400 dark:text-slate-500">CUSTOM ROLE</p>
-                </div>
-                <ChevronRight className="w-4 h-4 text-gray-400 dark:text-slate-500" />
-              </div>
-
-              {/* EDITOR */}
-              <Link
-                href="/roles"
-                className="block px-4 py-2 text-gray-700 dark:text-slate-300 hover:text-blue-600"
-              >
-                Editor
-              </Link>
-
-              {/* VIEWER */}
-              <Link
-                href="/roles"
-                className="block px-4 py-2 text-gray-700 dark:text-slate-300 hover:text-blue-600"
-              >
-                Viewer
-              </Link>
-
-              {/* CREATE ROLE */}
-              <Link
-                href="/roles"
-                className="block text-center border rounded-lg py-2 text-sm text-gray-600 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-800"
-              >
-                Create New Role
-              </Link>
-
             </div>
           )}
         </div>
 
-        <Link
-          href="/help"
-          onClick={() => setActiveMenu("help")}
-          className={`flex items-center gap-3 px-3 py-2 rounded-lg ${activeMenu === "help"
-            ? "bg-[#D8E6F4] text-[#3C87E9]"
-            : "hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-300"
-            }`}
-        >
-          <HelpCircle className="w-5 h-5" />
-          {!collapsed && (
-            <span className={`font-semibold ${activeMenu === "help" ? "text-[#3C87E9]" : "text-[#161A21]"}`}>
-              Help
-            </span>
-          )}
-        </Link>
+        <NavLink item={accountNav[1]} index={mainNav.length + 2} />
+        <NavLink item={accountNav[2]} index={mainNav.length + 3} />
+      </nav>
 
-        <Link
-          href="/manage-user"
-          onClick={() => setActiveMenu("manage-user")}
-          className={`flex items-center gap-3 px-3 py-2 rounded-lg ${activeMenu === "manage-user"
-            ? "bg-blue-50 text-blue-600"
-            : "hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-300"
-            }`}
+      {/* LOGOUT */}
+      <div className="border-t border-slate-200 p-3">
+        <button
+          type="button"
+          onClick={handleLogout}
+          className={`press group flex w-full items-center ${collapsed ? "justify-center" : ""} gap-3 rounded-xl px-3 py-2.5 text-slate-600 transition-all duration-200 hover:bg-red-50 hover:text-red-600`}
         >
-          <Image src="/users.png" alt="manage user" width={18} height={18} />
-          {!collapsed && (
-            <span className={`font-semibold ${activeMenu === "manage-user" ? "text-[#3C87E9]" : "text-[#161A21]"}`}>
-              Manage Users
-            </span>
-          )}
-        </Link>
-
-        <div className="mt-auto p-3 border-t border-gray-200 dark:border-slate-800">
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-red-50 text-gray-700 dark:text-slate-300 hover:text-red-600 w-full transition-colors"
-          >
-            <LogOut className="w-5 h-5" />
-            {!collapsed && (
-              <span className="font-semibold text-[#161A21]">
-                Log Out
-              </span>
-            )}
-          </button>
-        </div>
+          <LogOut className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover:-translate-x-0.5" />
+          {!collapsed && <span className="text-sm font-semibold">Log Out</span>}
+        </button>
       </div>
     </div>
   );

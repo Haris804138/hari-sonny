@@ -1,20 +1,22 @@
 "use client";
 
-import { ArrowRight, Lock, Mail, ShieldCheck, Sparkles, User } from "lucide-react";
+import { ArrowRight, Lock, Mail, Phone, ShieldCheck, Sparkles, User } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { authApi, saveSession } from "@/lib/api";
 
 export default function RegisterPage() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError("");
 
@@ -38,12 +40,25 @@ export default function RegisterPage() {
 
     setLoading(true);
 
-    setTimeout(() => {
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem("adminSession", "active");
+    try {
+      const user = await authApi.register({
+        userName: name.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        password,
+        role: "ADMIN",
+      });
+      if (user?.token) {
+        saveSession(user);
+        router.push("/dashboard");
+      } else {
+        // Some backends register without returning a token — send to login.
+        router.push("/login");
       }
-      router.push("/dashboard");
-    }, 600);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to create account");
+      setLoading(false);
+    }
   };
 
   return (
@@ -92,7 +107,7 @@ export default function RegisterPage() {
 
             <form className="space-y-4" onSubmit={handleSubmit}>
               <label className="block">
-                <span className="mb-2 block text-sm font-medium text-[#161A21]">Full name</span>
+                <span className="mb-2 block text-sm font-medium text-[#161A21]">Username</span>
                 <div className="flex items-center rounded-xl border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-3">
                   <User className="mr-2 h-4 w-4 text-[#697586]" />
                   <input
@@ -100,7 +115,7 @@ export default function RegisterPage() {
                     value={name}
                     onChange={(event) => setName(event.target.value)}
                     className="w-full bg-transparent text-sm outline-none"
-                    placeholder="John Doe"
+                    placeholder="johndoe"
                     required
                   />
                 </div>
@@ -116,6 +131,21 @@ export default function RegisterPage() {
                     onChange={(event) => setEmail(event.target.value)}
                     className="w-full bg-transparent text-sm outline-none"
                     placeholder="you@example.com"
+                    required
+                  />
+                </div>
+              </label>
+
+              <label className="block">
+                <span className="mb-2 block text-sm font-medium text-[#161A21]">Phone number</span>
+                <div className="flex items-center rounded-xl border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-3">
+                  <Phone className="mr-2 h-4 w-4 text-[#697586]" />
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(event) => setPhone(event.target.value)}
+                    className="w-full bg-transparent text-sm outline-none"
+                    placeholder="+1 555 000 0000"
                     required
                   />
                 </div>

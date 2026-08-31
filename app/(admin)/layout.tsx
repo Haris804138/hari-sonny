@@ -3,7 +3,9 @@ import { Inter } from "next/font/google"
 import "../globals.css"
 import Sidebar from "@/components/Sidebar"
 import { RoleProvider } from "@/components/context/RoleContext"
-import { ThemeProvider } from "@/components/context/ThemeContext"
+import AuthGuard from "@/components/AuthGuard"
+import PageTransition from "@/components/ui/PageTransition"
+import { ToastProvider } from "@/components/ui/Toast"
 
 const inter = Inter({ subsets: ["latin"] })
 
@@ -19,19 +21,23 @@ export default function AdminLayout({
 }) {
   return (
     <RoleProvider>
-      <ThemeProvider>
-        <div className="flex h-screen bg-gray-50 dark:bg-slate-950 dark:text-slate-100">
+      <AuthGuard>
+        <ToastProvider>
+          <div className={`${inter.className} flex min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-50`}>
 
-          {/* Sidebar */}
-          <Sidebar />
+            {/* Sidebar — sticky so it stays in view while content scrolls */}
+            <div className="sticky top-0 h-screen shrink-0 p-4">
+              <Sidebar />
+            </div>
 
-          {/* Main Content */}
-          <main className="flex-1 h-screen overflow-y-auto px-6 py-6 pb-8">
-            {children}
-          </main>
+            {/* Main Content */}
+            <main className="flex-1 overflow-y-auto px-3 py-6 pb-8">
+              <PageTransition>{children}</PageTransition>
+            </main>
 
-        </div>
-      </ThemeProvider>
+          </div>
+        </ToastProvider>
+      </AuthGuard>
     </RoleProvider>
   )
 }

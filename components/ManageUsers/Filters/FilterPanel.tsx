@@ -51,7 +51,7 @@ export default function FilterPanel({
       <div onClick={onClose} className="fixed inset-0 bg-black/20 z-40" />
 
       {/* panel */}
-      <div className="fixed top-36.5 right-23 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+      <div className="animate-scale-in fixed top-36.5 right-23 z-50 origin-top-right">
         <div className="bg-white w-75.5 rounded-2xl p-6 shadow-[0px_8px_32px_rgba(15,23,42,0.12)] flex flex-col gap-6">
           {/* ROLE */}
           <div className="flex flex-col gap-3 w-full">

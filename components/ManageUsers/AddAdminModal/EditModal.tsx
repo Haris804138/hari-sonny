@@ -15,6 +15,7 @@ type Permissions = {
 
 export type AdminUser = {
   id: number;
+  userName: string;
   name: string;
   email: string;
   avatar: string;
@@ -84,8 +85,8 @@ export default function EditModal({ open, onClose, user, onSave }: Props) {
     <>
       {/* ================= EDIT MODAL ================= */}
       {!showReactivate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-          <div className="bg-white w-110 rounded-2xl p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-200">
+        <div className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+          <div className="animate-pop-in relative w-110 max-w-full rounded-2xl bg-white p-6 shadow-2xl">
             <h2 className="text-[20px] font-bold text-[#161A21] mb-1">Edit Admin</h2>
             <p className="text-[13px] text-gray-500 mb-5">
               Update admin details and permissions.

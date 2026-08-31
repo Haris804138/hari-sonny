@@ -10,21 +10,23 @@ interface StatCardProps {
 
 export default function StatCard({ title, value, icon: Icon, change, isPositive }: StatCardProps) {
   return (
-    <div className="bg-white rounded-lg p-6 border hover:shadow-md transition-shadow">
-      <div className="flex items-start justify-between mb-4">
-        <div className="p-3 bg-green-100 rounded-lg">
-          <Icon className="w-5 h-5 text-green-600" />
+    <div className="hover-lift animate-fade-in-up group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-15" />
+
+      <div className="mb-4 flex items-start justify-between">
+        <div className="rounded-xl bg-blue-50 p-3 text-blue-600 transition-transform duration-300 group-hover:scale-110">
+          <Icon className="h-5 w-5" />
         </div>
-        <span className={`text-xs px-2.5 py-1 rounded-full font-semibold ${
-          isPositive 
-            ? 'bg-green-100 text-green-600' 
-            : 'bg-red-100 text-red-600'
+        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+          isPositive
+            ? 'bg-emerald-50 text-emerald-600'
+            : 'bg-rose-50 text-rose-600'
         }`}>
           {change}
         </span>
       </div>
-      <div className="text-sm text-gray-500 mb-1">{title}</div>
-      <div className="text-2xl font-bold text-gray-900">{value}</div>
+      <div className="mb-1 text-sm text-slate-500">{title}</div>
+      <div className="font-mono-nums text-2xl font-bold text-slate-900">{value}</div>
     </div>
   )
 }
