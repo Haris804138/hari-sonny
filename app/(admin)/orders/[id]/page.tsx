@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   CalendarClock,
@@ -21,10 +21,8 @@ import {
 } from "lucide-react";
 import HeaderActions from "@/components/Dashboard/HeaderActions";
 import { useToast } from "@/components/ui/Toast";
-import { type AdminOrderCustomer, type AdminOrderDetail } from "@/lib/api";
+import { ordersApi, type AdminOrderCustomer, type AdminOrderDetail } from "@/lib/api";
 import {
-  getDummyOrderCustomer,
-  getDummyOrderDetail,
   getDummyTracking,
   type OrderTracking,
 } from "@/lib/dummyData";
@@ -82,7 +80,11 @@ export default function OrderDetails() {
   const id = params.id as string;
   const toast = useToast();
 
-  // Demo-only status edits, scoped to the order currently on screen.
+  const [loading, setLoading] = useState(true);
+  const [detail, setDetail] = useState<AdminOrderDetail | null>(null);
+  const [customer, setCustomer] = useState<AdminOrderCustomer | null>(null);
+
+  // Local state for optimistic status updates.
   const [statusEdit, setStatusEdit] = useState<{ id: string; status: string } | null>(
     null
   );
@@ -90,20 +92,40 @@ export default function OrderDetails() {
   const [partialOpen, setPartialOpen] = useState(false);
   const [acceptedQty, setAcceptedQty] = useState<Record<number, number>>({});
 
-  // DEMO MODE: build order + customer + tracking from hardcoded dummy data.
-  const detail: AdminOrderDetail | null = useMemo(() => getDummyOrderDetail(id), [id]);
-  const customer: AdminOrderCustomer | null = useMemo(
-    () => (getDummyOrderDetail(id) ? getDummyOrderCustomer(id) : null),
-    [id]
-  );
   const tracking: OrderTracking | null = useMemo(() => getDummyTracking(id), [id]);
+
+  const fetchOrder = async () => {
+    setLoading(true);
+    try {
+      const [orderRes, customerRes] = await Promise.all([
+        ordersApi.get(Number(id)),
+        ordersApi.customer(Number(id)),
+      ]);
+      setDetail(orderRes);
+      setCustomer(customerRes);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to load order details");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchOrder();
+  }, [id]);
 
   const status = statusEdit?.id === id ? statusEdit.status : detail?.status ?? "";
   const order = detail ? { ...detail, status } : null;
 
-  const handleStatusChange = (next: string) => {
-    setStatusEdit({ id, status: next });
-    toast.success(`Order #${id} marked as ${next}`);
+  const handleStatusChange = async (next: string) => {
+    try {
+      await ordersApi.updateStatus(Number(id), next);
+      setStatusEdit({ id, status: next });
+      toast.success(`Order #${id} marked as ${next}`);
+      fetchOrder();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to update order status");
+    }
   };
 
   const itemCount = (order?.items ?? []).reduce(
@@ -115,15 +137,27 @@ export default function OrderDetails() {
   const isResolved = ["Accepted", "Partially Accepted", "Returned"].includes(status);
 
   // Accept the whole order → moves it into fulfilment.
-  const handleAccept = () => {
-    setStatusEdit({ id, status: "Accepted" });
-    toast.success(`Order #${id} accepted — moved to fulfilment`);
+  const handleAccept = async () => {
+    try {
+      await ordersApi.updateStatus(Number(id), "Accepted");
+      setStatusEdit({ id, status: "Accepted" });
+      toast.success(`Order #${id} accepted — moved to fulfilment`);
+      fetchOrder();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to accept order");
+    }
   };
 
   // Return the whole order → refund + restock.
-  const handleReturn = () => {
-    setStatusEdit({ id, status: "Returned" });
-    toast.warning(`Order #${id} marked as returned — refund will be issued`);
+  const handleReturn = async () => {
+    try {
+      await ordersApi.updateStatus(Number(id), "Returned");
+      setStatusEdit({ id, status: "Returned" });
+      toast.warning(`Order #${id} marked as returned — refund will be issued`);
+      fetchOrder();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to return order");
+    }
   };
 
   // Open the partial-accept dialog with every unit pre-selected.
@@ -138,7 +172,7 @@ export default function OrderDetails() {
 
   const acceptedTotal = Object.values(acceptedQty).reduce((sum, n) => sum + n, 0);
 
-  const confirmPartial = () => {
+  const confirmPartial = async () => {
     if (acceptedTotal <= 0) {
       toast.error("Select at least one item to accept");
       return;
@@ -147,10 +181,16 @@ export default function OrderDetails() {
     if (acceptedTotal >= itemCount) {
       handleAccept();
     } else {
-      setStatusEdit({ id, status: "Partially Accepted" });
-      toast.warning(
-        `Order #${id} partially accepted — ${acceptedTotal} of ${itemCount} items approved`
-      );
+      try {
+        await ordersApi.updateStatus(Number(id), "Partially Accepted");
+        setStatusEdit({ id, status: "Partially Accepted" });
+        toast.warning(
+          `Order #${id} partially accepted — ${acceptedTotal} of ${itemCount} items approved`
+        );
+        fetchOrder();
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Failed to partially accept order");
+      }
     }
     setPartialOpen(false);
   };
@@ -194,7 +234,11 @@ export default function OrderDetails() {
         </button>
       </div>
 
-      {!order ? (
+      {loading ? (
+        <div className="rounded-2xl border border-slate-200 bg-white py-24 text-center">
+          <p className="text-slate-600">Loading Order #{id}...</p>
+        </div>
+      ) : !order ? (
         <div className="rounded-2xl border border-slate-200 bg-white py-24 text-center">
           <p className="text-slate-600">Order #{id} was not found.</p>
           <Link href="/orders" className="mt-2 inline-block text-sm text-blue-600 underline">

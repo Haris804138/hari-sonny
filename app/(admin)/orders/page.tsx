@@ -23,7 +23,7 @@ import {
 import HeaderActions from "@/components/Dashboard/HeaderActions";
 import { useToast } from "@/components/ui/Toast";
 import { ordersApi, type AdminOrderListItem, type AdminOrderSummary } from "@/lib/api";
-import { DUMMY_ORDERS, DUMMY_ORDER_SUMMARY } from "@/lib/dummyData";
+
 
 const itemsPerPage = 8;
 const pagesPerGroup = 3;
@@ -60,8 +60,21 @@ function formatDate(value: string) {
 export default function OrdersPage() {
   const toast = useToast();
   const [allOrders, setAllOrders] = useState<AdminOrderListItem[]>([]);
+  const [summary, setSummary] = useState<AdminOrderSummary>({
+    totalOrders: 0,
+    pending: 0,
+    processing: 0,
+    shipped: 0,
+    delivered: 0,
+    pendingDelta: 0,
+    processingDelta: 0,
+    shippedDelta: 0,
+    deliveredDelta: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalElements, setTotalElements] = useState(0);
   const [exporting, setExporting] = useState(false);
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -77,66 +90,48 @@ export default function OrdersPage() {
   const [sortKey, setSortKey] = useState<SortKey>("date-desc");
   const [openMenu, setOpenMenu] = useState<"filter" | "sort" | null>(null);
 
-  // DEMO MODE: read the hardcoded dummy orders instead of the backend.
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setAllOrders(DUMMY_ORDERS);
+  const fetchOrders = async () => {
+    setLoading(true);
+    try {
+      const [sortBy, sortOrder] = sortKey.split("-");
+      const [listRes, summaryRes] = await Promise.all([
+        ordersApi.list({
+          page: currentPage,
+          limit: itemsPerPage,
+          status: statusFilter === "All" ? undefined : statusFilter,
+          orderType: typeFilter === "All" ? undefined : typeFilter,
+          search: search.trim() || undefined,
+          sortBy,
+          sortOrder,
+        }),
+        ordersApi.summary()
+      ]);
+      setAllOrders(listRes.content || []);
+      setTotalPages(listRes.totalPages || 1);
+      setTotalElements(listRes.totalElements || 0);
+      setSummary(summaryRes);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to load orders");
+    } finally {
       setLoading(false);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, []);
+    }
+  };
 
-  // Counts come straight off the order list, so the cards stay accurate even
-  // after a row is deleted.
-  const summary: AdminOrderSummary = useMemo(() => {
-    const count = (status: string) =>
-      allOrders.filter((o) => o.status === status).length;
-    return {
-      ...DUMMY_ORDER_SUMMARY,
-      totalOrders: allOrders.length,
-      pending: count("Pending"),
-      processing: count("Processing"),
-      shipped: count("Shipped"),
-      delivered: count("Delivered"),
-    };
-  }, [allOrders]);
+  useEffect(() => {
+    fetchOrders();
+  }, [currentPage, statusFilter, typeFilter, search, sortKey]);
 
-  const visibleOrders = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    const filtered = allOrders.filter((o) => {
-      const matchesSearch =
-        !query ||
-        String(o.orderId).includes(query) ||
-        o.customerName.toLowerCase().includes(query) ||
-        o.itemSummary.toLowerCase().includes(query);
-      const matchesStatus = statusFilter === "All" || o.status === statusFilter;
-      const matchesType = typeFilter === "All" || o.orderType === typeFilter;
-      return matchesSearch && matchesStatus && matchesType;
-    });
-
-    return [...filtered].sort((a, b) => {
-      switch (sortKey) {
-        case "date-asc":
-          return new Date(a.orderDate).getTime() - new Date(b.orderDate).getTime();
-        case "id-asc":
-          return a.orderId - b.orderId;
-        case "id-desc":
-          return b.orderId - a.orderId;
-        case "customer-asc":
-          return a.customerName.localeCompare(b.customerName);
-        default:
-          return new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime();
-      }
-    });
-  }, [allOrders, search, statusFilter, typeFilter, sortKey]);
-
-  const totalPages = Math.max(1, Math.ceil(visibleOrders.length / itemsPerPage));
   const page = Math.min(currentPage, totalPages);
-  const pageOrders = visibleOrders.slice((page - 1) * itemsPerPage, page * itemsPerPage);
+  const pageOrders = allOrders;
 
-  const handleDelete = (orderId: number) => {
-    setAllOrders((prev) => prev.filter((o) => o.orderId !== orderId));
-    toast.success(`Order #${orderId} deleted`);
+  const handleDelete = async (orderId: number) => {
+    try {
+      await ordersApi.remove(orderId);
+      toast.success(`Order #${orderId} deleted`);
+      fetchOrders();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to delete order");
+    }
   };
 
   const handleExport = async () => {
@@ -509,7 +504,7 @@ export default function OrdersPage() {
           <p className="text-xs text-slate-500">
             {loading
               ? "Loading orders…"
-              : `Showing ${pageOrders.length} of ${visibleOrders.length} orders`}
+              : `Showing ${pageOrders.length} of ${totalElements} orders`}
           </p>
           <div className="flex justify-center gap-2">
             {startPage > 1 && (
