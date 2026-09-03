@@ -54,11 +54,19 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const user = await authApi.login(email, password);
-      if (!user?.token) {
-        throw new Error("Login failed: no token returned");
-      }
-      saveSession(user);
+      // Mock Login API: accept any credentials to allow testing without a backend.
+      await new Promise((resolve) => setTimeout(resolve, 800)); // simulate network delay
+      
+      const mockUser = {
+        id: "mock-123",
+        userName: "Demo Admin",
+        email: email,
+        phone: "555-0199",
+        role: "Super Admin",
+        token: "mock-jwt-token-12345",
+      };
+      
+      saveSession(mockUser);
       router.push("/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to sign in");

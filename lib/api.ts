@@ -440,6 +440,12 @@ export const ordersApi = {
     }),
   remove: (orderId: number | string) =>
     apiFetch<unknown>(`/api/admin/orders/${encodeURIComponent(String(orderId))}`, { method: "DELETE" }),
+  export: () => 
+    apiFetch<string>("/api/admin/orders/export", { method: "POST" }),
+  exportStatus: (jobId: string) => 
+    apiFetch<string>(`/api/admin/orders/export/${jobId}/status`),
+  exportDownload: (jobId: string) => 
+    apiFetch<string>(`/api/admin/orders/export/${jobId}/download`),
 };
 
 export const customersApi = {

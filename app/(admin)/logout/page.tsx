@@ -10,7 +10,7 @@ export default function LogoutPage() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      router.push("/");
+      router.push("/login");
     }, 1200);
 
     return () => window.clearTimeout(timer);
@@ -35,7 +35,7 @@ export default function LogoutPage() {
         </div>
 
         <Link
-          href="/"
+          href="/login"
           className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#3C87E9] px-3 py-2 text-sm font-medium text-white transition hover:bg-[#2d72c7]"
         >
           Go to login
