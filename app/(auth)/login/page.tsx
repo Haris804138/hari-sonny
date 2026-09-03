@@ -54,19 +54,18 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      // Mock Login API: accept any credentials to allow testing without a backend.
-      await new Promise((resolve) => setTimeout(resolve, 800)); // simulate network delay
-      
-      const mockUser = {
-        id: "mock-123",
-        userName: "Demo Admin",
-        email: email,
-        phone: "555-0199",
-        role: "Super Admin",
-        token: "mock-jwt-token-12345",
-      };
-      
-      saveSession(mockUser);
+      const user = await authApi.login(email.trim(), password);
+
+      // The whole app authenticates with `Authorization: Bearer <token>`, so a
+      // response without a token cannot produce a working session — fail here
+      // instead of letting every later request come back "Unauthorized".
+      if (!user?.token) {
+        throw new Error(
+          "Signed in, but the server did not return an access token. Please contact support."
+        );
+      }
+
+      saveSession(user);
       router.push("/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to sign in");

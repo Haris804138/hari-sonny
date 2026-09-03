@@ -1,8 +1,3 @@
-// Absolute URL of the Java (Spring Boot) backend. Kept in sync with lib/api.ts.
-const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://3.218.7.19:8080"
-).replace(/\/$/, "");
-
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
@@ -15,19 +10,10 @@ const nextConfig = {
       },
     ],
   },
-  // Same-origin proxy to the backend. The browser calls "/api-proxy/..." on
-  // localhost:3000 and Next forwards it server-side to the backend. This avoids
-  // the CORS preflight (the backend rejects anonymous OPTIONS on secured routes
-  // with 401, which surfaces as "Failed to fetch") and any http/https
-  // mixed-content blocking. See lib/api.ts (CLIENT_PROXY_PREFIX).
-  async rewrites() {
-    return [
-      {
-        source: "/api-proxy/:path*",
-        destination: `${API_BASE_URL}/:path*`,
-      },
-    ];
-  },
+  // The "/api-proxy/..." backend proxy used to live here as a rewrite. It now
+  // lives in app/api-proxy/[...path]/route.ts, because a rewrite replays the
+  // browser's headers verbatim and the forwarded `Origin` made the backend
+  // answer with "403 Invalid CORS request". See that file for the details.
 };
 
 module.exports = nextConfig;

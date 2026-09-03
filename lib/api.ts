@@ -2,12 +2,13 @@
 // All admin dashboard data now flows through these helpers instead of the
 // old local JSON API routes.
 //
-// In the browser, requests go through a same-origin Next.js rewrite proxy
-// ("/api-proxy/...", see next.config.ts) rather than hitting the backend
-// directly. The backend rejects anonymous CORS preflight (OPTIONS) requests on
-// secured routes with 401, which the browser surfaces as "Failed to fetch";
-// routing through the proxy removes the preflight entirely and also avoids
-// http/https mixed-content blocking. On the server we call the backend directly.
+// In the browser, requests go through a same-origin Next.js proxy route
+// ("/api-proxy/...", see app/api-proxy/[...path]/route.ts) rather than hitting
+// the backend directly. The backend's CORS allow-list does not cover the
+// dashboard's dev origin, so a browser-issued request is refused with
+// "403 Invalid CORS request"; the proxy re-issues it server-side without an
+// `Origin` header, which also avoids http/https mixed-content blocking. On the
+// server we call the backend directly.
 
 // Absolute backend URL, sourced from .env.local (NEXT_PUBLIC_API_BASE_URL) with
 // a hardcoded fallback. Used for server-side calls and diagnostics.
@@ -15,7 +16,8 @@ export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ||
   "http://3.218.7.19:8080";
 
-// Browser requests are prefixed with this and proxied by Next (next.config.ts).
+// Browser requests are prefixed with this and forwarded by the proxy route
+// (app/api-proxy/[...path]/route.ts).
 const CLIENT_PROXY_PREFIX = "/api-proxy";
 
 // Abort a request that hangs; the backend has been observed responding slowly.
@@ -40,9 +42,20 @@ export type MyUser = {
 
 // ---- Session helpers -------------------------------------------------------
 
+// Dispatched when an authenticated request is rejected with 401, so the session
+// guard can send the user back to sign in instead of leaving them on a page that
+// can never load its data.
+export const UNAUTHORIZED_EVENT = "sonny-admin:unauthorized";
+
 export function getToken(): string | null {
   if (typeof window === "undefined") return null;
-  return window.localStorage.getItem(TOKEN_KEY);
+  const token = window.localStorage.getItem(TOKEN_KEY);
+  // A session persisted from a payload with no token stores the *string*
+  // "undefined"/"null", which is truthy and would be sent as a bogus Bearer
+  // credential (the backend answers "Invalid or missing JWT token"). Treat
+  // those as no token at all.
+  if (!token || token === "undefined" || token === "null") return null;
+  return token;
 }
 
 export function getUser(): MyUser | null {
@@ -58,6 +71,11 @@ export function getUser(): MyUser | null {
 
 export function saveSession(user: MyUser) {
   if (typeof window === "undefined") return;
+  // Never persist a tokenless session: it would make isAuthenticated() true
+  // while every API call goes out unauthenticated.
+  if (!user?.token) {
+    throw new ApiError("Sign-in response did not include an access token.", 0);
+  }
   window.localStorage.setItem(TOKEN_KEY, user.token);
   window.localStorage.setItem(USER_KEY, JSON.stringify(user));
   window.localStorage.setItem(SESSION_KEY, "active");
@@ -109,7 +127,7 @@ function buildUrl(path: string, query?: Record<string, QueryValue>): string {
   if (path.startsWith("http")) {
     target = path;
   } else if (typeof window !== "undefined") {
-    // Browser: same-origin proxy path (rewritten by Next to the backend).
+    // Browser: same-origin proxy path (forwarded to the backend server-side).
     target = `${window.location.origin}${CLIENT_PROXY_PREFIX}${path}`;
   } else {
     // Server: hit the backend directly.
@@ -190,6 +208,15 @@ export async function apiFetch<T>(
       (envelope && envelope.message) ||
       (typeof payload === "string" && payload) ||
       `Request failed (${response.status})`;
+    // A 401 on an authenticated request means the stored token is missing,
+    // expired, or rejected. Drop the stale session and announce it so the guard
+    // can route back to /login rather than retrying a credential the backend
+    // will keep refusing. 403 is left alone: that is a permissions problem for
+    // one resource, not a bad session.
+    if (auth && response.status === 401 && typeof window !== "undefined") {
+      clearSession();
+      window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+    }
     throw new ApiError(message, response.status);
   }
 
@@ -287,6 +314,34 @@ export type AdminOrderCustomer = {
   email: string;
   phone: string;
   shippingAddress: string;
+};
+
+// Audit-log rows for an order. The API doc lists the endpoint but not its
+// schema, so every field is optional and the common naming variants are all
+// accepted; `normalizeAuditLog` on the order detail page picks whichever the
+// backend actually sends.
+export type AdminOrderAuditLog = {
+  id?: number | string;
+  action?: string;
+  event?: string;
+  eventType?: string;
+  status?: string;
+  oldStatus?: string;
+  newStatus?: string;
+  oldValue?: string;
+  newValue?: string;
+  performedBy?: string;
+  changedBy?: string;
+  userName?: string;
+  user?: string;
+  note?: string;
+  details?: string;
+  description?: string;
+  message?: string;
+  timestamp?: string;
+  createdAt?: string;
+  changedAt?: string;
+  date?: string;
 };
 
 export type BuyerResponse = {
@@ -407,8 +462,11 @@ export const ordersApi = {
     status?: string;
     orderType?: string;
     search?: string;
-    sortBy?: string;
-    sortOrder?: string;
+    // The backend validates `sortBy` against these three column names and 400s
+    // on anything else, so the union is enforced here rather than at the call
+    // site. `total_price` really is snake_case in the backend's allow-list.
+    sortBy?: "createdAt" | "total_price" | "status";
+    sortOrder?: "asc" | "desc";
   }) => apiFetch<Page<AdminOrderListItem>>("/api/admin/orders", { query: params }),
   summary: (params?: { startDate?: string; endDate?: string }) =>
     apiFetch<AdminOrderSummary>("/api/admin/orders/summary", { query: params }),
@@ -416,6 +474,12 @@ export const ordersApi = {
     apiFetch<AdminOrderDetail>(`/api/admin/orders/${orderId}`),
   customer: (orderId: number | string) =>
     apiFetch<AdminOrderCustomer>(`/api/admin/orders/${orderId}/customer`),
+  // Returns a bare array on the observed backend, but tolerate a Spring Page
+  // wrapper too since the doc does not pin the shape down.
+  auditLogs: (orderId: number | string) =>
+    apiFetch<AdminOrderAuditLog[] | Page<AdminOrderAuditLog>>(
+      `/api/admin/orders/${orderId}/audit-logs`
+    ),
   updateStatus: (orderId: number | string, status: string) =>
     apiFetch<unknown>(`/api/admin/orders/${orderId}/status`, {
       method: "PATCH",

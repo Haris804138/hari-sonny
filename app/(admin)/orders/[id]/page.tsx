@@ -1,34 +1,40 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  AlertTriangle,
   ArrowLeft,
   CalendarClock,
   CheckCircle2,
   CreditCard,
+  History,
   Mail,
   MapPin,
   Package,
   Phone,
   Printer,
-  RotateCcw,
-  SplitSquareHorizontal,
+  RefreshCw,
+  Trash2,
   Truck,
   X,
 } from "lucide-react";
 import HeaderActions from "@/components/Dashboard/HeaderActions";
 import { useToast } from "@/components/ui/Toast";
-import { type AdminOrderCustomer, type AdminOrderDetail } from "@/lib/api";
 import {
-  getDummyOrderCustomer,
-  getDummyOrderDetail,
-  getDummyTracking,
-  type OrderTracking,
-} from "@/lib/dummyData";
+  ApiError,
+  BACKEND_UNREACHABLE_MESSAGE,
+  ordersApi,
+  type AdminOrderAuditLog,
+  type AdminOrderCustomer,
+  type AdminOrderDetail,
+  type Page,
+} from "@/lib/api";
 
+// The API doc does not enumerate the status values, so keep the dashboard's own
+// pipeline for the picker and append whatever the backend reports if it differs.
 const STATUS_OPTIONS = ["Pending", "Processing", "Shipped", "Delivered"];
 
 function statusStyle(status: string) {
@@ -41,7 +47,6 @@ function statusStyle(status: string) {
   if (s.includes("process")) return "bg-blue-50 text-blue-700 ring-1 ring-blue-100";
   return "bg-amber-50 text-amber-700 ring-1 ring-amber-100";
 }
-
 function paymentStyle(status: string) {
   const s = status?.toLowerCase() ?? "";
   if (s.includes("paid")) return "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100";
@@ -77,83 +82,238 @@ function money(value?: number) {
   return `$${(value ?? 0).toFixed(2)}`;
 }
 
+function errorMessage(err: unknown, fallback: string) {
+  if (err instanceof ApiError) {
+    return err.isNetworkError ? BACKEND_UNREACHABLE_MESSAGE : err.message;
+  }
+  return err instanceof Error ? err.message : fallback;
+}
+
+// Audit logs may come back as a bare array or wrapped in a Spring page.
+function readAuditLogs(
+  result: AdminOrderAuditLog[] | Page<AdminOrderAuditLog>
+): AdminOrderAuditLog[] {
+  if (Array.isArray(result)) return result;
+  return result?.content ?? [];
+}
+type AuditEntry = {
+  title: string;
+  detail: string;
+  actor: string;
+  at: string;
+};
+
+// The audit-log schema is not documented, so read the first field that exists
+// out of each group of plausible names rather than assuming one spelling.
+function normalizeAuditLog(log: AdminOrderAuditLog, index: number): AuditEntry {
+  const transition =
+    log.oldStatus && log.newStatus
+      ? `${log.oldStatus} → ${log.newStatus}`
+      : log.oldValue && log.newValue
+        ? `${log.oldValue} → ${log.newValue}`
+        : log.newStatus ?? log.newValue ?? "";
+
+  return {
+    title:
+      log.action ??
+      log.event ??
+      log.eventType ??
+      log.status ??
+      `Entry ${index + 1}`,
+    detail: log.note ?? log.details ?? log.description ?? log.message ?? transition,
+    actor: log.performedBy ?? log.changedBy ?? log.userName ?? log.user ?? "System",
+    at: log.timestamp ?? log.createdAt ?? log.changedAt ?? log.date ?? "",
+  };
+}
+
 export default function OrderDetails() {
   const params = useParams();
+  const router = useRouter();
   const id = params.id as string;
   const toast = useToast();
 
-  // Demo-only status edits, scoped to the order currently on screen.
-  const [statusEdit, setStatusEdit] = useState<{ id: string; status: string } | null>(
-    null
-  );
-  // Partial-accept dialog: units accepted per line item, keyed by item index.
-  const [partialOpen, setPartialOpen] = useState(false);
-  const [acceptedQty, setAcceptedQty] = useState<Record<number, number>>({});
+  const [detail, setDetail] = useState<AdminOrderDetail | null>(null);
+  const [customer, setCustomer] = useState<AdminOrderCustomer | null>(null);
+  const [auditLogs, setAuditLogs] = useState<AdminOrderAuditLog[]>([]);
+  const [customerError, setCustomerError] = useState<string | null>(null);
+  const [auditError, setAuditError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
 
-  // DEMO MODE: build order + customer + tracking from hardcoded dummy data.
-  const detail: AdminOrderDetail | null = useMemo(() => getDummyOrderDetail(id), [id]);
-  const customer: AdminOrderCustomer | null = useMemo(
-    () => (getDummyOrderDetail(id) ? getDummyOrderCustomer(id) : null),
-    [id]
-  );
-  const tracking: OrderTracking | null = useMemo(() => getDummyTracking(id), [id]);
-
-  const status = statusEdit?.id === id ? statusEdit.status : detail?.status ?? "";
-  const order = detail ? { ...detail, status } : null;
-
-  const handleStatusChange = (next: string) => {
-    setStatusEdit({ id, status: next });
-    toast.success(`Order #${id} marked as ${next}`);
-  };
-
-  const itemCount = (order?.items ?? []).reduce(
-    (sum, item) => sum + (item.quantity ?? 0),
-    0
-  );
-
-  // Whether the order is still in an actionable state (not already resolved).
-  const isResolved = ["Accepted", "Partially Accepted", "Returned"].includes(status);
-
-  // Accept the whole order → moves it into fulfilment.
-  const handleAccept = () => {
-    setStatusEdit({ id, status: "Accepted" });
-    toast.success(`Order #${id} accepted — moved to fulfilment`);
-  };
-
-  // Return the whole order → refund + restock.
-  const handleReturn = () => {
-    setStatusEdit({ id, status: "Returned" });
-    toast.warning(`Order #${id} marked as returned — refund will be issued`);
-  };
-
-  // Open the partial-accept dialog with every unit pre-selected.
-  const openPartial = () => {
-    const seed: Record<number, number> = {};
-    (order?.items ?? []).forEach((item, index) => {
-      seed[index] = item.quantity ?? 0;
-    });
-    setAcceptedQty(seed);
-    setPartialOpen(true);
-  };
-
-  const acceptedTotal = Object.values(acceptedQty).reduce((sum, n) => sum + n, 0);
-
-  const confirmPartial = () => {
-    if (acceptedTotal <= 0) {
-      toast.error("Select at least one item to accept");
-      return;
+  const [savingStatus, setSavingStatus] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  // Pulled out of the initial load so a status update can refresh the history
+  // without re-fetching the whole order.
+  const loadAuditLogs = useCallback(async () => {
+    try {
+      const result = await ordersApi.auditLogs(id);
+      setAuditLogs(readAuditLogs(result));
+      setAuditError(null);
+    } catch (err) {
+      setAuditLogs([]);
+      setAuditError(errorMessage(err, "Could not load the order history."));
     }
-    // Accepting every unit is really a full acceptance.
-    if (acceptedTotal >= itemCount) {
-      handleAccept();
-    } else {
-      setStatusEdit({ id, status: "Partially Accepted" });
-      toast.warning(
-        `Order #${id} partially accepted — ${acceptedTotal} of ${itemCount} items approved`
-      );
+  }, [id]);
+
+  useEffect(() => {
+    let active = true;
+
+    const load = async () => {
+      setLoading(true);
+      setError(null);
+
+      // The order itself is required. The customer card and history are
+      // supplementary, so their failures are reported in place instead of
+      // replacing the whole page with an error.
+      const [detailResult, customerResult, auditResult] = await Promise.allSettled([
+        ordersApi.get(id),
+        ordersApi.customer(id),
+        ordersApi.auditLogs(id),
+      ]);
+      if (!active) return;
+
+      if (detailResult.status === "rejected") {
+        setDetail(null);
+        setError(
+          errorMessage(detailResult.reason, `Order #${id} could not be loaded.`)
+        );
+        setLoading(false);
+        return;
+      }
+      setDetail(detailResult.value);
+
+      if (customerResult.status === "fulfilled") {
+        setCustomer(customerResult.value);
+        setCustomerError(null);
+      } else {
+        setCustomer(null);
+        setCustomerError(
+          errorMessage(customerResult.reason, "Customer details are unavailable.")
+        );
+      }
+      if (auditResult.status === "fulfilled") {
+        setAuditLogs(readAuditLogs(auditResult.value));
+        setAuditError(null);
+      } else {
+        setAuditLogs([]);
+        setAuditError(
+          errorMessage(auditResult.reason, "Could not load the order history.")
+        );
+      }
+
+      setLoading(false);
+    };
+
+    load();
+    return () => {
+      active = false;
+    };
+  }, [id, reloadToken]);
+
+  const order = detail;
+  const status = detail?.status ?? "";
+
+  const itemCount = useMemo(
+    () =>
+      (detail?.items ?? []).reduce((total, item) => total + (item.quantity ?? 0), 0),
+    [detail]
+  );
+
+  const auditEntries = useMemo(() => auditLogs.map(normalizeAuditLog), [auditLogs]);
+
+  // Next step in the dashboard's pipeline, for the one-click advance button.
+  const nextStatus = useMemo(() => {
+    const index = STATUS_OPTIONS.findIndex(
+      (option) => option.toLowerCase() === status.toLowerCase()
+    );
+    if (index === -1 || index === STATUS_OPTIONS.length - 1) return null;
+    return STATUS_OPTIONS[index + 1];
+  }, [status]);
+
+  const handleStatusChange = async (next: string) => {
+    if (!detail || savingStatus || !next || next === status) return;
+
+    const previous = detail.status;
+    setSavingStatus(true);
+    // Reflect the new value straight away, then roll back if the PATCH fails.
+    setDetail({ ...detail, status: next });
+    try {
+      await ordersApi.updateStatus(id, next);
+      toast.success(`Order #${id} marked as ${next}`);
+      // The transition is recorded server-side, so pull the history back in.
+      await loadAuditLogs();
+    } catch (err) {
+      setDetail((current) => (current ? { ...current, status: previous } : current));
+      toast.error(errorMessage(err, `Could not update order #${id}`));
+    } finally {
+      setSavingStatus(false);
     }
-    setPartialOpen(false);
   };
+
+  const handleDelete = async () => {
+    if (deleting) return;
+    setDeleting(true);
+
+    try {
+      await ordersApi.remove(id);
+      toast.success(`Order #${id} deleted`);
+      router.push("/orders");
+    } catch (err) {
+      toast.error(errorMessage(err, `Could not delete order #${id}`));
+      setDeleting(false);
+      setConfirmDelete(false);
+    }
+  };
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-slate-50 p-6">
+        <header className="animate-fade-in-down flex items-center justify-between py-2">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">Order Details</h1>
+          </div>
+          <HeaderActions />
+        </header>
+        <div className="rounded-2xl border border-slate-200 bg-white py-24 text-center">
+          <AlertTriangle className="mx-auto mb-3 h-8 w-8 text-rose-500" />
+          <p className="mx-auto max-w-md px-6 text-slate-600">{error}</p>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            <button
+              onClick={() => setReloadToken((token) => token + 1)}
+              className="press flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition-all hover:border-blue-300 hover:text-blue-600"
+            >
+              <RefreshCw size={14} /> Retry
+            </button>
+            <Link
+              href="/orders"
+              className="press flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition-all hover:border-blue-300 hover:text-blue-600"
+            >
+              <ArrowLeft size={14} /> Back to all orders
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-50 p-6">
+        <header className="animate-fade-in-down flex items-center justify-between py-2">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">Order Details</h1>
+          </div>
+          <HeaderActions />
+        </header>
+        <div className="my-5 rounded-2xl border border-slate-200 bg-white p-12 text-center">
+          <div className="spinner mx-auto h-8 w-8"></div>
+          <p className="mt-4 text-slate-600">Loading order details...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 p-6">
@@ -175,7 +335,7 @@ export default function OrderDetails() {
         >
           <ArrowLeft size={14} /> Back to Orders
         </Link>
-        {tracking && (
+        {order?.trackingNumber && (
           <Link
             href={`/orders/tracking?order=${id}`}
             className="press flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition-all hover:border-blue-300 hover:text-blue-600"
@@ -184,24 +344,23 @@ export default function OrderDetails() {
           </Link>
         )}
         <button
+          onClick={() => setReloadToken((token) => token + 1)}
+          className="press ml-auto flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition-all hover:border-blue-300 hover:text-blue-600"
+        >
+          <RefreshCw size={14} /> Refresh
+        </button>
+        <button
           onClick={() => {
             toast.info("Preparing invoice for print…");
             setTimeout(() => window.print(), 400);
           }}
-          className="press ml-auto flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition-all hover:border-blue-300 hover:text-blue-600"
+          className="press flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition-all hover:border-blue-300 hover:text-blue-600"
         >
           <Printer size={14} /> Print Invoice
         </button>
       </div>
 
-      {!order ? (
-        <div className="rounded-2xl border border-slate-200 bg-white py-24 text-center">
-          <p className="text-slate-600">Order #{id} was not found.</p>
-          <Link href="/orders" className="mt-2 inline-block text-sm text-blue-600 underline">
-            Back to all orders
-          </Link>
-        </div>
-      ) : (
+      {order && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {/* LEFT SECTION */}
           <div className="space-y-6 lg:col-span-2">
@@ -235,13 +394,15 @@ export default function OrderDetails() {
                 </div>
 
                 <label className="text-sm">
-                  <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">
+                  <span className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
                     Update status
+                    {savingStatus && <span className="spinner h-3 w-3" />}
                   </span>
                   <select
                     value={status}
+                    disabled={savingStatus}
                     onChange={(e) => handleStatusChange(e.target.value)}
-                    className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700 outline-none transition-colors focus:border-blue-400"
+                    className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700 outline-none transition-colors focus:border-blue-400 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {STATUS_OPTIONS.map((opt) => (
                       <option key={opt} value={opt}>
@@ -298,39 +459,35 @@ export default function OrderDetails() {
                 <div>
                   <h3 className="font-semibold text-slate-900">Order Management</h3>
                   <p className="text-sm text-slate-500">
-                    Accept, partially accept, or return this order.
+                    Move this order through fulfilment, or remove it entirely.
                   </p>
                 </div>
-                {isResolved && (
-                  <span
-                    className={`rounded-full px-3 py-1 text-xs font-medium ${statusStyle(status)}`}
-                  >
-                    {status}
-                  </span>
-                )}
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-medium ${statusStyle(status)}`}
+                >
+                  {status || "Unknown"}
+                </span>
               </div>
               <div className="mt-5 flex flex-wrap gap-3">
                 <button
-                  onClick={handleAccept}
-                  disabled={status === "Accepted"}
+                  onClick={() => nextStatus && handleStatusChange(nextStatus)}
+                  disabled={!nextStatus || savingStatus}
+                  title={
+                    nextStatus
+                      ? `Move this order to ${nextStatus}`
+                      : "This order is at the end of the pipeline"
+                  }
                   className="press flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-40"
                 >
-                  <CheckCircle2 size={16} /> Accept Order
+                  <CheckCircle2 size={16} />
+                  {nextStatus ? `Mark as ${nextStatus}` : "Fulfilment complete"}
                 </button>
                 <button
-                  onClick={openPartial}
-                  disabled={itemCount < 2}
-                  title={itemCount < 2 ? "Needs more than one item to partially accept" : undefined}
-                  className="press flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-violet-700 disabled:opacity-40"
-                >
-                  <SplitSquareHorizontal size={16} /> Partially Accept
-                </button>
-                <button
-                  onClick={handleReturn}
-                  disabled={status === "Returned"}
+                  onClick={() => setConfirmDelete(true)}
+                  disabled={deleting}
                   className="press flex items-center gap-2 rounded-xl border border-rose-200 px-5 py-2.5 text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-40"
                 >
-                  <RotateCcw size={16} /> Return Order
+                  <Trash2 size={16} /> Delete Order
                 </button>
               </div>
             </div>
@@ -436,6 +593,57 @@ export default function OrderDetails() {
                 </ol>
               </div>
             )}
+            {/* AUDIT LOG / HISTORY */}
+            <div className="animate-fade-in-up overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="flex items-center gap-2 border-b border-slate-100 px-6 py-4">
+                <History size={16} className="text-blue-600" />
+                <h3 className="font-semibold text-slate-900">Audit Log</h3>
+                <span className="ml-auto text-xs text-slate-500">
+                  {auditEntries.length} {auditEntries.length === 1 ? "entry" : "entries"}
+                </span>
+              </div>
+
+              {auditError ? (
+                <div className="flex flex-wrap items-center gap-3 px-6 py-6 text-sm">
+                  <AlertTriangle size={16} className="shrink-0 text-rose-500" />
+                  <span className="text-slate-600">{auditError}</span>
+                  <button
+                    onClick={loadAuditLogs}
+                    className="press flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-600"
+                  >
+                    <RefreshCw size={12} /> Retry
+                  </button>
+                </div>
+              ) : auditEntries.length === 0 ? (
+                <div className="px-6 py-6 text-sm text-slate-500">
+                  No history recorded for this order yet.
+                </div>
+              ) : (
+                <ul className="divide-y divide-slate-100">
+                  {auditEntries.map((entry, index) => (
+                    <li key={index} className="flex gap-3 px-6 py-4">
+                      <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-500" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <p className="text-sm font-semibold text-slate-800">
+                            {entry.title}
+                          </p>
+                          <p className="font-mono-nums text-xs text-slate-400">
+                            {formatDateTime(entry.at)}
+                          </p>
+                        </div>
+                        {entry.detail && (
+                          <p className="mt-0.5 text-xs leading-5 text-slate-500">
+                            {entry.detail}
+                          </p>
+                        )}
+                        <p className="mt-1 text-xs text-slate-400">by {entry.actor}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
 
           {/* RIGHT SIDE */}
@@ -446,6 +654,12 @@ export default function OrderDetails() {
                 Customer
               </div>
               <div className="p-6">
+                {customerError && (
+                  <div className="mb-5 flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-700">
+                    <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+                    <span>{customerError}</span>
+                  </div>
+                )}
                 <div className="flex items-center gap-3">
                   <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-lg font-bold text-white">
                     {(customer?.fullName ?? "?").charAt(0)}
@@ -457,7 +671,6 @@ export default function OrderDetails() {
                     <p className="text-xs text-slate-500">Customer</p>
                   </div>
                 </div>
-
                 <div className="mt-6 space-y-5">
                   <div className="flex gap-3">
                     <Mail size={18} className="mt-0.5 shrink-0 text-slate-400" />
@@ -493,7 +706,6 @@ export default function OrderDetails() {
                 </div>
               </div>
             </div>
-
             {/* PAYMENT */}
             <div className="animate-fade-in-up overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
@@ -551,11 +763,11 @@ export default function OrderDetails() {
         </div>
       )}
 
-      {/* PARTIAL ACCEPT MODAL */}
-      {partialOpen && order && (
+      {/* DELETE CONFIRMATION */}
+      {confirmDelete && order && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
-          onClick={() => setPartialOpen(false)}
+          onClick={() => !deleting && setConfirmDelete(false)}
         >
           <div
             className="animate-fade-in-up w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-xl"
@@ -563,77 +775,51 @@ export default function OrderDetails() {
           >
             <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
               <div>
-                <h3 className="font-semibold text-slate-900">Partially accept order</h3>
-                <p className="font-mono-nums text-xs text-slate-500">Order #{order.orderId}</p>
+                <h3 className="font-semibold text-slate-900">Delete this order?</h3>
+                <p className="font-mono-nums text-xs text-slate-500">
+                  Order #{order.orderId}
+                </p>
               </div>
               <button
-                onClick={() => setPartialOpen(false)}
-                className="press rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                onClick={() => setConfirmDelete(false)}
+                disabled={deleting}
+                className="press rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:opacity-40"
                 aria-label="Close"
               >
                 <X size={18} />
               </button>
             </div>
-
             <div className="space-y-4 p-6">
-              <p className="text-sm text-slate-600">
-                Choose how many units of each item to accept. Unaccepted units are treated as
-                returned.
-              </p>
-
-              <ul className="space-y-3">
-                {(order.items ?? []).map((item, index) => {
-                  const max = item.quantity ?? 0;
-                  const value = acceptedQty[index] ?? 0;
-                  return (
-                    <li key={index} className="flex items-center gap-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-slate-800">
-                          {item.productName}
-                        </p>
-                        <p className="font-mono-nums text-xs text-slate-500">
-                          {value} of {max} accepted
-                        </p>
-                      </div>
-                      <input
-                        type="number"
-                        min={0}
-                        max={max}
-                        value={value}
-                        onChange={(e) => {
-                          const n = Number(e.target.value);
-                          if (Number.isNaN(n)) return;
-                          setAcceptedQty((prev) => ({
-                            ...prev,
-                            [index]: Math.min(Math.max(0, n), max),
-                          }));
-                        }}
-                        className="font-mono-nums h-10 w-20 rounded-lg border border-slate-200 text-center text-sm text-slate-800 outline-none focus:border-blue-400"
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
-
-              <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 text-sm">
-                <span className="text-slate-500">Accepting</span>
-                <span className="font-mono-nums font-bold text-slate-900">
-                  {acceptedTotal} of {itemCount} items
+              <div className="flex items-start gap-3 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+                <span>
+                  This permanently removes the order and its {itemCount} item
+                  {itemCount === 1 ? "" : "s"} from the store. It cannot be undone.
                 </span>
               </div>
 
               <div className="flex gap-2 border-t border-slate-100 pt-4">
                 <button
-                  onClick={() => setPartialOpen(false)}
-                  className="press flex-1 rounded-xl border border-slate-200 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50"
+                  onClick={() => setConfirmDelete(false)}
+                  disabled={deleting}
+                  className="press flex-1 rounded-xl border border-slate-200 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-40"
                 >
                   Cancel
                 </button>
                 <button
-                  onClick={confirmPartial}
-                  className="press flex-1 rounded-xl bg-violet-600 py-2 text-sm font-semibold text-white transition-colors hover:bg-violet-700"
+                  onClick={handleDelete}
+                  disabled={deleting}
+                  className="press flex flex-1 items-center justify-center gap-2 rounded-xl bg-rose-600 py-2 text-sm font-semibold text-white transition-colors hover:bg-rose-700 disabled:opacity-60"
                 >
-                  Confirm
+                  {deleting ? (
+                    <>
+                      <span className="spinner h-4 w-4" /> Deleting…
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 size={16} /> Delete order
+                    </>
+                  )}
                 </button>
               </div>
             </div>
