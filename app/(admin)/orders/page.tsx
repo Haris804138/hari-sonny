@@ -61,6 +61,8 @@ export default function OrdersPage() {
   const [allOrders, setAllOrders] = useState<AdminOrderListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalElements, setTotalElements] = useState(0);
   const [exporting, setExporting] = useState(false);
   const [totalOrders, setTotalOrders] = useState(0);
   const [serverTotalPages, setServerTotalPages] = useState(1);
@@ -85,32 +87,37 @@ export default function OrdersPage() {
     let cancelled = false;
     setLoading(true);
     setError(null);
+    const [sortBy, sortOrder] = sortKey.split("-");
     void Promise.all([
       ordersApi.list({
-        page: currentPage - 1,
+        page: currentPage,
         limit: itemsPerPage,
         search: search.trim() || undefined,
         status: statusFilter === "All" ? undefined : statusFilter,
         orderType: typeFilter === "All" ? undefined : typeFilter,
+        sortBy,
+        sortOrder,
       }),
       ordersApi.summary(),
     ]).then(([response, summaryResponse]) => {
       if (cancelled) return;
-      const content = Array.isArray(response) ? response : response.content;
+      const content = Array.isArray(response) ? response : response.content || [];
       setAllOrders(content);
-      setTotalOrders(Array.isArray(response) ? content.length : response.totalElements);
-      setServerTotalPages(Array.isArray(response) ? Math.max(1, Math.ceil(content.length / itemsPerPage)) : response.totalPages);
+      const totalElems = Array.isArray(response) ? content.length : response.totalElements || content.length;
+      const totalPgs = Array.isArray(response) ? Math.max(1, Math.ceil(content.length / itemsPerPage)) : response.totalPages || 1;
+      setTotalElements(totalElems);
+      setTotalOrders(totalElems);
+      setServerTotalPages(totalPgs);
+      setTotalPages(totalPgs);
       setSummaryFromApi(summaryResponse);
     }).catch((err: unknown) => {
-      if (!cancelled) setError(err instanceof ApiError ? err.message : "Unable to load orders");
+      if (!cancelled) setError(err instanceof ApiError ? err.message : err instanceof Error ? err.message : "Unable to load orders");
     }).finally(() => {
       if (!cancelled) setLoading(false);
     });
     return () => { cancelled = true; };
-  }, [currentPage, search, statusFilter, typeFilter]);
+  }, [currentPage, search, statusFilter, typeFilter, sortKey]);
 
-  // Counts come straight off the order list, so the cards stay accurate even
-  // after a row is deleted.
   const summary: AdminOrderSummary = useMemo(() => {
     const count = (status: string) =>
       allOrders.filter((o) => o.status === status).length;
@@ -156,7 +163,6 @@ export default function OrdersPage() {
     });
   }, [allOrders, search, statusFilter, typeFilter, sortKey]);
 
-  const totalPages = serverTotalPages;
   const page = Math.min(currentPage, totalPages);
   const pageOrders = visibleOrders;
 
@@ -168,7 +174,7 @@ export default function OrdersPage() {
       setAllOrders((prev) => prev.filter((o) => o.orderId !== orderId));
       toast.success(`Order #${orderId} deleted`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Unable to delete order");
+      toast.error(err instanceof ApiError ? err.message : err instanceof Error ? err.message : "Unable to delete order");
     } finally {
       setDeletingOrderId(null);
     }
@@ -548,7 +554,7 @@ export default function OrdersPage() {
           <p className="text-xs text-slate-500">
             {loading
               ? "Loading orders…"
-              : `Showing ${pageOrders.length} of ${visibleOrders.length} orders`}
+              : `Showing ${pageOrders.length} of ${totalElements} orders`}
           </p>
           <div className="flex justify-center gap-2">
             {startPage > 1 && (
