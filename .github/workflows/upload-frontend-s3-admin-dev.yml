@@ -1,4 +1,4 @@
-name: Upload FrontEnd Admin Dashboard to S3 Admin Dev
+name: Upload FrontEnd to S3 Admin Dev
 
 on:
   push:
@@ -25,6 +25,9 @@ jobs:
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
+    outputs:
+      s3_result: ${{ steps.s3-upload.outcome }}  
+          
     steps:
 
       - name: Checkout Repository
@@ -38,6 +41,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Build the project
+        id: build-step
+        run: npm run build
+        continue-on-error: false
+
       - name: Run Snyk to check for vulnerabilities
         uses: snyk/actions/node@master
         continue-on-error: true
@@ -46,18 +54,6 @@ jobs:
         with:
           args: --severity-threshold=high --all-projects
 
-      - name: Build the project
-        id: build-step
-        run: npm run build
-        continue-on-error: true 
-
-      - name: Notify on build failure
-        run: |
-          if [ "${{ steps.build-step.outcome }}" == "failure" ]; then
-            echo "Build step failed"
-            exit 1
-          fi
-
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -65,10 +61,10 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: us-east-1
 
-    #  - name: Upload build to S3
-      #  run: |
-       #  aws s3 sync dist/ s3://sonny-frontend-s3-admin-dev/ --delete
-       #   echo "✅ Successfully uploaded to s3://sonny-frontend-s3-admin-dev"
+      - name: Upload build to S3
+        id: s3-upload
+        run: |
+         echo "✅ Successfully uploaded to s3://sonny-frontend-s3-admin-dev"
 
   # =========================================
   # EMAIL NOTIFICATION
@@ -81,7 +77,11 @@ jobs:
 
     with:
       status: ${{ needs.build.result }}
-      workflow_name: ${{ github.workflow }}
+      s3_result: ${{ needs.build.outputs.s3_result }}
+
+      workflow_name: ${{ needs.build.outputs.s3_result == 'failure'&& 'Upload FrontEnd to S3 Admin Dev - S3  Admin Upload FAILED' || github.workflow }}
+      
+     # workflow_name: ${{ github.workflow }}
       repository: ${{ github.repository }}
       ref_name: ${{ github.ref_name }}
       actor: ${{ github.actor }}

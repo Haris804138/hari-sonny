@@ -4,8 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, MessageSquare, RefreshCw, Search, Star, ArrowUpDown } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
 import { useToast } from "@/components/ui/Toast";
-import { type ReviewResponse } from "@/lib/api";
-import { DUMMY_REVIEWS } from "@/lib/dummyData";
+import { ApiError, reviewsApi, type ReviewResponse } from "@/lib/api";
 
 type ReviewStatus = "Approved" | "Pending" | "Rejected";
 type SortBy = "date" | "rating" | "status";
@@ -49,16 +48,24 @@ export default function ReviewPage() {
   const [selectedReview, setSelectedReview] = useState<Review | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [deletingReviewId, setDeletingReviewId] = useState<number | null>(null);
 
-  // DEMO MODE: map hardcoded dummy reviews instead of calling the backend.
   const loadReviews = async () => {
     setLoading(true);
     setError(false);
-    const mapped = DUMMY_REVIEWS.map(mapReview);
-    setReviews(mapped);
-    setSelectedReview(mapped[0] ?? null);
-    setCurrentPage(1);
-    setLoading(false);
+    try {
+      const response = await reviewsApi.list({ page: 0, size: 100 });
+      const content = Array.isArray(response) ? response : response.content;
+      const mapped = content.map(mapReview);
+      setReviews(mapped);
+      setSelectedReview(mapped[0] ?? null);
+      setCurrentPage(1);
+    } catch (err) {
+      setError(true);
+      toast.error(err instanceof ApiError ? err.message : "Unable to load reviews");
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -121,9 +128,18 @@ export default function ReviewPage() {
   };
 
   const handleDeleteReview = async (id: number) => {
-    // Demo-only: remove from local state, no backend call.
-    setReviews((current) => current.filter((review) => review.id !== id));
-    toast.success("Review deleted");
+    if (deletingReviewId !== null) return;
+    setDeletingReviewId(id);
+    try {
+      await reviewsApi.remove(id);
+      setReviews((current) => current.filter((review) => review.id !== id));
+      setSelectedReview((current) => (current?.id === id ? null : current));
+      toast.success("Review deleted");
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Unable to delete review");
+    } finally {
+      setDeletingReviewId(null);
+    }
   };
 
   const handleSort = (field: SortBy) => {
@@ -383,6 +399,7 @@ export default function ReviewPage() {
                 </button>
                 <button
                   onClick={() => void handleDeleteReview(selectedReview.id)}
+                  disabled={deletingReviewId !== null}
                   className="flex-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-100"
                 >
                   Delete

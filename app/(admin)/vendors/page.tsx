@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { Plus, Pencil, Trash2, X, Search, Info } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
+import { ApiError, sellersApi } from "@/lib/api";
 
 interface Vendor {
   // Local id for list bookkeeping (the backend has no "list sellers" endpoint).
   localId: number;
+  backendId?: number | string;
   name: string;
   company: string;
   email: string;
@@ -14,23 +16,36 @@ interface Vendor {
   status: "Active" | "Inactive";
 }
 
-// DEMO MODE: seed hardcoded vendors so the list is populated without a backend.
-const DUMMY_VENDORS: Vendor[] = [
-  { localId: 1, name: "acme_supply", company: "Acme Supply Co.", email: "sales@acmesupply.com", phone: "+1 (415) 555-0101", status: "Active" },
-  { localId: 2, name: "nordic_goods", company: "Nordic Goods AB", email: "hello@nordicgoods.se", phone: "+46 8 555 0142", status: "Active" },
-  { localId: 3, name: "peak_outfitters", company: "Peak Outfitters", email: "orders@peakoutfitters.com", phone: "+1 (720) 555-0177", status: "Inactive" },
-  { localId: 4, name: "lumen_electronics", company: "Lumen Electronics", email: "b2b@lumenelectronics.com", phone: "+1 (408) 555-0193", status: "Active" },
-];
+let nextLocalId = 1;
 
-let nextLocalId = DUMMY_VENDORS.length + 1;
+function sellerField(value: unknown, key: string): string {
+  if (!value || typeof value !== "object") return "";
+  const result = (value as Record<string, unknown>)[key];
+  return typeof result === "string" ? result : "";
+}
+
+function mapSeller(value: unknown, fallback: { name: string; email: string; phone: string }): Vendor {
+  const record = value && typeof value === "object" ? value as Record<string, unknown> : {};
+  const id = record.id;
+  return {
+    localId: nextLocalId++,
+    backendId: typeof id === "string" || typeof id === "number" ? id : undefined,
+    name: sellerField(value, "userName") || fallback.name,
+    company: sellerField(value, "businessName"),
+    email: sellerField(value, "email") || fallback.email,
+    phone: sellerField(value, "phone") || fallback.phone,
+    status: "Active",
+  };
+}
 
 export default function VendorsPage() {
   const toast = useToast();
-  const [vendors, setVendors] = useState<Vendor[]>(DUMMY_VENDORS);
+  const [vendors, setVendors] = useState<Vendor[]>([]);
   const [openModal, setOpenModal] = useState(false);
   const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [lookupEmail, setLookupEmail] = useState("");
+  const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({
     name: "",
     company: "",
@@ -56,55 +71,76 @@ export default function VendorsPage() {
     setOpenModal(true);
   };
 
-  // Demo-only: save the vendor to local state, no backend call.
   const handleSubmit = async () => {
+    if (busy) return;
     setMessage(null);
-    setVendors((prev) => {
-      const next: Vendor = {
-        localId: selectedVendor?.localId ?? nextLocalId++,
-        name: form.name,
-        company: form.company,
-        email: form.email,
-        phone: form.phone,
-        status: form.status,
-      };
-      if (selectedVendor) {
-        return prev.map((item) => (item.localId === selectedVendor.localId ? next : item));
-      }
-      return [...prev, next];
-    });
-
-    const wasEditing = !!selectedVendor;
-    setOpenModal(false);
-    resetForm();
-    setMessage("Seller saved successfully.");
-    toast.success(wasEditing ? "Vendor updated successfully" : "Vendor created successfully");
+    if (!form.name.trim() || !form.email.trim() || (!selectedVendor && !form.password.trim())) {
+      toast.warning("Username, email, and password are required");
+      return;
+    }
+    setBusy(true);
+    try {
+      const wasEditing = !!selectedVendor;
+      const result = wasEditing && selectedVendor?.backendId !== undefined
+        ? await sellersApi.update(selectedVendor.backendId, {
+            userName: form.name.trim(), email: form.email.trim(), phone: form.phone.trim(), role: "SELLER",
+          })
+        : await sellersApi.create({
+            userName: form.name.trim(), email: form.email.trim(), phone: form.phone.trim(), password: form.password, role: "SELLER",
+          });
+      const next = mapSeller(result, { name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim() });
+      setVendors((prev) => wasEditing && selectedVendor
+        ? prev.map((item) => item.localId === selectedVendor.localId ? { ...next, localId: item.localId } : item)
+        : [...prev, next]);
+      setOpenModal(false);
+      resetForm();
+      setMessage("Seller saved successfully.");
+      toast.success(wasEditing ? "Vendor updated successfully" : "Vendor created successfully");
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Unable to save seller");
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const handleDelete = (localId: number) => {
+  const handleDelete = async (localId: number) => {
     const vendor = vendors.find((v) => v.localId === localId);
-    setVendors((prev) => prev.filter((item) => item.localId !== localId));
-    toast.success(`Vendor ${vendor ? `“${vendor.company}” ` : ""}deleted`);
+    if (!vendor?.backendId || busy) return;
+    setBusy(true);
+    try {
+      await sellersApi.remove(vendor.backendId);
+      setVendors((prev) => prev.filter((item) => item.localId !== localId));
+      toast.success(`Vendor ${vendor.company ? `“${vendor.company}” ` : ""}deleted`);
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Unable to delete seller");
+    } finally {
+      setBusy(false);
+    }
   };
 
-  // Demo-only: filter the seeded list by email instead of calling the backend.
   const handleLookup = async () => {
     if (!lookupEmail.trim()) {
       toast.warning("Enter an email to look up");
       return;
     }
     setMessage(null);
-    const match = vendors.find((v) =>
-      v.email.toLowerCase().includes(lookupEmail.trim().toLowerCase())
-    );
-    setMessage(
-      match
-        ? `Found seller: ${match.name} (${match.company}).`
-        : "No seller found with that email."
-    );
-    if (match) toast.success(`Found seller: ${match.company}`);
-    else toast.error("No seller found with that email");
-    setLookupEmail("");
+    if (busy) return;
+    setBusy(true);
+    try {
+      const email = lookupEmail.trim();
+      const result = await sellersApi.byEmail(email);
+      const seller = mapSeller(result, { name: email, email, phone: "" });
+      setVendors((prev) => [...prev.filter((item) => item.email !== seller.email), seller]);
+      setMessage(`Found seller: ${seller.name}${seller.company ? ` (${seller.company})` : ""}.`);
+      toast.success(`Found seller: ${seller.company || seller.name}`);
+      setLookupEmail("");
+    } catch (err) {
+      const message = err instanceof ApiError && err.status === 404 ? "No seller found with that email." : err instanceof ApiError ? err.message : "Unable to look up seller";
+      setMessage(message);
+      toast.error(message);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (

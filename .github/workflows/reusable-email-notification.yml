@@ -6,6 +6,9 @@ on:
       status:
         required: true
         type: string
+      s3_result:
+        required: false
+        type: string
       workflow_name:
         required: true
         type: string
@@ -41,23 +44,31 @@ on:
         required: true
       NOTIFICATION_EMAIL:
         required: true
-        
-jobs:      
+
+jobs:
   email_notification:
     runs-on: ubuntu-latest
-    steps: 
-    - name: Send build status email
-      continue-on-error: true
-      uses: dawidd6/action-send-mail@v3
-      with:
-       server_address: ${{ secrets.SMTP_SERVER }}
-       server_port: ${{ secrets.SMTP_PORT }}
-       username: ${{ secrets.SMTP_USERNAME }}
-       password: ${{ secrets.SMTP_PASSWORD }}
-       subject: "[${{ inputs.status }}] ${{ inputs.workflow_name }} - ${{ inputs.repository }}"
-       to: ${{ secrets.NOTIFICATION_EMAIL }}
-       from: DevOps Notifications <${{ secrets.SMTP_USERNAME }}>
-       html_body: |
+    steps:
+      - name: Send build status email
+        continue-on-error: true
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: ${{ inputs.status == 'failure' && secrets.STAKEHOLDER_SMTP_SERVER || secrets.SMTP_SERVER }}
+        #  server_port: ${{ inputs.status == 'failure' && secrets.STAKEHOLDER.SMTP.PORT || secrets.SMTP_PORT }}
+          server_port: ${{ secrets.SMTP_PORT }}
+          username: ${{ inputs.status == 'failure' && secrets.STAKEHOLDER_SMTP_USERNAME || secrets.PERSONAL_SMTP_USERNAME }}
+          password: ${{ inputs.status == 'failure' && secrets.STAKEHOLDER_SMTP_PASSWORD || secrets.PERSONAL_SMTP_PASSWORD }}
+          subject: "[${{ inputs.status }}] ${{ inputs.workflow_name }} - ${{ inputs.repository }}"
+         # to: ${{ inputs.status == 'failure' && secrets.NOTIFICATION_EMAIL || secrets.PERSONAL_EMAIL }}
+          to: ${{ inputs.s3_result == 'failure' && secrets.PERSONAL_EMAIL || inputs.status == 'failure' && secrets.NOTIFICATION_EMAIL || secrets.PERSONAL_EMAIL }}
+          from: DevOps Notifications <${{ inputs.status == 'failure' && secrets.STAKEHOLDER_SMTP_USERNAME || secrets.PERSONAL_SMTP_USERNAME }}>
+          
+        #  username: ${{ secrets.SMTP_USERNAME }}
+       #   password: ${{ secrets.SMTP_PASSWORD }}
+       #   subject: "[${{ inputs.status }}] ${{ inputs.workflow_name }} - ${{ inputs.repository }}"
+       #   to: ${{ secrets.NOTIFICATION_EMAIL }}
+      #    from: DevOps Notifications <${{ secrets.SMTP_USERNAME }}>
+          html_body: |
             <!DOCTYPE html>
             <html>
             <head>
