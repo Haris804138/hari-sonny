@@ -2,21 +2,13 @@
 // All admin dashboard data now flows through these helpers instead of the
 // old local JSON API routes.
 //
-// In the browser, requests go through a same-origin Next.js rewrite proxy
-// ("/api-proxy/...", see next.config.ts) rather than hitting the backend
-// directly. The backend rejects anonymous CORS preflight (OPTIONS) requests on
-// secured routes with 401, which the browser surfaces as "Failed to fetch";
-// routing through the proxy removes the preflight entirely and also avoids
-// http/https mixed-content blocking. On the server we call the backend directly.
+// Requests are sent directly from the browser to the backend. The backend must
+// allow the deployed dashboard origin through CORS.
 
-// Absolute backend URL, sourced from .env.local (NEXT_PUBLIC_API_BASE_URL) with
-// a hardcoded fallback. Used for server-side calls and diagnostics.
+// Absolute backend URL, sourced from NEXT_PUBLIC_API_BASE_URL with a fallback.
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ||
   "http://3.218.7.19:8080";
-
-// Browser requests are prefixed with this and proxied by Next (next.config.ts).
-const CLIENT_PROXY_PREFIX = "/api-proxy";
 
 // Abort a request that hangs; the backend has been observed responding slowly.
 const REQUEST_TIMEOUT_MS = 20000;
@@ -106,15 +98,7 @@ type FetchOptions = {
 
 function buildUrl(path: string, query?: Record<string, QueryValue>): string {
   let target: string;
-  if (path.startsWith("http")) {
-    target = path;
-  } else if (typeof window !== "undefined") {
-    // Browser: same-origin proxy path (rewritten by Next to the backend).
-    target = `${window.location.origin}${CLIENT_PROXY_PREFIX}${path}`;
-  } else {
-    // Server: hit the backend directly.
-    target = `${API_BASE_URL}${path}`;
-  }
+  target = path.startsWith("http") ? path : `${API_BASE_URL}${path}`;
   const url = new URL(target);
   if (query) {
     for (const [key, value] of Object.entries(query)) {
