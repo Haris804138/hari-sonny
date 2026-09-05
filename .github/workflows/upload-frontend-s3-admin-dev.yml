@@ -48,7 +48,7 @@ jobs:
 
       - name: Run Snyk to check for vulnerabilities
         uses: snyk/actions/node@master
-        continue-on-error: true
+        continue-on-error: false
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         with:
@@ -64,6 +64,7 @@ jobs:
       - name: Upload build to S3
         id: s3-upload
         run: |
+         aws s3 sync out/ s3://sonny-frontend-s3-admin-dev/ --delete
          echo "✅ Successfully uploaded to s3://sonny-frontend-s3-admin-dev"
 
   # =========================================
