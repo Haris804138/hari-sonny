@@ -12,14 +12,14 @@ import {
 } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
 import { useToast } from "@/components/ui/Toast";
-import { type BuyerResponse } from "@/lib/api";
-import { DUMMY_CUSTOMERS } from "@/lib/dummyData";
+import { ApiError, customersApi, type BuyerResponse } from "@/lib/api";
 
 type CustomerStatus = "Active" | "Pending" | "Blocked";
 type CustomerSegment = "VIP" | "Regular" | "New";
 
 type Customer = {
   id: number;
+  customerId: string;
   name: string;
   email: string;
   location: string;
@@ -55,6 +55,7 @@ function mapSegment(buyer: BuyerResponse): CustomerSegment {
 function mapBuyer(buyer: BuyerResponse, index: number): Customer {
   return {
     id: index + 1,
+    customerId: buyer.id,
     name: buyer.userName,
     email: buyer.email,
     location: buyer.phone || "—",
@@ -81,21 +82,49 @@ export default function CustomersPage() {
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [totalCustomerCount, setTotalCustomerCount] = useState(0);
+  const [serverTotalPages, setServerTotalPages] = useState(1);
 
-  // DEMO MODE: map hardcoded dummy buyers instead of calling the backend.
   const loadCustomers = async () => {
     setLoading(true);
     setError(false);
-    const mapped = DUMMY_CUSTOMERS.map(mapBuyer);
-    setCustomers(mapped);
-    setSelectedCustomer(mapped[0] ?? null);
-    setCurrentPage(1);
-    setLoading(false);
+    try {
+      const response = await customersApi.list({
+        search: search.trim() || undefined,
+        status: statusFilter === "all" ? undefined : statusFilter.toLowerCase(),
+        page: currentPage - 1,
+        size: itemsPerPage,
+      });
+      const content = Array.isArray(response) ? response : response.content;
+      setCustomers(content.map(mapBuyer));
+      setTotalCustomerCount(Array.isArray(response) ? content.length : response.totalElements);
+      setServerTotalPages(Array.isArray(response) ? Math.max(1, Math.ceil(content.length / itemsPerPage)) : response.totalPages);
+    } catch (err) {
+      setError(true);
+      toast.error(err instanceof ApiError ? err.message : "Unable to load customer data");
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
     void loadCustomers();
-  }, []);
+  }, [currentPage, search, statusFilter]);
+
+  useEffect(() => {
+    const customerId = selectedCustomer?.customerId;
+    if (!customerId) return;
+
+    let cancelled = false;
+    void customersApi.get(customerId).then((buyer) => {
+      if (!cancelled) setSelectedCustomer(mapBuyer(buyer, selectedCustomer.id - 1));
+    }).catch((err: unknown) => {
+      if (!cancelled) toast.error(err instanceof ApiError ? err.message : "Unable to load customer details");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCustomer?.customerId]);
 
   const filteredCustomers = useMemo(() => {
     const filtered = customers.filter((customer) => {
@@ -135,9 +164,9 @@ export default function CustomersPage() {
     }
   }, [filteredCustomers, selectedCustomer]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredCustomers.length / itemsPerPage));
+  const totalPages = Math.max(1, serverTotalPages);
   const startIndex = (currentPage - 1) * itemsPerPage;
-  const pagedCustomers = filteredCustomers.slice(startIndex, startIndex + itemsPerPage);
+  const pagedCustomers = filteredCustomers;
 
   const statusStyles: Record<CustomerStatus, string> = {
     Active: "bg-emerald-50 text-emerald-700",
@@ -330,7 +359,7 @@ export default function CustomersPage() {
             {!loading && !error && filteredCustomers.length > 0 && (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D9E2EC] bg-[#F7FAFD] px-3 py-3">
                 <p className="text-sm text-[#697586]">
-                  Showing {startIndex + 1}-{Math.min(startIndex + itemsPerPage, filteredCustomers.length)} of {filteredCustomers.length} customers
+                  Showing {filteredCustomers.length === 0 ? 0 : startIndex + 1}-{Math.min(startIndex + itemsPerPage, startIndex + filteredCustomers.length)} of {totalCustomerCount} customers
                 </p>
                 <div className="flex items-center gap-2">
                   <button

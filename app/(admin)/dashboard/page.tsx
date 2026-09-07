@@ -31,6 +31,10 @@ const Page = () => {
     return () => {
       active = false;
     };
+
+  useEffect(() => {
+    void ordersApi.summary().then(setSummary).catch(() => setSummary(null));
+
   }, []);
 
   return (

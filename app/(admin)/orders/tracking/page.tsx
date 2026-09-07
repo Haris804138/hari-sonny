@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import HeaderActions from "@/components/Dashboard/HeaderActions";
 import { useToast } from "@/components/ui/Toast";
-import { DUMMY_TRACKING, type OrderTracking } from "@/lib/dummyData";
+import { ApiError, ordersApi, type OrderTracking } from "@/lib/api";
 
 const STATUS_FILTERS = [
   "All",
@@ -79,13 +79,19 @@ function TrackingContent() {
   );
   const [exporting, setExporting] = useState(false);
 
-  // DEMO MODE: shipments come from hardcoded dummy data.
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setShipments(DUMMY_TRACKING);
-      setLoading(false);
-    }, 300);
-    return () => clearTimeout(timer);
+    let cancelled = false;
+    setLoading(true);
+    void ordersApi.list({ limit: 100 }).then(async (response) => {
+      const orders = Array.isArray(response) ? response : response.content;
+      const tracking = await Promise.all(orders.map((order) => ordersApi.tracking(order.orderId).catch(() => null)));
+      if (!cancelled) setShipments(tracking.filter((item): item is OrderTracking => item !== null));
+    }).catch((err: unknown) => {
+      if (!cancelled) toast.error(err instanceof ApiError ? err.message : "Unable to load tracking data");
+    }).finally(() => {
+      if (!cancelled) setLoading(false);
+    });
+    return () => { cancelled = true; };
   }, []);
 
   const visibleShipments = useMemo(() => {

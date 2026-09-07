@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import HeaderActions from "@/components/Dashboard/HeaderActions";
 import { useToast } from "@/components/ui/Toast";
+
 import {
   ApiError,
   BACKEND_UNREACHABLE_MESSAGE,
@@ -31,6 +32,9 @@ import {
   type AdminOrderSummary,
   type Page,
 } from "@/lib/api";
+
+import { ApiError, ordersApi, type AdminOrderListItem, type AdminOrderSummary } from "@/lib/api";
+
 
 const itemsPerPage = 8;
 const pagesPerGroup = 3;
@@ -125,6 +129,7 @@ export default function OrdersPage() {
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const [currentPage, setCurrentPage] = useState(1);
+
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("All");
@@ -133,7 +138,16 @@ export default function OrdersPage() {
   const [openMenu, setOpenMenu] = useState<"filter" | "sort" | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
+
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalElements, setTotalElements] = useState(0);
+
   const [exporting, setExporting] = useState(false);
+  const [totalOrders, setTotalOrders] = useState(0);
+  const [serverTotalPages, setServerTotalPages] = useState(1);
+  const [error, setError] = useState<string | null>(null);
+  const [deletingOrderId, setDeletingOrderId] = useState<number | null>(null);
+  const [summaryFromApi, setSummaryFromApi] = useState<AdminOrderSummary | null>(null);
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
   // Only the newest list request may write to state — changing filters quickly
   // can otherwise let a stale response overwrite a newer one.
@@ -144,6 +158,7 @@ export default function OrdersPage() {
       if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
     };
   }, []);
+
 
   // Debounce the search box so typing does not fire a request per keystroke.
   useEffect(() => {
@@ -186,11 +201,96 @@ export default function OrdersPage() {
         setError(errorMessage(err, "Something went wrong while loading orders."));
       } finally {
         if (requestId === requestIdRef.current) setLoading(false);
+
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("All");
+  const [typeFilter, setTypeFilter] = useState<string>("All");
+  const [sortKey, setSortKey] = useState<SortKey>("date-desc");
+  const [openMenu, setOpenMenu] = useState<"filter" | "sort" | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    const [sortBy, sortOrder] = sortKey.split("-");
+    void Promise.all([
+      ordersApi.list({
+        page: currentPage,
+        limit: itemsPerPage,
+        search: search.trim() || undefined,
+        status: statusFilter === "All" ? undefined : statusFilter,
+        orderType: typeFilter === "All" ? undefined : typeFilter,
+        sortBy,
+        sortOrder,
+      }),
+      ordersApi.summary(),
+    ]).then(([response, summaryResponse]) => {
+      if (cancelled) return;
+      const content = Array.isArray(response) ? response : response.content || [];
+      setAllOrders(content);
+      const totalElems = Array.isArray(response) ? content.length : response.totalElements || content.length;
+      const totalPgs = Array.isArray(response) ? Math.max(1, Math.ceil(content.length / itemsPerPage)) : response.totalPages || 1;
+      setTotalElements(totalElems);
+      setTotalOrders(totalElems);
+      setServerTotalPages(totalPgs);
+      setTotalPages(totalPgs);
+      setSummaryFromApi(summaryResponse);
+    }).catch((err: unknown) => {
+      if (!cancelled) setError(err instanceof ApiError ? err.message : err instanceof Error ? err.message : "Unable to load orders");
+    }).finally(() => {
+      if (!cancelled) setLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [currentPage, search, statusFilter, typeFilter, sortKey]);
+
+  const summary: AdminOrderSummary = useMemo(() => {
+    const count = (status: string) =>
+      allOrders.filter((o) => o.status === status).length;
+    return summaryFromApi ?? {
+      totalOrders,
+      pending: count("Pending"),
+      processing: count("Processing"),
+      shipped: count("Shipped"),
+      delivered: count("Delivered"),
+      pendingDelta: 0,
+      processingDelta: 0,
+      shippedDelta: 0,
+      deliveredDelta: 0,
+    };
+  }, [allOrders, summaryFromApi, totalOrders]);
+
+  const visibleOrders = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    const filtered = allOrders.filter((o) => {
+      const matchesSearch =
+        !query ||
+        String(o.orderId).includes(query) ||
+        o.customerName.toLowerCase().includes(query) ||
+        o.itemSummary.toLowerCase().includes(query);
+      const matchesStatus = statusFilter === "All" || o.status === statusFilter;
+      const matchesType = typeFilter === "All" || o.orderType === typeFilter;
+      return matchesSearch && matchesStatus && matchesType;
+    });
+
+    return [...filtered].sort((a, b) => {
+      switch (sortKey) {
+        case "date-asc":
+          return new Date(a.orderDate).getTime() - new Date(b.orderDate).getTime();
+        case "id-asc":
+          return a.orderId - b.orderId;
+        case "id-desc":
+          return b.orderId - a.orderId;
+        case "customer-asc":
+          return a.customerName.localeCompare(b.customerName);
+        default:
+          return new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime();
+
       }
     };
 
     void load();
   }, [currentPage, statusFilter, typeFilter, debouncedSearch, sortKey, reloadToken]);
+
 
   // Stat cards come from the summary endpoint; a failure there must not blank
   // the table, so it keeps its own state and stays silent on error.
@@ -230,6 +330,22 @@ export default function OrdersPage() {
       toast.error(errorMessage(err, `Could not delete order #${orderId}`));
     } finally {
       setDeletingId(null);
+
+  const page = Math.min(currentPage, totalPages);
+  const pageOrders = visibleOrders;
+
+  const handleDelete = async (orderId: number) => {
+    if (deletingOrderId !== null) return;
+    setDeletingOrderId(orderId);
+    try {
+      await ordersApi.remove(orderId);
+      setAllOrders((prev) => prev.filter((o) => o.orderId !== orderId));
+      toast.success(`Order #${orderId} deleted`);
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : err instanceof Error ? err.message : "Unable to delete order");
+    } finally {
+      setDeletingOrderId(null);
+
     }
   };
 
@@ -565,6 +681,7 @@ export default function OrdersPage() {
               ))
             ) : error ? (
               <tr>
+
                 <td colSpan={7} className="py-16 text-center">
                   <p className="font-medium text-rose-700">{error}</p>
                   <button
@@ -576,6 +693,11 @@ export default function OrdersPage() {
                 </td>
               </tr>
             ) : orders.length === 0 ? (
+
+                <td colSpan={7} className="py-16 text-center text-rose-600">{error}</td>
+              </tr>
+            ) : pageOrders.length === 0 ? (
+
               <tr>
                 <td colSpan={7} className="py-16 text-center text-slate-500">
                   No orders match the current filters.
@@ -637,11 +759,15 @@ export default function OrdersPage() {
           <p className="text-xs text-slate-500">
             {loading
               ? "Loading orders…"
+
               : error
                 ? "Orders unavailable"
                 : totalElements === 0
                   ? "No orders to show"
                   : `Showing ${rangeStart}–${rangeEnd} of ${totalElements} orders`}
+
+              : `Showing ${pageOrders.length} of ${totalElements} orders`}
+
           </p>
 
           {!error && totalElements > 0 && (
@@ -680,11 +806,6 @@ export default function OrdersPage() {
         </div>
       </div>
 
-
-
-
-
     </div>
   );
 }
-

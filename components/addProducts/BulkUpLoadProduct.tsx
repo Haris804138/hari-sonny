@@ -9,6 +9,7 @@ import {
   type StockStatus,
 } from "@/lib/productsStore";
 import { useToast } from "@/components/ui/Toast";
+import { getUser, productsApi } from "@/lib/api";
 
 type Props = {
   setOpenBulkModal: (v: boolean) => void;
@@ -101,7 +102,7 @@ function parseJSON(text: string): ParsedRow[] {
 }
 
 export default function BulkUploadProduct({ setOpenBulkModal }: Props) {
-  const addProducts = useProductsStore((s) => s.addProducts);
+  const hydrate = useProductsStore((s) => s.hydrate);
   const toast = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -138,14 +139,36 @@ export default function BulkUploadProduct({ setOpenBulkModal }: Props) {
     }
   };
 
-  const handleImport = () => {
+  const handleImport = async () => {
     if (validRows.length === 0) {
       toast.error("No valid rows to import");
       return;
     }
-    const count = addProducts(validRows.map((r) => r.input as NewProductInput));
-    toast.success(`Bulk upload complete — ${count} product${count === 1 ? "" : "s"} added`);
-    setOpenBulkModal(false);
+    const userName = getUser()?.userName;
+    if (!userName) {
+      toast.error("Your session has expired. Please sign in again.");
+      return;
+    }
+    try {
+      await Promise.all(validRows.map(({ input }) => {
+        const product = input as NewProductInput;
+        return productsApi.create({
+          productName: product.productName,
+          inventoryCount: product.inventoryCount,
+          productDescription: product.productDescription ?? "",
+          productSpecifications: product.productSpecifications ?? "",
+          productPrice: product.productPrice,
+          productImages: product.productImages ?? "",
+          productKeyFeatures: product.productKeyFeatures ?? "",
+        }, { categoryName: product.category ?? "Uncategorized", subCategoryName: product.category ?? "Uncategorized", userName });
+      }));
+      await hydrate();
+      const count = validRows.length;
+      toast.success(`Bulk upload complete — ${count} product${count === 1 ? "" : "s"} added`);
+      setOpenBulkModal(false);
+    } catch {
+      toast.error("Bulk upload failed. No products were added.");
+    }
   };
 
   const downloadSample = () => {

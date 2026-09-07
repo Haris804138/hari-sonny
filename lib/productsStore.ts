@@ -1,8 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import type { ProductDetails } from "./api";
-import { DUMMY_PRODUCTS } from "./dummyData";
+import { productsApi, type ProductDetails } from "./api";
 
 export type StockStatus = "In Stock" | "Low Stock" | "Out of Stock";
 export type ProductStatus = "Active" | "Inactive";
@@ -75,6 +74,7 @@ type ProductsState = {
   addProducts: (inputs: NewProductInput[]) => number;
   updateProduct: (id: number, patch: Partial<Product>) => void;
   deleteProduct: (id: number) => void;
+  hydrate: () => Promise<void>;
 };
 
 function nextId(products: Product[]): number {
@@ -103,13 +103,20 @@ function buildProduct(input: NewProductInput, id: number): Product {
 }
 
 export const useProductsStore = create<ProductsState>((set, get) => ({
-  // Seed a fresh copy so we never mutate the shared dummy array.
-  products: DUMMY_PRODUCTS.map((p) => ({
-    ...p,
-    stockStatus: deriveStockStatus(p.inventoryCount),
-    status: "Active" as ProductStatus,
-    sizes: [] as SizeVariant[],
-  })),
+  products: [],
+
+  hydrate: async () => {
+    const response = await productsApi.search();
+    const content = Array.isArray(response) ? response : [];
+    set({
+      products: content.map((product) => ({
+        ...product,
+        stockStatus: deriveStockStatus(product.inventoryCount),
+        status: "Active" as ProductStatus,
+        sizes: [] as SizeVariant[],
+      })),
+    });
+  },
 
   addProduct: (input) => {
     const product = buildProduct(input, nextId(get().products));
