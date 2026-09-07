@@ -89,6 +89,7 @@ function errorMessage(err: unknown, fallback: string) {
   return err instanceof Error ? err.message : fallback;
 }
 
+
 // Audit logs may come back as a bare array or wrapped in a Spring page.
 function readAuditLogs(
   result: AdminOrderAuditLog[] | Page<AdminOrderAuditLog>
@@ -102,6 +103,7 @@ type AuditEntry = {
   actor: string;
   at: string;
 };
+
 
 // The audit-log schema is not documented, so read the first field that exists
 // out of each group of plausible names rather than assuming one spelling.

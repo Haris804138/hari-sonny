@@ -406,6 +406,41 @@ export type UserRegister = {
   role: string;
 };
 
+// Seller record returned by the seller APIs. The backend documents the
+// find-by-business-name payload as the register DTO (userName/email/phone/role)
+// and addresses sellers by id via PUT/DELETE — the id was never pinned down in
+// the docs, so it is read but kept optional here and the page guards its
+// presence before offering edit/delete.
+export type Seller = {
+  id?: string;
+  userName: string;
+  email: string;
+  phone?: string;
+  role?: string;
+  businessName?: string;
+  status?: string;
+  profilePicture?: string;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+// PUT /api/sellers/{id} body (BuyerUpdateDto). Only fields the admin dashboard
+// actually edits are sent; optional fields are omitted rather than overwritten
+// with blanks.
+export type SellerUpdate = {
+  address?: string;
+  addressLine2?: string;
+  addressLine3?: string;
+  city?: string;
+  postalCode?: string;
+  phone?: string;
+  email?: string;
+  password?: string;
+  userName?: string;
+  profilePicture?: string;
+  bizCertNumberEIN?: string;
+};
+
 // ---- Endpoint groups -------------------------------------------------------
 
 export const authApi = {
@@ -572,16 +607,21 @@ export const reviewsApi = {
     apiFetch<unknown>(`/api/admin/reviews/${reviewId}`, { method: "DELETE" }),
 };
 
-// The backend exposes seller create + lookups but no "list all sellers"
-// endpoint, so the vendor list is maintained per lookup / creation.
+// The backend exposes seller creation, an email existence check, a single-record
+// business-name lookup, plus update/delete by id — but no "list all sellers"
+// endpoint, so the admin list is populated from business-name lookups run on
+// the vendors page. GET /api/sellers/email/{email} is an existence check
+// (boolean), not a record lookup; only GET /api/sellers/business/{businessName}
+// returns a seller object.
 export const sellersApi = {
   create: (input: UserRegister) =>
-    apiFetch<unknown>("/api/sellers", { method: "POST", body: input }),
-  byEmail: (email: string) => apiFetch<unknown>(`/api/sellers/email/${email}`),
+    apiFetch<boolean>("/api/sellers", { method: "POST", body: input }),
+  existsByEmail: (email: string) =>
+    apiFetch<boolean>(`/api/sellers/email/${email}`),
   byBusiness: (businessName: string) =>
-    apiFetch<unknown>(`/api/sellers/business/${businessName}`),
-  update: (id: number | string, input: Partial<UserRegister>) =>
-    apiFetch<unknown>(`/api/sellers/${id}`, { method: "PUT", body: input }),
-  remove: (id: number | string) =>
+    apiFetch<Seller>(`/api/sellers/business/${businessName}`),
+  update: (id: string, input: SellerUpdate) =>
+    apiFetch<boolean>(`/api/sellers/${id}`, { method: "PUT", body: input }),
+  remove: (id: string) =>
     apiFetch<unknown>(`/api/sellers/${id}`, { method: "DELETE" }),
 };
