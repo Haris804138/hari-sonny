@@ -76,33 +76,9 @@ type SearchResult =
   | { status: "not-found"; message: string }
   | { status: "error"; message: string };
 
-// ============================================================================
-// TEMPORARY — DEMO/UI-PREVIEW MODE
-// Set to `true` to preview the page with local mock data instead of calling the
-// seller APIs. Search, add, edit and delete all operate on the in-memory list.
-// Remove this block (and every `USE_DUMMY_MODE` branch below) / set to `false`
-// to restore the real backend integration. No other module is affected.
-// ============================================================================
-const USE_DUMMY_MODE = true;
-
-const DUMMY_VENDORS: VendorRow[] = [
-  { id: "s-1001", userName: "acme_supply", businessName: "Acme Supply Co.", email: "sales@acmesupply.com", phone: "+1 (415) 555-0101", role: "SELLER", status: "Active" },
-  { id: "s-1002", userName: "nordic_goods", businessName: "Nordic Goods AB", email: "hello@nordicgoods.se", phone: "+46 8 555 0142", role: "SELLER", status: "Active" },
-  { id: "s-1003", userName: "peak_outfitters", businessName: "Peak Outfitters", email: "orders@peakoutfitters.com", phone: "+1 (720) 555-0177", role: "SELLER", status: "Active" },
-  { id: "s-1004", userName: "lumen_electronics", businessName: "Lumen Electronics", email: "b2b@lumenelectronics.com", phone: "+1 (408) 555-0193", role: "SELLER", status: "Inactive" },
-  { id: "s-1005", userName: "terra_roots", businessName: "Terra Roots Organics", email: "growers@terrarootorganics.com", phone: "+1 (503) 555-0124", role: "SELLER", status: "Active" },
-  { id: "s-1006", userName: "bluewave_textiles", businessName: "BlueWave Textiles", email: "trade@bluewavetextiles.com", phone: "+1 (212) 555-0188", role: "SELLER", status: "Suspended" },
-  { id: "s-1007", userName: "harbor_home", businessName: "Harbor & Home Decor", email: "hello@harborandhome.com", phone: "+1 (206) 555-0166", role: "SELLER", status: "Active" },
-  { id: "s-1008", userName: "zenko_beauty", businessName: "Zenko Beauty", email: "partners@zenkobeauty.com", phone: "+81 3 5555 0189", role: "SELLER", status: "Inactive" },
-];
-// ============================ END TEMPORARY BLOCK ===========================
-
 export default function VendorsPage() {
   const toast = useToast();
-  const [vendors, setVendors] = useState<VendorRow[]>(
-    // TEMPORARY (demo): seed the table with mock data on first render.
-    USE_DUMMY_MODE ? [...DUMMY_VENDORS] : []
-  );
+  const [vendors, setVendors] = useState<VendorRow[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -163,176 +139,102 @@ export default function VendorsPage() {
   };
 
   // One live search run for a (possibly) partial query. Uses the exact-match
-// business-name endpoint in real mode; superseded runs return "cleared" so the
-// caller can ignore them. Empty input resets the list (full mock seed in demo
-// mode, empty in real mode).
-const runSearch = useCallback(async (term: string): Promise<SearchResult> => {
-  const trimmed = term.trim();
-  const seq = ++searchSeqRef.current;
+  // business-name endpoint; superseded runs return "cleared" so the caller can
+  // ignore them. Empty input clears the result list.
+  const runSearch = useCallback(async (term: string): Promise<SearchResult> => {
+    const trimmed = term.trim();
+    const seq = ++searchSeqRef.current;
 
-  if (!trimmed) {
-    setSearching(false);
+    if (!trimmed) {
+      setSearching(false);
+      setSearchError(null);
+      setVendors([]);
+      return { status: "cleared" };
+    }
+
+    setSearching(true);
     setSearchError(null);
-    // TEMPORARY (demo): clearing the field restores the seeded mock list.
-    setVendors(USE_DUMMY_MODE ? [...DUMMY_VENDORS] : []);
-    return { status: "cleared" };
-  }
 
-  setSearching(true);
-  setSearchError(null);
-
-  // TEMPORARY (demo): filter the mock list locally instead of calling the API.
-  if (USE_DUMMY_MODE) {
-    // Small delay so the loading indicator stays visible while previewing.
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    if (!searchAliveRef.current || seq !== searchSeqRef.current) {
-      return { status: "cleared" };
-    }
-    const matches = DUMMY_VENDORS.filter((vendor) =>
-      vendor.businessName?.toLowerCase().includes(trimmed.toLowerCase())
-    );
-    setSearching(false);
-    if (matches.length === 0) {
-      const message = `No vendor found for “${trimmed}”.`;
+    try {
+      const seller = await sellersApi.byBusiness(trimmed);
+      // Drop the result if a newer search has since been issued or the page
+      // unmounted while the request was in flight.
+      if (!searchAliveRef.current || seq !== searchSeqRef.current) {
+        return { status: "cleared" };
+      }
+      setSearching(false);
+      if (!seller) {
+        const message = `No vendor found for “${trimmed}”.`;
+        setSearchError(message);
+        setVendors([]);
+        return { status: "not-found", message };
+      }
+      setVendors([toVendorRow(seller, trimmed)]);
+      return {
+        status: "found",
+        businessName: seller.businessName ?? trimmed,
+        count: 1,
+      };
+    } catch (err) {
+      if (!searchAliveRef.current || seq !== searchSeqRef.current) {
+        return { status: "cleared" };
+      }
+      setSearching(false);
+      const message = errorMessage(err);
       setSearchError(message);
-      setVendors([]);
-      return { status: "not-found", message };
+      return { status: "error", message };
     }
-    setVendors(matches);
-    return {
-      status: "found",
-      businessName: matches[0].businessName ?? matches[0].userName,
-      count: matches.length,
-    };
-  }
+  }, []);
 
-  try {
-    const seller = await sellersApi.byBusiness(trimmed);
-    // Drop the result if a newer search has since been issued or the page
-    // unmounted while the request was in flight.
-    if (!searchAliveRef.current || seq !== searchSeqRef.current) {
-      return { status: "cleared" };
-    }
-    setSearching(false);
-    if (!seller) {
-      const message = `No vendor found for “${trimmed}”.`;
-      setSearchError(message);
-      setVendors([]);
-      return { status: "not-found", message };
-    }
-    setVendors([toVendorRow(seller, trimmed)]);
-    return {
-      status: "found",
-      businessName: seller.businessName ?? trimmed,
-      count: 1,
-    };
-  } catch (err) {
-    if (!searchAliveRef.current || seq !== searchSeqRef.current) {
-      return { status: "cleared" };
-    }
-    setSearching(false);
-    const message = errorMessage(err);
-    setSearchError(message);
-    return { status: "error", message };
-  }
-}, []);
-
-// Live search: debounce typing, then run a search. Typing updates results
-// automatically without pressing the Search button.
-useEffect(() => {
-  if (debounceRef.current) clearTimeout(debounceRef.current);
-  debounceRef.current = setTimeout(() => {
-    debounceRef.current = null;
-    void runSearch(searchTerm);
-  }, SEARCH_DEBOUNCE_MS);
-  return () => {
+  // Live search: debounce typing, then run a search. Typing updates results
+  // automatically without pressing the Search button.
+  useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
-  };
-}, [searchTerm, runSearch]);
+    debounceRef.current = setTimeout(() => {
+      debounceRef.current = null;
+      void runSearch(searchTerm);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, [searchTerm, runSearch]);
 
-// A result from a search that started before unmount must never update state.
+  // A result from a search that started before unmount must never update state.
   useEffect(() => {
     return () => {
       searchAliveRef.current = false;
     };
   }, []);
 
-// Search button / Enter key: flush the pending debounce and search immediately,
-// toasting the outcome (typing alone stays quiet to avoid toast spam).
-const handleSearch = async (event?: React.FormEvent) => {
-  event?.preventDefault();
-  if (debounceRef.current) {
-    clearTimeout(debounceRef.current);
-    debounceRef.current = null;
-  }
-  const result = await runSearch(searchTerm);
-  if (result.status === "cleared") {
-    toast.warning("Enter a business name to search");
-    return;
-  }
-  if (result.status === "found") {
-    toast.success(
-      result.count === 1
-        ? `Found vendor: ${result.businessName}`
-        : `Found ${result.count} vendors for “${searchTerm.trim()}”.`
-    );
-    return;
-  }
-  if (result.status === "not-found" || result.status === "error") {
-    toast.error(result.message);
-  }
-};
+  // Search button / Enter key: flush the pending debounce and search
+  // immediately, toasting the outcome (typing alone stays quiet to avoid toast
+  // spam).
+  const handleSearch = async (event?: React.FormEvent) => {
+    event?.preventDefault();
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+      debounceRef.current = null;
+    }
+    const result = await runSearch(searchTerm);
+    if (result.status === "cleared") {
+      toast.warning("Enter a business name to search");
+      return;
+    }
+    if (result.status === "found") {
+      toast.success(
+        result.count === 1
+          ? `Found vendor: ${result.businessName}`
+          : `Found ${result.count} vendors for “${searchTerm.trim()}”.`
+      );
+      return;
+    }
+    if (result.status === "not-found" || result.status === "error") {
+      toast.error(result.message);
+    }
+  };
 
   const handleSubmit = async () => {
     setSaving(true);
-
-    // TEMPORARY (demo): apply add/edit locally instead of calling the API.
-    if (USE_DUMMY_MODE) {
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      if (selectedVendor) {
-        setVendors((prev) =>
-          prev.map((v) =>
-            v.id === selectedVendor.id
-              ? {
-                  ...v,
-                  userName: form.userName,
-                  email: form.email,
-                  phone: form.phone || v.phone,
-                }
-              : v
-          )
-        );
-        toast.success("Vendor updated successfully");
-      } else {
-        if (!form.userName.trim() || !form.email.trim()) {
-          toast.warning("Username and email are required");
-          setSaving(false);
-          return;
-        }
-        if (form.password.length < 8) {
-          toast.warning("Password must be at least 8 characters");
-          setSaving(false);
-          return;
-        }
-        setVendors((prev) => [
-          {
-            id: `dummy-${Date.now()}`,
-            userName: form.userName,
-            businessName: form.businessName.trim() || form.userName,
-            email: form.email,
-            phone: form.phone || "—",
-            role: "SELLER",
-            status: "Active",
-          },
-          ...prev,
-        ]);
-        toast.success("Vendor created successfully");
-      }
-      setOpenModal(false);
-      resetForm();
-      setSaving(false);
-      return;
-    }
 
     try {
       if (selectedVendor) {
@@ -393,18 +295,6 @@ const handleSearch = async (event?: React.FormEvent) => {
     if (!confirmDelete) return;
     setDeleting(true);
 
-    // TEMPORARY (demo): remove from the local list instead of calling the API.
-    if (USE_DUMMY_MODE) {
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      setVendors((prev) => prev.filter((v) => v.id !== confirmDelete.id));
-      toast.success(
-        `Vendor ${confirmDelete.businessName || confirmDelete.userName} deleted`
-      );
-      setConfirmDelete(null);
-      setDeleting(false);
-      return;
-    }
-
     try {
       if (!confirmDelete.id) {
         toast.error("This vendor record has no id, so it can't be deleted.");
@@ -443,19 +333,8 @@ const handleSearch = async (event?: React.FormEvent) => {
       <div className="flex items-start gap-2 rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm text-blue-800">
         <Info className="mt-0.5 h-4 w-4 shrink-0" />
         <span>
-          {USE_DUMMY_MODE ? (
-            <>
-              Demo preview: showing mock seller data below — no backend calls are
-              made. Flip <code className="rounded bg-blue-100 px-1 font-mono">USE_DUMMY_MODE</code>{" "}
-              to <code className="rounded bg-blue-100 px-1 font-mono">false</code> in
-              this file to restore the live seller APIs.
-            </>
-          ) : (
-            <>
-              The backend has no “list all sellers” endpoint, so this list shows
-              the sellers you look up by business name during this session.
-            </>
-          )}
+          The backend has no “list all sellers” endpoint, so this list shows the
+          sellers you look up by business name during this session.
         </span>
       </div>
 
