@@ -18,6 +18,7 @@ import {
   ChevronRight,
   Shield,
   UserCog,
+  Store,
   type LucideIcon,
 } from "lucide-react";
 
@@ -62,6 +63,7 @@ const mainNav: NavItem[] = [
     ],
   },
   { key: "customers", label: "Customers", href: "/customers", icon: Users },
+  { key: "vendors", label: "Vendors", href: "/vendors", icon: Store },
   { key: "review", label: "Review", href: "/review", icon: Star },
   { key: "payment", label: "Payment", href: "/payment", icon: CreditCard },
   { key: "reports", label: "Reports", href: "/reports", icon: FileText },
