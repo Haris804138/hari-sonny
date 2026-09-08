@@ -1,17 +1,29 @@
-// Central client for the Java (Spring Boot) e-commerce backend.
-// All admin dashboard data now flows through these helpers instead of the
-// old local JSON API routes.
-//
-// Requests are sent directly from the browser to the backend. The backend must
-// allow the deployed dashboard origin through CORS.
+// Local data facade used by the dashboard demo. The endpoint-shaped helpers
+// below keep page code stable while all reads and writes stay in this session.
 
-// Absolute backend URL, sourced from NEXT_PUBLIC_API_BASE_URL with a fallback.
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ||
-  "http://3.218.7.19:8080";
+import {
+  DUMMY_ADMIN_USERS,
+  DUMMY_CUSTOMERS,
+  DUMMY_ORDER_SUMMARY,
+  DUMMY_ORDERS,
+  DUMMY_PRODUCTS,
+  DUMMY_REVIEWS,
+  DUMMY_ROLES,
+  getDummyOrderCustomer,
+  getDummyOrderDetail,
+  getDummyProduct,
+  getDummyTracking,
+  makePage,
+} from "./dummyData";
 
-// Abort a request that hangs; the backend has been observed responding slowly.
-const REQUEST_TIMEOUT_MS = 20000;
+let products = [...DUMMY_PRODUCTS];
+let orders = [...DUMMY_ORDERS];
+let customers = [...DUMMY_CUSTOMERS];
+let adminUsers = [...DUMMY_ADMIN_USERS];
+let roles = [...DUMMY_ROLES];
+let reviews = [...DUMMY_REVIEWS];
+let nextProductId = Math.max(...products.map((product) => product.productId)) + 1;
+let nextRoleId = Math.max(...roles.map((role) => role.id)) + 1;
 
 const TOKEN_KEY = "sonny_admin_token";
 const USER_KEY = "sonny_admin_user";
@@ -67,8 +79,6 @@ export function isAuthenticated(): boolean {
   return Boolean(getToken());
 }
 
-// ---- Core fetch ------------------------------------------------------------
-
 export class ApiError extends Error {
   status: number;
   // True when the request never got a response (offline, DNS/connection
@@ -80,108 +90,6 @@ export class ApiError extends Error {
     this.isNetworkError = isNetworkError;
     this.name = "ApiError";
   }
-}
-
-// User-facing copy for the "couldn't reach the backend" case. Surface this in
-// UI (e.g. a toast/banner) when `error instanceof ApiError && error.isNetworkError`.
-export const BACKEND_UNREACHABLE_MESSAGE =
-  "Can't reach the server right now. Please check your connection and try again in a moment.";
-
-type QueryValue = string | number | boolean | undefined | null;
-
-type FetchOptions = {
-  method?: string;
-  body?: unknown;
-  query?: Record<string, QueryValue>;
-  auth?: boolean;
-};
-
-function buildUrl(path: string, query?: Record<string, QueryValue>): string {
-  let target: string;
-  target = path.startsWith("http") ? path : `${API_BASE_URL}${path}`;
-  const url = new URL(target);
-  if (query) {
-    for (const [key, value] of Object.entries(query)) {
-      if (value !== undefined && value !== null && value !== "") {
-        url.searchParams.set(key, String(value));
-      }
-    }
-  }
-  return url.toString();
-}
-
-// Generic request. Auto-unwraps the backend's ApiResponseDto envelope
-// ({ success, statusCode, data, message }) and returns `data` when present.
-export async function apiFetch<T>(
-  path: string,
-  options: FetchOptions = {}
-): Promise<T> {
-  const { method = "GET", body, query, auth = true } = options;
-
-  const headers: Record<string, string> = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
-
-  if (auth) {
-    const token = getToken();
-    if (!token) throw new ApiError("Your session has expired. Please sign in again.", 401);
-    headers["Authorization"] = `Bearer ${token}`;
-  }
-
-  // Time-box the request so a hung/slow backend fails fast with a clear error
-  // instead of leaving the UI spinning indefinitely.
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
-  let response: Response;
-  try {
-    response = await fetch(buildUrl(path, query), {
-      method,
-      headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-      signal: controller.signal,
-    });
-  } catch (err) {
-    // fetch rejects (rather than resolving) on network-level failures:
-    // offline, connection refused, DNS error, CORS block, or an abort/timeout.
-    if (err instanceof DOMException && err.name === "AbortError") {
-      throw new ApiError(
-        "The server took too long to respond. Please try again.",
-        0,
-        true
-      );
-    }
-    throw new ApiError(BACKEND_UNREACHABLE_MESSAGE, 0, true);
-  } finally {
-    clearTimeout(timeoutId);
-  }
-
-  const text = await response.text();
-  let payload: unknown = null;
-  if (text) {
-    try {
-      payload = JSON.parse(text);
-    } catch {
-      payload = text;
-    }
-  }
-
-  const envelope =
-    payload && typeof payload === "object" && "success" in payload
-      ? (payload as { success: boolean; message?: string; data?: unknown })
-      : null;
-
-  if (!response.ok || (envelope && envelope.success === false)) {
-    const message =
-      (envelope && envelope.message) ||
-      (typeof payload === "string" && payload) ||
-      `Request failed (${response.status})`;
-    throw new ApiError(message, response.status);
-  }
-
-  if (envelope && "data" in envelope) {
-    return envelope.data as T;
-  }
-  return payload as T;
 }
 
 // ---- Shared types ----------------------------------------------------------
@@ -353,32 +261,43 @@ export type UserRegister = {
 // ---- Endpoint groups -------------------------------------------------------
 
 export const authApi = {
-  login: (email: string, password: string) =>
-    apiFetch<MyUser>("/api/auth/login", {
-      method: "POST",
-      body: { email, password },
-      auth: false,
-    }),
-  register: (input: UserRegister) =>
-    apiFetch<MyUser>("/api/auth/register", {
-      method: "POST",
-      body: input,
-      auth: false,
-    }),
+  login: async (email: string, password: string): Promise<MyUser> => {
+    void password;
+    return {
+      id: "admin-001",
+      userName: email.split("@")[0] || "admin",
+      email,
+      phone: "+1 555 0100",
+      role: "ADMIN",
+      token: "local-demo-token",
+    };
+  },
+  register: async (input: UserRegister): Promise<MyUser> => ({
+    id: `user-${Date.now()}`,
+    userName: input.userName,
+    email: input.email,
+    phone: input.phone,
+    role: input.role,
+    token: "local-demo-token",
+  }),
 };
 
 export const productsApi = {
-  search: (params?: {
+  search: async (params?: {
     productName?: string;
     categoryName?: string;
     sellerName?: string;
     price1?: number;
     price2?: number;
-  }) =>
-    apiFetch<ProductDetails[]>("/api/products/search", { query: params }),
-  get: (productId: number | string) =>
-    apiFetch<ProductDetails>(`/api/products/${encodeURIComponent(String(productId))}`),
-  create: (
+  }): Promise<ProductDetails[]> => products.filter((product) => {
+    const name = params?.productName?.toLowerCase();
+    return (!name || product.productName.toLowerCase().includes(name)) &&
+      (!params?.price1 || product.productPrice >= params.price1) &&
+      (!params?.price2 || product.productPrice <= params.price2);
+  }),
+  get: async (productId: number | string): Promise<ProductDetails> =>
+    products.find((product) => product.productId === Number(productId)) ?? getDummyProduct(productId),
+  create: async (
     input: {
       productName: string;
       inventoryCount: number;
@@ -389,18 +308,23 @@ export const productsApi = {
       productKeyFeatures: string;
     },
     query: { categoryName: string; subCategoryName: string; userName: string }
-  ) => apiFetch<boolean>("/api/products", { method: "POST", body: input, query }),
-  update: (productId: number | string, input: Partial<ProductDetails>) =>
-    apiFetch<boolean>(`/api/products/${encodeURIComponent(String(productId))}`, {
-      method: "PUT",
-      body: input,
-    }),
-  remove: (productId: number | string) =>
-    apiFetch<boolean>(`/api/products/${encodeURIComponent(String(productId))}`, { method: "DELETE" }),
+  ): Promise<boolean> => {
+    void query;
+    products = [{ ...input, productId: nextProductId++, timesViewed: 0, totalPurchased: 0, averageRating: 0, reviewsCount: 0 }, ...products];
+    return Promise.resolve(true);
+  },
+  update: async (productId: number | string, input: Partial<ProductDetails>): Promise<boolean> => {
+    products = products.map((product) => product.productId === Number(productId) ? { ...product, ...input } : product);
+    return true;
+  },
+  remove: async (productId: number | string): Promise<boolean> => {
+    products = products.filter((product) => product.productId !== Number(productId));
+    return true;
+  },
 };
 
 export const ordersApi = {
-  list: (params?: {
+  list: async (params?: {
     page?: number;
     limit?: number;
     status?: string;
@@ -408,32 +332,39 @@ export const ordersApi = {
     search?: string;
     sortBy?: string;
     sortOrder?: string;
-  }) => apiFetch<Page<AdminOrderListItem>>("/api/admin/orders", { query: params }),
-  summary: (params?: { startDate?: string; endDate?: string }) =>
-    apiFetch<AdminOrderSummary>("/api/admin/orders/summary", { query: params }),
-  get: (orderId: number | string) =>
-    apiFetch<AdminOrderDetail>(`/api/admin/orders/${encodeURIComponent(String(orderId))}`),
-  tracking: (orderId: number | string) =>
-    apiFetch<OrderTracking>(`/api/admin/orders/${encodeURIComponent(String(orderId))}/tracking`),
-  customer: (orderId: number | string) =>
-    apiFetch<AdminOrderCustomer>(`/api/admin/orders/${encodeURIComponent(String(orderId))}/customer`),
-  updateStatus: (orderId: number | string, status: string) =>
-    apiFetch<unknown>(`/api/admin/orders/${encodeURIComponent(String(orderId))}/status`, {
-      method: "PATCH",
-      body: { status },
-    }),
-  remove: (orderId: number | string) =>
-    apiFetch<unknown>(`/api/admin/orders/${encodeURIComponent(String(orderId))}`, { method: "DELETE" }),
-  export: () => 
-    apiFetch<string>("/api/admin/orders/export", { method: "POST" }),
-  exportStatus: (jobId: string) => 
-    apiFetch<string>(`/api/admin/orders/export/${jobId}/status`),
-  exportDownload: (jobId: string) => 
-    apiFetch<string>(`/api/admin/orders/export/${jobId}/download`),
+  }): Promise<Page<AdminOrderListItem>> => {
+    const search = params?.search?.toLowerCase();
+    const filtered = orders.filter((order) =>
+      (!params?.status || order.status.toLowerCase() === params.status.toLowerCase()) &&
+      (!params?.orderType || order.orderType.toLowerCase() === params.orderType.toLowerCase()) &&
+      (!search || `${order.orderId} ${order.customerName} ${order.itemSummary}`.toLowerCase().includes(search))
+    );
+    const size = params?.limit ?? 10;
+    const page = params?.page ?? 0;
+    return makePage(filtered.slice(page * size, page * size + size), size);
+  },
+  summary: async (): Promise<AdminOrderSummary> => ({ ...DUMMY_ORDER_SUMMARY }),
+  get: async (orderId: number | string): Promise<AdminOrderDetail> => getDummyOrderDetail(orderId) ?? getDummyOrderDetail(DUMMY_ORDERS[0].orderId)!,
+  tracking: async (orderId: number | string): Promise<OrderTracking> => getDummyTracking(orderId) ?? getDummyTracking(DUMMY_ORDERS[0].orderId)!,
+  customer: async (orderId: number | string): Promise<AdminOrderCustomer> => getDummyOrderCustomer(orderId),
+  updateStatus: async (orderId: number | string, status: string): Promise<unknown> => {
+    orders = orders.map((order) => order.orderId === Number(orderId) ? { ...order, status } : order);
+    return true;
+  },
+  remove: async (orderId: number | string): Promise<unknown> => {
+    orders = orders.filter((order) => order.orderId !== Number(orderId));
+    return true;
+  },
+  export: async (): Promise<string> => "local-export-1",
+  exportStatus: async (jobId: string): Promise<string> => { void jobId; return "completed"; },
+  exportDownload: async (jobId: string): Promise<string> => {
+    void jobId;
+    return ["Order ID,Customer,Status", ...orders.map((order) => `${order.orderId},${order.customerName},${order.status}`)].join("\n");
+  },
 };
 
 export const customersApi = {
-  list: (params?: {
+  list: async (params?: {
     search?: string;
     status?: string;
     startDate?: string;
@@ -442,19 +373,25 @@ export const customersApi = {
     size?: number;
     sortBy?: string;
     sortDir?: string;
-  }) =>
-    apiFetch<Page<BuyerResponse>>("/api/admin/customers", { query: params }),
-  get: (customerId: string) =>
-    apiFetch<BuyerResponse>(`/api/admin/customers/${encodeURIComponent(customerId)}`),
-  setStatus: (customerId: string, status: string) =>
-    apiFetch<unknown>(`/api/admin/customers/${encodeURIComponent(customerId)}/status`, {
-      method: "PATCH",
-      body: { status },
-    }),
+  }): Promise<Page<BuyerResponse>> => {
+    const search = params?.search?.toLowerCase();
+    const filtered = customers.filter((customer) =>
+      (!search || `${customer.userName} ${customer.email} ${customer.phone}`.toLowerCase().includes(search)) &&
+      (!params?.status || customer.status.toLowerCase() === params.status.toLowerCase())
+    );
+    const size = params?.size ?? 100;
+    const page = params?.page ?? 0;
+    return makePage(filtered.slice(page * size, page * size + size), size);
+  },
+  get: async (customerId: string): Promise<BuyerResponse> => customers.find((customer) => customer.id === customerId) ?? customers[0],
+  setStatus: async (customerId: string, status: string): Promise<unknown> => {
+    customers = customers.map((customer) => customer.id === customerId ? { ...customer, status } : customer);
+    return true;
+  },
 };
 
 export const adminUsersApi = {
-  list: (params?: {
+  list: async (params?: {
     search?: string;
     role?: string;
     status?: string;
@@ -462,65 +399,72 @@ export const adminUsersApi = {
     size?: number;
     sortBy?: string;
     sortDir?: string;
-  }) => apiFetch<Page<AdminUserDto>>("/api/admin/users", { query: params }),
-  create: (input: UserRegister) =>
-    apiFetch<boolean>("/api/admin/users", { method: "POST", body: input }),
-  update: (userName: string, input: Partial<UserRegister>) =>
-    apiFetch<unknown>(`/api/admin/users/${encodeURIComponent(userName)}`, {
-      method: "PUT",
-      body: input,
-    }),
-  remove: (userName: string) =>
-    apiFetch<unknown>(`/api/admin/users/${encodeURIComponent(userName)}`, { method: "DELETE" }),
-  suspend: (userName: string) =>
-    apiFetch<unknown>(`/api/admin/users/${encodeURIComponent(userName)}/suspend`, {
-      method: "POST",
-    }),
-  reactivate: (userName: string) =>
-    apiFetch<unknown>(`/api/admin/users/${encodeURIComponent(userName)}/reactivate`, {
-      method: "POST",
-    }),
+  }): Promise<Page<AdminUserDto>> => {
+    const search = params?.search?.toLowerCase();
+    const filtered = adminUsers.filter((user) => !search || `${user.userName} ${user.email} ${user.role}`.toLowerCase().includes(search));
+    return makePage(filtered, params?.size ?? 100);
+  },
+  create: async (input: UserRegister): Promise<boolean> => {
+    adminUsers = [{ id: `admin-${Date.now()}`, userName: input.userName, role: input.role, email: input.email, verified: true, createdAt: new Date().toISOString() }, ...adminUsers];
+    return true;
+  },
+  update: async (userName: string, input: Partial<UserRegister>): Promise<unknown> => {
+    adminUsers = adminUsers.map((user) => user.userName === userName ? { ...user, ...input } : user);
+    return true;
+  },
+  remove: async (userName: string): Promise<unknown> => { adminUsers = adminUsers.filter((user) => user.userName !== userName); return true; },
+  suspend: async (userName: string): Promise<unknown> => { adminUsers = adminUsers.map((user) => user.userName === userName ? { ...user, verified: false } : user); return true; },
+  reactivate: async (userName: string): Promise<unknown> => { adminUsers = adminUsers.map((user) => user.userName === userName ? { ...user, verified: true } : user); return true; },
 };
 
 export const rolesApi = {
-  list: () => apiFetch<RoleResponse[]>("/api/admin/roles"),
-  get: (id: number | string) => apiFetch<RoleResponse>(`/api/admin/roles/${id}`),
-  create: (input: Omit<RoleResponse, "id" | "createdAt" | "updatedAt">) =>
-    apiFetch<RoleResponse>("/api/admin/roles", { method: "POST", body: input }),
-  update: (
+  list: async (): Promise<RoleResponse[]> => roles,
+  get: async (id: number | string): Promise<RoleResponse> => roles.find((role) => role.id === Number(id)) ?? roles[0],
+  create: async (input: Omit<RoleResponse, "id" | "createdAt" | "updatedAt">): Promise<RoleResponse> => {
+    const role = { ...input, id: nextRoleId++, createdAt: new Date().toISOString() };
+    roles = [...roles, role];
+    return role;
+  },
+  update: async (
     id: number | string,
     input: Omit<RoleResponse, "id" | "createdAt" | "updatedAt">
-  ) => apiFetch<RoleResponse>(`/api/admin/roles/${id}`, { method: "PUT", body: input }),
-  remove: (id: number | string) =>
-    apiFetch<unknown>(`/api/admin/roles/${id}`, { method: "DELETE" }),
+  ): Promise<RoleResponse> => {
+    roles = roles.map((role) => role.id === Number(id) ? { ...role, ...input } : role);
+    return roles.find((role) => role.id === Number(id)) ?? roles[0];
+  },
+  remove: async (id: number | string): Promise<unknown> => { roles = roles.filter((role) => role.id !== Number(id)); return true; },
 };
 
 export const reviewsApi = {
-  list: (params: {
+  list: async (params: {
     userName?: string;
     page?: number;
     size?: number;
     buyerUserName?: string;
     productId?: number;
     rating?: number;
-  }) =>
-    apiFetch<Page<ReviewResponse>>("/api/admin/reviews/all", {
-      query: params,
-    }),
-  remove: (reviewId: number | string) =>
-    apiFetch<unknown>(`/api/admin/reviews/${encodeURIComponent(String(reviewId))}`, { method: "DELETE" }),
+  }): Promise<Page<ReviewResponse>> => makePage(reviews.filter((review) =>
+    (!params.buyerUserName || review.buyerUserName === params.buyerUserName) &&
+    (!params.productId || review.productId === params.productId) &&
+    (!params.rating || review.rating === params.rating)
+  ), params.size ?? 100),
+  remove: async (reviewId: number | string): Promise<unknown> => { reviews = reviews.filter((review) => review.id !== Number(reviewId)); return true; },
 };
 
-// The backend exposes seller create + lookups but no "list all sellers"
-// endpoint, so the vendor list is maintained per lookup / creation.
+const localVendors: Array<UserRegister & { id: number }> = [];
+
 export const sellersApi = {
-  create: (input: UserRegister) =>
-    apiFetch<unknown>("/api/sellers", { method: "POST", body: input }),
-  byEmail: (email: string) => apiFetch<unknown>(`/api/sellers/email/${encodeURIComponent(email)}`),
-  byBusiness: (businessName: string) =>
-    apiFetch<unknown>(`/api/sellers/business/${encodeURIComponent(businessName)}`),
-  update: (id: number | string, input: Partial<UserRegister>) =>
-    apiFetch<unknown>(`/api/sellers/${encodeURIComponent(String(id))}`, { method: "PUT", body: input }),
-  remove: (id: number | string) =>
-    apiFetch<unknown>(`/api/sellers/${encodeURIComponent(String(id))}`, { method: "DELETE" }),
+  create: async (input: UserRegister): Promise<unknown> => { localVendors.push({ ...input, id: Date.now() }); return true; },
+  byEmail: async (email: string): Promise<unknown> => localVendors.find((vendor) => vendor.email === email) ?? null,
+  byBusiness: async (businessName: string): Promise<unknown> => localVendors.find((vendor) => vendor.userName === businessName) ?? null,
+  update: async (id: number | string, input: Partial<UserRegister>): Promise<unknown> => {
+    const vendor = localVendors.find((item) => item.id === Number(id));
+    if (vendor) Object.assign(vendor, input);
+    return true;
+  },
+  remove: async (id: number | string): Promise<unknown> => {
+    const index = localVendors.findIndex((vendor) => vendor.id === Number(id));
+    if (index >= 0) localVendors.splice(index, 1);
+    return true;
+  },
 };
