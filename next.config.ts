@@ -1,7 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "export",
-  basePath: "/admin",
   images: {
     unoptimized: true,
     remotePatterns: [
@@ -13,7 +12,6 @@ const nextConfig = {
       },
     ],
   },
-
 };
 
 module.exports = nextConfig;
