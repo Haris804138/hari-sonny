@@ -16,7 +16,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { clearSession } from "@/lib/api";
+import { clearSession, getUser } from "@/lib/api";
 import { useToast } from "@/components/ui/Toast";
 
 interface HeaderActionsProps {
@@ -40,6 +40,7 @@ export default function HeaderActions({
   const [hasUnread, setHasUnread] = useState(true);
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
+  const currentUser = getUser();
 
   const handleSearch = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && search.trim()) {
@@ -153,15 +154,15 @@ export default function HeaderActions({
           className="press flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 transition-all hover:border-blue-300 hover:shadow-sm"
         >
           <Image
-            src="/pic1.png"
+            src={currentUser?.profilePicture || "/pic1.png"}
             alt="Profile"
             width={38}
             height={38}
             className="h-9 w-9 rounded-lg object-cover ring-2 ring-blue-100"
           />
           <div className="hidden text-left leading-tight sm:block">
-            <h3 className="text-sm font-semibold text-slate-800">John Doe</h3>
-            <p className="text-xs text-slate-400">Administrator</p>
+            <h3 className="text-sm font-semibold text-slate-800">{currentUser?.userName || "John Doe"}</h3>
+            <p className="text-xs text-slate-400">{currentUser?.role || "Administrator"}</p>
           </div>
           <ChevronDown
             className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
@@ -173,8 +174,8 @@ export default function HeaderActions({
         {openProfile && (
           <div className="animate-scale-in absolute right-0 z-50 mt-2 w-56 origin-top-right overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
             <div className="border-b border-slate-100 bg-gradient-to-br from-blue-50 to-indigo-50 px-4 py-3">
-              <p className="text-sm font-semibold text-slate-800">John Doe</p>
-              <p className="text-xs text-slate-500">john.doe@sonny.com</p>
+              <p className="text-sm font-semibold text-slate-800">{currentUser?.userName || "John Doe"}</p>
+              <p className="text-xs text-slate-500">{currentUser?.email || "john.doe@sonny.com"}</p>
             </div>
             <div className="p-1.5">
               {[

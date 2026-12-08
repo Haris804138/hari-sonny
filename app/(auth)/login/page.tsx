@@ -13,8 +13,28 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { authApi, isAuthenticated, saveSession } from "@/lib/api";
+
+declare global {
+  interface Window {
+    google?: {
+      accounts: {
+        id: {
+          initialize: (options: {
+            client_id: string;
+            callback: (response: { credential: string }) => void;
+          }) => void;
+          renderButton: (
+            element: HTMLElement,
+            options?: { theme?: string; size?: string; text?: string; shape?: string; width?: string }
+          ) => void;
+          prompt: () => void;
+        };
+      };
+    };
+  }
+}
 
 const highlights = [
   {
@@ -41,11 +61,92 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const googleButtonRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (isAuthenticated()) {
       router.replace("/dashboard");
     }
+  }, [router]);
+
+  useEffect(() => {
+    const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+    if (!googleClientId) {
+      setError("Google sign-in is not configured. Add NEXT_PUBLIC_GOOGLE_CLIENT_ID to your environment.");
+      return;
+    }
+
+    const initializeGoogle = () => {
+      if (!googleButtonRef.current || !window.google?.accounts?.id) {
+        return;
+      }
+
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: async (response) => {
+          setLoading(true);
+          setError("");
+
+          try {
+            const result = await fetch("/api/auth/google", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ credential: response.credential }),
+            });
+
+            const payload = await result.json();
+            if (!result.ok) {
+              throw new Error(payload?.message || "Google sign-in failed.");
+            }
+
+            const user = payload.user;
+            if (!user?.token) {
+              throw new Error("Google sign-in succeeded, but no verified account details were returned.");
+            }
+
+            saveSession(user);
+            router.push("/dashboard");
+          } catch (err) {
+            setError(err instanceof Error ? err.message : "Unable to sign in with Google");
+            setLoading(false);
+          }
+        },
+      });
+
+      const button = googleButtonRef.current;
+      button.innerHTML = "";
+      window.google.accounts.id.renderButton(button, {
+        theme: "outline",
+        size: "large",
+        text: "continue_with",
+        shape: "pill",
+        width: "100%",
+      });
+
+      window.google.accounts.id.prompt();
+    };
+
+    if (window.google?.accounts?.id) {
+      initializeGoogle();
+      return;
+    }
+
+    const script = document.getElementById("google-gsi-script");
+    if (script) {
+      script.addEventListener("load", initializeGoogle, { once: true });
+      return;
+    }
+
+    const tag = document.createElement("script");
+    tag.id = "google-gsi-script";
+    tag.src = "https://accounts.google.com/gsi/client";
+    tag.async = true;
+    tag.defer = true;
+    tag.onload = initializeGoogle;
+    tag.onerror = () => {
+      setError("Google sign-in script failed to load. Check the Google OAuth client setup.");
+    };
+    document.body.appendChild(tag);
   }, [router]);
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -223,6 +324,17 @@ export default function LoginPage() {
                   </>
                 )}
               </button>
+
+              <div className="relative my-3">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-slate-200" />
+                </div>
+                <div className="relative flex justify-center text-[11px] font-medium uppercase tracking-[0.2em] text-slate-400">
+                  <span className="bg-white px-2">Or continue with</span>
+                </div>
+              </div>
+
+              <div ref={googleButtonRef} className="w-full" />
             </form>
 
             <div className="mt-6 text-center text-sm text-[#697586]">

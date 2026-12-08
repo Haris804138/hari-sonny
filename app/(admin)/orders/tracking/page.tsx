@@ -85,7 +85,11 @@ function TrackingContent() {
     void ordersApi.list({ limit: 100 }).then(async (response) => {
       const orders = Array.isArray(response) ? response : response.content;
       const tracking = await Promise.all(orders.map((order) => ordersApi.tracking(order.orderId).catch(() => null)));
-      if (!cancelled) setShipments(tracking.filter((item): item is OrderTracking => item !== null));
+      const uniqueTracking = new Map<number, OrderTracking>();
+      for (const item of tracking) {
+        if (item !== null) uniqueTracking.set(item.orderId, item);
+      }
+      if (!cancelled) setShipments([...uniqueTracking.values()]);
     }).catch((err: unknown) => {
       if (!cancelled) toast.error(err instanceof ApiError ? err.message : "Unable to load tracking data");
     }).finally(() => {

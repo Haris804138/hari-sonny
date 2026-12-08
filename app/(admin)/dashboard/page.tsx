@@ -13,9 +13,6 @@ import { ordersApi, type AdminOrderSummary } from "@/lib/api";
 const Page = () => {
   const [summary, setSummary] = useState<AdminOrderSummary | null>(null);
 
-  // Order counters come from GET /api/admin/orders/summary. If the call fails
-  // the summary stays null and AllCount falls back to its own placeholder
-  // values, so a backend hiccup never blanks out the whole dashboard.
   useEffect(() => {
     let active = true;
 
@@ -31,14 +28,9 @@ const Page = () => {
     return () => {
       active = false;
     };
-
-  useEffect(() => {
-    void ordersApi.summary().then(setSummary).catch(() => setSummary(null));
-
   }, []);
 
   return (
-    // Clean light admin shell — scoped to the dashboard only
     <div className="-mx-3 -my-6 min-h-screen bg-slate-50 px-6 py-6 text-slate-800">
       <Header />
 

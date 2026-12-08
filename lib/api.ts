@@ -30,6 +30,9 @@ const USER_KEY = "sonny_admin_user";
 // Legacy flag still read by the login redirect guard.
 const SESSION_KEY = "adminSession";
 
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
+export const UNAUTHORIZED_EVENT = "auth:unauthorized";
+
 export type MyUser = {
   id: string;
   userName: string;
@@ -77,6 +80,11 @@ export function clearSession() {
 
 export function isAuthenticated(): boolean {
   return Boolean(getToken());
+}
+
+export function getRegisteredAdminByEmail(email: string): (typeof adminUsers)[number] | undefined {
+  const normalized = email.trim().toLowerCase();
+  return adminUsers.find((user) => user.email.toLowerCase() === normalized && user.verified);
 }
 
 export class ApiError extends Error {
@@ -262,14 +270,24 @@ export type UserRegister = {
 
 export const authApi = {
   login: async (email: string, password: string): Promise<MyUser> => {
-    void password;
+    const normalizedEmail = email.trim().toLowerCase();
+    const registered = getRegisteredAdminByEmail(normalizedEmail);
+
+    if (!registered) {
+      throw new Error("This account is not registered or approved for dashboard access.");
+    }
+
+    if (!password || password.trim().length === 0) {
+      throw new Error("Password is required.");
+    }
+
     return {
-      id: "admin-001",
-      userName: email.split("@")[0] || "admin",
-      email,
-      phone: "+1 555 0100",
-      role: "ADMIN",
-      token: "local-demo-token",
+      id: registered.id,
+      userName: registered.userName,
+      email: registered.email,
+      phone: "",
+      role: registered.role,
+      token: `local-${registered.id}-${Date.now()}`,
     };
   },
   register: async (input: UserRegister): Promise<MyUser> => ({
@@ -345,7 +363,7 @@ export const ordersApi = {
   },
   summary: async (): Promise<AdminOrderSummary> => ({ ...DUMMY_ORDER_SUMMARY }),
   get: async (orderId: number | string): Promise<AdminOrderDetail> => getDummyOrderDetail(orderId) ?? getDummyOrderDetail(DUMMY_ORDERS[0].orderId)!,
-  tracking: async (orderId: number | string): Promise<OrderTracking> => getDummyTracking(orderId) ?? getDummyTracking(DUMMY_ORDERS[0].orderId)!,
+  tracking: async (orderId: number | string): Promise<OrderTracking | null> => getDummyTracking(orderId),
   customer: async (orderId: number | string): Promise<AdminOrderCustomer> => getDummyOrderCustomer(orderId),
   updateStatus: async (orderId: number | string, status: string): Promise<unknown> => {
     orders = orders.map((order) => order.orderId === Number(orderId) ? { ...order, status } : order);
